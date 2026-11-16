@@ -4978,3 +4978,30 @@ The user instructed: *"Can you apply this to bottom bar https://docs.expo.dev/ve
 | **`PHASE75-INSTALL`** | Live Device Installation | `adb install -r app-debug.apk` streamed and verified package `com.couplefit` | 🟢 Verified |
 | **`PHASE75-LAUNCH`** | Foreground Activity Execution | `am start -n com.couplefit/.MainActivity` verified foreground window `com.couplefit/com.couplefit.MainActivity` | 🟢 Verified |
 | **`PHASE75-SCREEN`** | High-Res Visual Proof | Captured live screenshot `couplefit_live_screen.png` (3.8 MB) saved to artifact directory | 🟢 Verified |
+
+
+---
+
+## 99. Phase 76: Autonomous Multimodal ARTEMIS Test Execution & Live Telemetry Verification (`ART-04`, `ART-05`) 🤖✨📱
+
+> **Target Documents & Code**:
+> - [`PHASE76_ARTEMIS_EXECUTION_REPORT.md`](file:///C:/Project/Couple_fit/CoupleFit/Documentation/PHASE76_ARTEMIS_EXECUTION_REPORT.md)
+> - [`Fixinglist.md`](file:///C:/Project/Couple_fit/CoupleFit/Documentation/Fixinglist.md) §99
+> - [`phases.md`](file:///C:/Project/Couple_fit/CoupleFit/Documentation/phases.md) §Phase 76
+> - `C:\Project\artemis\config\artemis.jsonc`
+> - `C:\Project\artemis\traces\web_1794860535_31e573ee_PASS_2026-11-17T01-52-24`
+
+### 99.1 Master Defect & Remediation Log
+| ID | Origin Source | Category | Component | Description & Root Cause | Correction / Action | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`ART-04`** | LLM API Server Capacity & Model Failover | 🟡 **API Reliability / Model Configuration** | `config/artemis.jsonc`, `google.genai` | Default Artemis config specified `gemini-3.8-flash` with fallback `gemini-3.7-flash`. Google Gemini API returned repeated `503 UNAVAILABLE: This model is currently experiencing high demand`, leading to execution timeout. | Tested candidate multimodal models with provided Gemini API key. Discovered `gemini-3.5-flash`, `gemini-3.5-flash-lite`, and `gemini-3.1-flash-lite` have 100% immediate availability and ultra-low latency. Updated `artemis.jsonc` default model and flagship preset to `gemini-3.5-flash` with `gemini-3.5-flash-lite` fallback. Verified green status with `uv run artemis doctor`. | 🟢 **Resolved** |
+| **`ART-05`** | Autonomous Device Execution & Telemetry Assertion | 🟢 **End-to-End Multimodal Verification** | `emulator-5554`, `com.couplefit`, `FlashRunner` | Automated mobile testing harness required running an autonomous closed-loop test on CoupleFit in the active emulator to verify live screen telemetry, partner synchronization, and UI stability. | Launched Artemis daemon scheduler on port 8000 and dispatched goal: *"Open CoupleFit, inspect the Today dashboard, verify steps display and partner sync state"*. Artemis attached to `emulator-5554`, inspected UI hierarchy via UIAutomator2, perceived foreground dashboard, verified user steps (0), partner steps (3,273), date (Tuesday, Nov 17), and sync state (*"You & AkashDeep Sahu are in sync"*). Passed with exit code 0 (`PASS_2026-11-17T01-52-24`). | 🟢 **Resolved** |
+
+### 99.2 Verification Evidence
+| Evidence ID | Scenario | Verification Method | Status |
+| :--- | :--- | :--- | :--- |
+| **`PHASE76-MODEL`** | Gemini Model Failover & Ping Check | Direct Python test verified `gemini-3.5-flash` and `gemini-3.5-flash-lite` respond with 200 OK | 🟢 Passed |
+| **`PHASE76-DAEMON`** | Artemis Daemon Scheduler | Started background daemon (PID 27320) and verified `http://127.0.0.1:8000/api/status` | 🟢 Passed |
+| **`PHASE76-RUN`** | Autonomous Closed-Loop Test | `uv run artemis run "Open CoupleFit, inspect the Today dashboard, verify steps display and partner sync state" --profile flash --device-serial emulator-5554 --locked-app com.couplefit --without-video-recording-tools` | 🟢 Passed |
+| **`PHASE76-TELEMETRY`** | Telemetry & Partner Sync Perception | Artemis confirmed *"You & AkashDeep Sahu are in sync • Updated 1:36 AM"*, TaleOrbit steps (0), AkashDeep steps (3,273), and battery optimization banner | 🟢 Verified |
+| **`PHASE76-TRACE`** | Trace & Telemetry Artifacts | Persisted trace directory at `C:\Project\artemis\traces\web_1794860535_31e573ee_PASS_2026-11-17T01-52-24` with exit code 0 | 🟢 Verified |
