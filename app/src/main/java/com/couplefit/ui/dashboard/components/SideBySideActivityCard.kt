@@ -1,5 +1,6 @@
 package com.couplefit.ui.dashboard.components
 
+import com.couplefit.ui.glass.liquidGlassCard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -109,7 +110,7 @@ fun SideBySideActivityCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .iosGlass(shape = MaterialTheme.shapes.large),
+            .liquidGlassCard(shape = MaterialTheme.shapes.large),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         border = if (bothClosed) BorderStroke(1.5.dp, Brush.horizontalGradient(

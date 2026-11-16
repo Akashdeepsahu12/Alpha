@@ -5023,3 +5023,17 @@ The user instructed: *"Can you apply this to bottom bar https://docs.expo.dev/ve
 | **`SW-02`** | 🟡 **Robustness / A11y** | Cancelled gestures left the thumb stretched or mid-track; 30dp hit area under the 44dp rule; blur is a no-op below API 31, so the liquid layer drew as a hard white pill. | Reset state in `finally`; 48dp touch box; glow and liquid layers only drawn on API >= 31. | 🟢 Done |
 
 **Verification**: `testDebugUnitTest` + `compileDebugAndroidTestKotlin` green; debug build installed on `emulator-5554`. Visual and drag review done manually by the owner (ARTEMIS run skipped by request).
+
+---
+
+## 101. Phase 78: Liquid Glass Metric Cards (`LG-01`, `LG-02`) 🧊
+
+> **Target Code**: `ui/glass/LiquidGlass.kt` (`liquidGlassCard`, `LocalBackgroundBackdrop`), `ui/glass/BackdropEngine.kt` (`lens(cornerRadius)`), `MainActivity.kt`, `ui/dashboard/components/SideBySideActivityCard.kt`, `ui/dashboard/components/DashboardStatComponents.kt` (`StatCard`)
+> **Reference**: [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android) (View-system library; its lens pipeline was ported onto the in-house Compose backdrop engine instead of adding the dependency)
+
+| ID | Category | Description & Root Cause | Correction / Action | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **`LG-01`** | 🟢 **UI Redesign** | Metric cards (Activity Gauges, My Stats / partner `StatCard`) used `iosGlass`, a flat translucent fill with no real backdrop sampling. | New `Modifier.liquidGlassCard`: 140% saturation + 12dp blur of the background, rounded-rect SDF bevel refraction (20dp bevel, 16dp power) with rim dispersion on API 33+, theme tint, top specular sheen, graded 1dp rim. Falls back to `iosGlass` below API 31 or with glass disabled. | 🟢 Done |
+| **`LG-02`** | 🟡 **Architecture** | The existing app backdrop records the whole content tree, so a card inside it would sample itself. `lens()` also forced pill corners. | Added `LocalBackgroundBackdrop`, recorded from the ambient video / mesh background only in `MainActivity`. `lens()` takes `cornerRadius` (pill default, existing callers unchanged). | 🟢 Done |
+
+**Verification**: `testDebugUnitTest` + `compileDebugAndroidTestKotlin` green; debug build installed and launched on `emulator-5554`. ARTEMIS visual review skipped by request.

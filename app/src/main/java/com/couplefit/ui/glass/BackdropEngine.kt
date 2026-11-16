@@ -306,7 +306,8 @@ interface BackdropEffectScope : Density {
         refractionHeight: Float,
         refractionAmount: Float,
         depthEffect: Boolean = false,
-        chromaticAberration: Boolean = false
+        chromaticAberration: Boolean = false,
+        cornerRadius: Float = size.height / 2f
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         if (refractionHeight <= 0f || refractionAmount == 0f) return
@@ -323,7 +324,7 @@ interface BackdropEffectScope : Density {
         val shader = RuntimeShader(shaderString)
         shader.setFloatUniform("size", size.width, size.height)
         shader.setFloatUniform("offset", 0f, 0f)
-        val r = (size.height / 2f) // Pill corner radius
+        val r = cornerRadius.coerceAtMost(minOf(size.width, size.height) / 2f) // pill by default
         shader.setFloatUniform("cornerRadii", r, r, r, r)
         shader.setFloatUniform("refractionHeight", refractionHeight)
         // Physical optics: SDF gradient points outward; negative refractionAmount bends rays inward (convex lens curvature)

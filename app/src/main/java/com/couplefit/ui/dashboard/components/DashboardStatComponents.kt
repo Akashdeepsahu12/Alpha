@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.couplefit.ui.components.MotionArcProgressGauge
 import com.couplefit.ui.components.NumberPopInText
+import com.couplefit.ui.glass.liquidGlassCard
 import com.couplefit.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -122,7 +123,7 @@ fun StatCard(
                 this.alpha = alpha * enterAlpha.value
                 translationY = enterOffsetY.value
             }
-            .iosGlass(shape = MaterialTheme.shapes.large)
+            .liquidGlassCard(shape = MaterialTheme.shapes.large)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {

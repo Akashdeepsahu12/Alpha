@@ -16,7 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.couplefit.ui.theme.iosGlass
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
@@ -26,6 +29,8 @@ import androidx.compose.ui.unit.dp
 val LocalLiquidGlassEnabled = staticCompositionLocalOf { true }
 val LocalAppBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 val LocalRefractionBackdrop: ProvidableCompositionLocal<Backdrop?> get() = LocalAppBackdrop
+/** Records only the ambient background, so in-content cards can refract it without sampling themselves. */
+val LocalBackgroundBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 val LocalGlassContainerActive = compositionLocalOf { false }
 val LocalGlassContainerSpacing = compositionLocalOf { 0.dp }
@@ -174,6 +179,63 @@ fun Modifier.refractiveLens(
             backdropScale = GLASS_RESOLUTION_SCALE,
         )
         .border(borderWidth, borderColor, shape)
+}
+
+/**
+ * Liquid Glass card surface, modelled on the lens pipeline of QWEA0/Liquid-Glass-Android
+ * (REGULAR material): 140% saturation + blur of the background, rounded-rect SDF bevel
+ * refraction with rim dispersion (Android 13+), a light tint, top specular sheen and a
+ * graded rim. Falls back to [iosGlass] when no background backdrop or blur is available.
+ */
+@Composable
+fun Modifier.liquidGlassCard(
+    shape: CornerBasedShape,
+    blurRadius: Dp = 12.dp,
+    bevelWidth: Dp = 20.dp,
+    refractionAmount: Dp = 16.dp
+): Modifier {
+    val backdrop = LocalBackgroundBackdrop.current
+    if (!isGlassSupported() || !LocalLiquidGlassEnabled.current || backdrop == null) {
+        return iosGlass(shape = shape)
+    }
+    val density = LocalDensity.current
+    val blurPx = with(density) { blurRadius.toPx() }
+    val bevelPx = with(density) { bevelWidth.toPx() }
+    val refractionPx = with(density) { refractionAmount.toPx() }
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    // Tint keeps body text >= 4.5:1 over the already-scrimmed background.
+    val tint = if (isDark) Color(0xFF0E131E).copy(alpha = 0.32f) else Color.White.copy(alpha = 0.38f)
+    val sheen = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = if (isDark) 0.14f else 0.30f),
+        0.45f to Color.Transparent
+    )
+    val rim = Brush.linearGradient(
+        listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.24f))
+    )
+
+    return this
+        .shadow(elevation = 4.dp, shape = shape, ambientColor = Color(0x33000005), spotColor = Color.Transparent)
+        .clip(shape)
+        .drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                colorControls(saturation = 1.4f)
+                blur(blurPx)
+                lens(
+                    refractionHeight = bevelPx,
+                    refractionAmount = refractionPx,
+                    depthEffect = true,
+                    chromaticAberration = true,
+                    cornerRadius = shape.topStart.toPx(size, this)
+                )
+            },
+            onDrawSurface = {
+                drawRect(color = tint)
+                drawRect(brush = sheen)
+            }
+        )
+        .border(width = 1.dp, brush = rim, shape = shape)
 }
 
 /**

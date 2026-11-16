@@ -42,6 +42,9 @@ import com.couplefit.ui.network.NetworkViewModel
 import com.couplefit.ui.settings.SettingsScreen
 import com.couplefit.ui.theme.CoupleFitTheme
 import com.couplefit.ui.theme.ThemeCircularRevealContainer
+import com.couplefit.ui.glass.LocalBackgroundBackdrop
+import com.couplefit.ui.glass.layerBackdrop
+import com.couplefit.ui.glass.rememberLayerBackdrop
 import com.couplefit.ui.theme.rememberThemeRevealState
 import com.couplefit.ui.trends.HealthTrendsScreen
 import dagger.hilt.android.AndroidEntryPoint
@@ -158,6 +161,9 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
+                    // Background-only backdrop: cards refract it without sampling themselves.
+                    val backgroundBackdrop = rememberLayerBackdrop()
+                    CompositionLocalProvider(LocalBackgroundBackdrop provides backgroundBackdrop) {
                     ThemeCircularRevealContainer(
                         revealState = revealState,
                         reduceMotion = effectiveReduceMotion
@@ -166,14 +172,14 @@ class MainActivity : ComponentActivity() {
                             if (meshGradientEnabled) {
                                 // Persistent Global Living Expo Mesh Gradient Background across ALL screens (MSH-01)
                                 AmbientMeshGradientBackground(
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier.fillMaxSize().layerBackdrop(backgroundBackdrop),
                                     preset = MeshGradientPreset.CoupleFitMidnight,
                                     reduceMotion = effectiveReduceMotion
                                 )
                             } else {
                                 // Persistent Global Living Ambient Video Background across ALL screens (BGV-06)
                                 AmbientVideoBackground(
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier.fillMaxSize().layerBackdrop(backgroundBackdrop),
                                     videoResId = currentAmbientBgAsset.resId,
                                     reduceMotion = effectiveReduceMotion,
                                     isDarkTheme = isDarkTheme
@@ -322,6 +328,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         }
+                    }
                     }
 
                     NoInternetDialog(
