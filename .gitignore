@@ -19,3 +19,6 @@ google-services.json
 .stitch_exports/
 .diorama_src/
 node_modules/
+
+# graphify generated output (contains local absolute paths)
+graphify-out/
