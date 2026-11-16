@@ -5010,3 +5010,16 @@ The user instructed: *"Can you apply this to bottom bar https://docs.expo.dev/ve
 
 | **`PHASE76-ALL-TABS`** | Multi-Tab Traversal & Rendering | Artemis executed 5 turns traversing Today, Challenges, Trends, and Couple Hub with 100% clean rendering | 🟢 Verified |
 | **`PHASE76-ALL-SCREEN`** | Visual Proof of All Tabs Run | Captured screenshot `couplefit_all_tabs_screen.png` (3.3 MB) saved to artifact directory | 🟢 Verified |
+
+---
+
+## 100. Phase 77: Apple-Style Switch (`SW-01`, `SW-02`) 🎚️
+
+> **Target Code**: `app/src/main/java/com/couplefit/ui/components/AppleSwitch.kt`, `ui/settings/SettingsScreen.kt` (`SettingsSwitchRow`)
+
+| ID | Category | Description & Root Cause | Correction / Action | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **`SW-01`** | 🟢 **UI Port** | Material `Switch` replaced by a port of unlumen-ui `AppleSwitch` (md/neutral: 62x30 track, 32x24 thumb, spring 700/48/0.55 mapped to Compose, grab spring 500/25, glass liquid layer, glow, inset highlights). `SettingsSwitchRow` was the only `Switch` in `app/src/main`. | Ported from the published registry source (`ui.unlumen.com/r/apple-switch.json`). | 🟢 Done |
+| **`SW-02`** | 🟡 **Robustness / A11y** | Cancelled gestures left the thumb stretched or mid-track; 30dp hit area under the 44dp rule; blur is a no-op below API 31, so the liquid layer drew as a hard white pill. | Reset state in `finally`; 48dp touch box; glow and liquid layers only drawn on API >= 31. | 🟢 Done |
+
+**Verification**: `testDebugUnitTest` + `compileDebugAndroidTestKotlin` green; debug build installed on `emulator-5554`. Visual and drag review done manually by the owner (ARTEMIS run skipped by request).

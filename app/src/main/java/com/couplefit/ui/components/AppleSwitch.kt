@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -59,6 +60,9 @@ private val TouchTarget = 48.dp // a11y: hit area is taller than the 30dp track
 // stiffness' = k / m, ratio = c / (2 * sqrt(k * m))
 private val ThumbSpring = spring<Float>(dampingRatio = 1.2232f, stiffness = 700f / 0.55f)
 private val GrabSpring = spring<Float>(dampingRatio = 0.5590f, stiffness = 500f)
+
+// RenderEffect blur needs API 31; without it the glow/liquid layers would draw as hard-edged pills.
+private val CanBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 private fun lerpf(a: Float, b: Float, t: Float) = a + (b - a) * t
 
@@ -158,7 +162,7 @@ fun AppleSwitch(
                     .border(Border.dp, Color.White.copy(alpha = 0.35f), CircleShape),
             )
             // glow behind the track
-            Box(
+            if (CanBlur) Box(
                 Modifier
                     .align(Alignment.Center)
                     .size((TrackW.value - 2 * Border + 8).dp, (TrackH.value - 2 * Border + 8).dp)
@@ -191,7 +195,7 @@ fun AppleSwitch(
                 Box(Modifier.fillMaxSize().alpha(progress).background(onColor))
             }
             // "liquid" glass blob that appears while grabbed
-            Box(
+            if (CanBlur) Box(
                 Modifier
                     .align(Alignment.CenterStart)
                     .offset(x = thumbLeft.dp)
