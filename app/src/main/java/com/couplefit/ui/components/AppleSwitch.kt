@@ -26,7 +26,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -99,7 +99,6 @@ fun AppleSwitch(
     val thumbHeight = lerpf(ThumbH, ThumbH + Pad * 2.3f, grab)
     val thumbLeft = Border + Pad + thumbX - (thumbWidth - ThumbW) / 2f
     val glowAlpha = if (progress < 0.7f) lerpf(0f, 0.18f, progress / 0.7f) else lerpf(0.18f, 0.2f, (progress - 0.7f) / 0.3f)
-    val liquidColor = MaterialTheme.colorScheme.background.copy(alpha = 0.82f)
 
     Box(
         modifier = modifier
@@ -199,29 +198,13 @@ fun AppleSwitch(
                 )
                 Box(Modifier.fillMaxSize().alpha(progress).background(onColor))
             }
-            // "liquid" glass blob that appears while grabbed
-            if (CanBlur) Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = thumbLeft.dp)
-                    .size(thumbWidth.dp, thumbHeight.dp)
-                    .graphicsLayer {
-                        alpha = lerpf(0f, 0.76f, grab)
-                        val s = lerpf(0.82f, 1.08f, grab)
-                        scaleX = s
-                        scaleY = s
-                    }
-                    .blur(9.dp, BlurredEdgeTreatment.Unbounded)
-                    .background(liquidColor, CircleShape),
-            )
-            // thumb: fades to 0.2 while grabbed so the liquid shows through
+            // thumb stays opaque so no shadow/glass can show through while dragging
             Box(
                 Modifier
                     .align(Alignment.CenterStart)
                     .offset(x = thumbLeft.dp)
                     .size(thumbWidth.dp, thumbHeight.dp)
-                    .graphicsLayer { alpha = lerpf(1f, 0.2f, grab) }
-                    .drawBehind { outerShadow(3.dp.toPx(), 11.dp.toPx(), 0.24f); outerShadow(1.dp.toPx(), 1.dp.toPx(), 0.12f) }
+                            .shadow(4.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.3f))
                     .background(Color.White, CircleShape)
                     .drawWithContent {
                         drawContent()
@@ -241,15 +224,3 @@ private fun DrawScope.insetEdge(color: Color, dy: Float) {
     drawPath(Path.combine(PathOperation.Difference, full, shifted), color)
 }
 
-// CSS-style outer box-shadow: Compose's Modifier.shadow also paints inside the shape, which shows as a
-// black box once the thumb turns translucent while dragged. Clip the shape out and blur the rest.
-private fun DrawScope.outerShadow(dy: Float, blur: Float, alpha: Float) {
-    val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(size.height / 2f))) }
-    clipPath(shape, ClipOp.Difference) {
-        drawIntoCanvas { canvas ->
-            val paint = Paint()
-            paint.asFrameworkPaint().setShadowLayer(blur, 0f, dy, Color.Black.copy(alpha = alpha).toArgb())
-            canvas.drawRoundRect(0f, 0f, size.width, size.height, size.height / 2f, size.height / 2f, paint)
-        }
-    }
-}
