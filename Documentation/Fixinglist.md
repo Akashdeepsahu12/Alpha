@@ -4947,3 +4947,34 @@ The user instructed: *"Can you apply this to bottom bar https://docs.expo.dev/ve
 | **`PHASE74-DIAGNOSTIC`** | Blocker Diagnostic Logic | Verified SDK update required, permission revoked, sharing disabled, empty hub feeder unlinked, and battery optimization blocker models | 🟢 Passed |
 | **`PHASE74-COOLDOWN`** | 60-Second Debounce Logic | Verified `testForegroundAutoSync_respectsSixtySecondCooldown` enforces minimum 60,000ms delay between auto-syncs | 🟢 Passed |
 
+
+
+---
+
+## 98. Phase 75: Google ARTEMIS Mobile Testing Harness Setup, MCP Integration & Live Execution (`ART-01`, `ART-02`) 🤖📱🚀
+
+> **Target Documents & Code**:
+> - [`MCP1.md`](file:///C:/Project/Couple_fit/CoupleFit/Documentation/MCP1.md)
+> - [`phases.md`](file:///C:/Project/Couple_fit/CoupleFit/Documentation/phases.md) §Phase 75
+> - `C:\Project\artemis`
+> - `~/.gemini/config/mcp_config.json`
+> - `~/.gemini/settings.json`
+> - `~/.claude.json`
+
+### 98.1 Master Defect & Remediation Log
+| ID | Origin Source | Category | Component | Description & Root Cause | Correction / Action | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`ART-01`** | User Request ("install this github repo http://github.com/google/artemis and run the app in it") | 🟡 **Testing Infrastructure / Android Automation** | `C:\Project\artemis`, `uv`, Python 3.13 | Artemis repository was uninstalled and unavailable on the system; unable to run automated multimodal mobile agent testing. | Cloned `https://github.com/google/artemis` into `C:\Project\artemis`. Built Python 3.13 venv with 190 packages via `uv sync`. Deployed platform-tools, verified local ADB server on tcp:5037, and verified Angular Showcase UI. | 🟢 **Resolved** |
+| **`ART-02`** | IDE Integration & MCP Specification | 🟡 **Agent Protocol / Tool Integration** | `mcp_server`, `~/.gemini/settings.json`, `~/.claude.json` | Artemis MCP server was unregistered across IDE configurations; AI coding assistants could not invoke `mobile_run_task`, `mobile_diagnose`, or inspect UI hierarchies. | Executed `artemis mcp --install antigravity` and `artemis mcp --install claude`. Updated `mcpServers.artemis` in `settings.json` and synchronized global rules (`rules/artemis.md`). Verified with `uv run artemis doctor`. | 🟢 **Resolved** |
+| **`ART-03`** | Device & App Execution | 🟡 **Live Device Verification / Execution** | `emulator-5554`, `com.couplefit` | Application needed verified live deployment and execution inside the active emulator under Artemis supervision. | Booted Android 17 emulator (`emulator-5554`, `Pixel_10_Pro`). Installed Artemis Accessibility Helper. Built CoupleFit `app-debug.apk` (110.9 MB) and installed on emulator. Launched `com.couplefit.MainActivity` in foreground; captured verified screenshot `couplefit_live_screen.png`. | 🟢 **Resolved** |
+
+### 98.2 Verification Evidence
+| Evidence ID | Scenario | Verification Method | Status |
+| :--- | :--- | :--- | :--- |
+| **`PHASE75-CLONE`** | Repository & Venv Setup | `git clone https://github.com/google/artemis` and `uv sync` installed 190 packages | 🟢 Passed |
+| **`PHASE75-DOCTOR`** | Artemis Doctor Health Check | `uv run artemis doctor` verified Python, config, MCP host, emulator connection, helper, and showcase UI | 🟢 Passed |
+| **`PHASE75-MCP`** | Multi-IDE Protocol Registration | Registered in Antigravity (`mcp_config.json`, `settings.json`) and Claude Code (`.claude.json`) | 🟢 Passed |
+| **`PHASE75-BUILD`** | CoupleFit Local Verification | `.\gradlew.bat testDebugUnitTest` (148/148 passed), `compileDebugAndroidTestKotlin` (0 errors), `assembleDebug` (success) | 🟢 Passed |
+| **`PHASE75-INSTALL`** | Live Device Installation | `adb install -r app-debug.apk` streamed and verified package `com.couplefit` | 🟢 Verified |
+| **`PHASE75-LAUNCH`** | Foreground Activity Execution | `am start -n com.couplefit/.MainActivity` verified foreground window `com.couplefit/com.couplefit.MainActivity` | 🟢 Verified |
+| **`PHASE75-SCREEN`** | High-Res Visual Proof | Captured live screenshot `couplefit_live_screen.png` (3.8 MB) saved to artifact directory | 🟢 Verified |

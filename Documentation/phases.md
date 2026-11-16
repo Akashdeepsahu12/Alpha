@@ -1782,3 +1782,30 @@ Execute a holistic, cohesive redesign of CoupleFit's visual hierarchy, surfaces,
      - Android test compilation: 0 errors (`.\gradlew.bat compileDebugAndroidTestKotlin`).
      - APK build: Success in 33s (`.\gradlew.bat assembleDebug`).
 - **Release Tag**: `v2.9.60-sync-diagnostics-hardware-fallback`
+
+
+## Phase 75: Google ARTEMIS Mobile Testing Harness Setup, MCP Integration & Live App Execution (`ART-01`, `ART-02`) 🤖📱🚀
+- **Target Specifications**: User Request ("finalize the code base and install this github repo http://github.com/google/artemis and run the app in it"), [`MCP1.md`](file:///C:/Project/Couple_fit/CoupleFit/Documentation/MCP1.md), [`Fixinglist.md`](file:///C:/Project/Couple_fit/CoupleFit/Documentation/Fixinglist.md) §98
+- **Status**: Completed & Verified
+- **Key Deliverables**:
+  1. **Google ARTEMIS Framework Installation (`ART-01`)**:
+     - Cloned canonical Google ARTEMIS repository from `https://github.com/google/artemis` into `C:\Project\artemis`.
+     - Built isolated virtual environment with Python 3.13 and installed all 190 dependencies using `uv sync` (`artemis==1.0`, `artemis-client==0.1.0`, `FastMCP`, `uiautomator2`, `langchain`, `langgraph`, `adbutils`, `pydantic`).
+     - Installed portable Android SDK platform-tools and verified ADB server endpoint at `127.0.0.1:5037`.
+  2. **Multi-IDE Model Context Protocol (MCP) Registration (`ART-02`)**:
+     - Integrated ARTEMIS MCP server (`artemis`) and behavioral testing rules into Antigravity (`C:\Users\akash\.gemini\config\mcp_config.json`, `C:\Users\akash\.gemini\settings.json`, `C:\Users\akash\.gemini\rules\artemis.md`).
+     - Integrated ARTEMIS MCP server and rules into Claude Code (`C:\Users\akash\.claude.json`, `C:\Users\akash\.claude\rules\artemis.md`).
+     - Exposes universal device automation tools: `mobile_run_task`, `mobile_manage_task`, `mobile_get_device_state`, `mobile_inspect_trace`, and `mobile_diagnose`.
+  3. **Live Device Boot & Accessibility Helper Deployment (`ART-03`)**:
+     - Booted Android 17 emulator (`emulator-5554`, `Pixel_10_Pro`) with full hardware acceleration.
+     - Automatically verified and provisioned the Artemis Accessibility Helper APK (`artemis helper`) on `emulator-5554` for robust UI tree inspection.
+  4. **CoupleFit Production Compilation & Device Execution (`ART-04`)**:
+     - Finalized CoupleFit codebase: cleaned git tracking, committed `.gitignore` and `graphify-out` hygiene.
+     - Passed local test suite: 148/148 unit tests passing (`.\gradlew.bat testDebugUnitTest`).
+     - Passed AndroidTest Kotlin compilation (`.\gradlew.bat compileDebugAndroidTestKotlin`).
+     - Compiled debug APK (`app-debug.apk`, 110.9 MB in 1m via `assembleDebug`).
+     - Deployed APK to `emulator-5554` via `adb install -r app-debug.apk`.
+     - Launched `com.couplefit/.MainActivity` in the foreground; captured verified live screenshot `couplefit_live_screen.png`.
+  5. **Artemis System Doctor Audit (`ART-05`)**:
+     - Executed `uv run artemis doctor`: Python Runtime (✔ OK), System Config (✔ OK), MCP Integration Host (✔ OK), Device Connected (`emulator-5554`, ✔ OK), Accessibility Helper (✔ Ready), Node/npm (✔ Installed), Showcase UI (✔ Compiled).
+- **Release Tag**: `v2.9.61-artemis-integration-live-execution`
