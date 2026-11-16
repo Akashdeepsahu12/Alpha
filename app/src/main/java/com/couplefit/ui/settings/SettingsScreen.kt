@@ -53,6 +53,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.couplefit.ui.components.AnimatedArrowBackIcon
+import com.couplefit.ui.components.AppleSwitch
 import com.couplefit.ui.components.AnimatedCheckIcon
 import com.couplefit.ui.components.AnimatedChevronRightIcon
 import com.couplefit.ui.healthconnect.HealthConnectViewModel
@@ -1505,7 +1506,7 @@ fun SettingsSwitchRow(
             }
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Switch(
+        AppleSwitch(
             checked = checked,
             enabled = enabled,
             onCheckedChange = { newValue ->
@@ -1515,11 +1516,8 @@ fun SettingsSwitchRow(
                     onCheckedChange(newValue)
                 }
             },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = SystemGreen,
-                uncheckedTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
-            ),
+            onColor = SystemGreen,
+            offColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
             modifier = Modifier.onGloballyPositioned { coordinates ->
                 val bounds = coordinates.boundsInWindow()
                 switchOrigin = Offset(bounds.center.x, bounds.center.y)
