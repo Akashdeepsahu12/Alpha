@@ -25,3 +25,8 @@ graphify-out/
 
 # Claude agent configuration
 .claude/
+
+# Temporary screenshots
+*.png
+!icon.png
+!app/src/**/*.png
