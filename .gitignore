@@ -22,3 +22,6 @@ node_modules/
 
 # graphify generated output (contains local absolute paths)
 graphify-out/
+
+# Claude agent configuration
+.claude/
