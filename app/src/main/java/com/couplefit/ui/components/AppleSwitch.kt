@@ -26,12 +26,16 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
@@ -198,19 +202,47 @@ fun AppleSwitch(
                 )
                 Box(Modifier.fillMaxSize().alpha(progress).background(onColor))
             }
-            // thumb stays opaque so no shadow/glass can show through while dragging
+            // "liquid" glass blob under the thumb while grabbed. Always frosted white: tinting it with the theme
+            // background made it a dark translucent box in dark mode.
+            if (CanBlur) Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = thumbLeft.dp)
+                    .size(thumbWidth.dp, thumbHeight.dp)
+                    .graphicsLayer {
+                        alpha = lerpf(0f, 0.76f, grab)
+                        val sc = lerpf(0.82f, 1.08f, grab)
+                        scaleX = sc
+                        scaleY = sc
+                    }
+                    .blur(9.dp, BlurredEdgeTreatment.Unbounded)
+                    .background(Color.White.copy(alpha = 0.82f), CircleShape),
+            )
+            // thumb: fades to 0.2 while grabbed so the liquid shows through; shadow stays outside the shape
             Box(
                 Modifier
                     .align(Alignment.CenterStart)
                     .offset(x = thumbLeft.dp)
                     .size(thumbWidth.dp, thumbHeight.dp)
-                            .shadow(4.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.3f))
+                    .graphicsLayer { alpha = lerpf(1f, 0.2f, grab) }
+                    .drawBehind {
+                        outerShadow(3.dp.toPx(), 11.dp.toPx(), 0.24f)
+                        outerShadow(1.dp.toPx(), 1.dp.toPx(), 0.12f)
+                    }
                     .background(Color.White, CircleShape)
                     .drawWithContent {
                         drawContent()
                         insetEdge(Color.White.copy(alpha = 0.78f), 1.dp.toPx())
                         insetEdge(Color.Black.copy(alpha = 0.05f), -1.dp.toPx())
                     },
+            )
+            // refraction lens: only visible while grabbed, drawn on top so the thumb fade doesn't dim it
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = thumbLeft.dp)
+                    .size(thumbWidth.dp, thumbHeight.dp)
+                    .drawWithContent { if (grab > 0.01f) drawLens(grab, lerp(offColor, onColor, progress)) },
             )
         }
     }
@@ -224,3 +256,47 @@ private fun DrawScope.insetEdge(color: Color, dy: Float) {
     drawPath(Path.combine(PathOperation.Difference, full, shifted), color)
 }
 
+
+// CSS-style outer box-shadow: Compose's Modifier.shadow also paints inside the shape, which showed as a
+// black box once the thumb turned translucent. Clip the shape out and blur only what is left.
+private fun DrawScope.outerShadow(dy: Float, blur: Float, alpha: Float) {
+    val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(size.height / 2f))) }
+    clipPath(shape, ClipOp.Difference) {
+        drawIntoCanvas { canvas ->
+            val paint = Paint()
+            paint.asFrameworkPaint().setShadowLayer(blur, 0f, dy, Color.Black.copy(alpha = alpha).toArgb())
+            canvas.drawRoundRect(0f, 0f, size.width, size.height, size.height / 2f, size.height / 2f, paint)
+        }
+    }
+}
+
+// Faux refraction for the grabbed thumb: the track colour bends in from the rim, the red/blue channels
+// split along the edge (chromatic dispersion) and a specular streak sits top-left.
+private fun DrawScope.drawLens(grab: Float, track: Color) {
+    val r = size.height / 2f
+    val pill = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) }
+    clipPath(pill) {
+        drawRect(
+            Brush.radialGradient(
+                0.55f to Color.Transparent,
+                1f to track.copy(alpha = 0.55f * grab),
+                center = Offset(size.width / 2f, size.height * 0.42f),
+                radius = size.width * 0.62f,
+            ),
+        )
+        val w = 1.2.dp.toPx()
+        drawRoundRect(Color(0xFFFF4D6D).copy(alpha = 0.35f * grab), Offset(-0.8.dp.toPx(), 0f), size, CornerRadius(r), Stroke(w))
+        drawRoundRect(Color(0xFF4D9CFF).copy(alpha = 0.35f * grab), Offset(0.8.dp.toPx(), 0f), size, CornerRadius(r), Stroke(w))
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f * grab), Color.Transparent), 0f, size.height * 0.6f),
+            style = Stroke(1.5.dp.toPx()),
+            cornerRadius = CornerRadius(r),
+        )
+        drawRoundRect(
+            Color.White.copy(alpha = 0.55f * grab),
+            Offset(size.width * 0.18f, size.height * 0.14f),
+            androidx.compose.ui.geometry.Size(size.width * 0.34f, size.height * 0.16f),
+            CornerRadius(size.height * 0.08f),
+        )
+    }
+}
