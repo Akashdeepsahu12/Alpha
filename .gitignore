@@ -30,3 +30,4 @@ graphify-out/
 *.png
 !icon.png
 !app/src/**/*.png
+.reanimate/

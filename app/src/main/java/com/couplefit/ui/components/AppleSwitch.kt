@@ -1,47 +1,66 @@
 package com.couplefit.ui.components
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
-private val TrackWidth = 51.dp
-private val TrackHeight = 31.dp
-private val ThumbSize = 27.dp
-private val ThumbPad = 2.dp
-private val GrabStretch = 6.dp
+// Direct port of unlumen-ui AppleSwitch (size "md", tone "neutral"); all numbers are the web values in dp.
+private val TrackW = 62.dp
+private val TrackH = 30.dp
+private const val ThumbW = 32f
+private const val ThumbH = 24f
+private const val Pad = 4f
+private const val Border = 1f
+private const val Travel = 22 // 62 track - 32 thumb - 2 * 4 padding
+private const val DragSlop = 3f
+private val TouchTarget = 48.dp // a11y: hit area is taller than the 30dp track
 
-// Port of unlumen-ui AppleSwitch: thumb spring stiffness 700 / damping 48 (ratio ~0.91),
-// separate "grab" spring widens the thumb while pressed, drag snaps at the midpoint.
-private val ThumbSpring = spring<Float>(dampingRatio = 0.91f, stiffness = 700f)
+// framer-motion spring {stiffness, damping, mass} -> Compose spring (mass fixed at 1):
+// stiffness' = k / m, ratio = c / (2 * sqrt(k * m))
+private val ThumbSpring = spring<Float>(dampingRatio = 1.2232f, stiffness = 700f / 0.55f)
+private val GrabSpring = spring<Float>(dampingRatio = 0.5590f, stiffness = 500f)
+
+private fun lerpf(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 @Composable
 fun AppleSwitch(
@@ -52,74 +71,168 @@ fun AppleSwitch(
     onColor: Color,
     offColor: Color,
 ) {
-    val density = LocalDensity.current
     val currentChecked by rememberUpdatedState(checked)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
-    var pressed by remember { mutableStateOf(false) }
-    var dragFraction by remember { mutableStateOf<Float?>(null) }
+    var grabbed by remember { mutableStateOf(false) }
+    var dragTarget by remember { mutableStateOf<Float?>(null) }
 
-    val target = dragFraction ?: if (checked) 1f else 0f
-    val progress by animateFloatAsState(
-        target,
-        animationSpec = if (dragFraction != null) spring(stiffness = Spring.StiffnessHigh) else ThumbSpring,
-        label = "applesw-progress",
+    val thumbX by animateFloatAsState(
+        dragTarget ?: if (checked) Travel.toFloat() else 0f,
+        animationSpec = ThumbSpring,
+        label = "applesw-thumb",
     )
-    val stretch by animateDpAsState(
-        if (pressed) GrabStretch else 0.dp,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 600f),
-        label = "applesw-grab",
-    )
+    val grab = animateFloatAsState(if (grabbed) 1f else 0f, GrabSpring, label = "applesw-grab").value
+        .coerceIn(0f, 1f) // framer's useTransform clamps to the output range
+    val currentThumbX by rememberUpdatedState(thumbX)
 
-    val thumbWidth = ThumbSize + stretch
-    val travel = TrackWidth - ThumbSize - ThumbPad * 2
-    val thumbX = ThumbPad + travel * progress - stretch * progress // keep stretch growing toward the track centre
-    val trackColor = lerp(offColor, onColor, progress.coerceIn(0f, 1f))
-    val travelPx = with(density) { travel.toPx() }
+    val progress = (thumbX / Travel).coerceIn(0f, 1f)
+    val thumbWidth = lerpf(ThumbW, ThumbW + Pad * 4.5f, grab)
+    val thumbHeight = lerpf(ThumbH, ThumbH + Pad * 2.3f, grab)
+    val thumbLeft = Border + Pad + thumbX - (thumbWidth - ThumbW) / 2f
+    val glowAlpha = if (progress < 0.7f) lerpf(0f, 0.18f, progress / 0.7f) else lerpf(0.18f, 0.2f, (progress - 0.7f) / 0.3f)
+    val liquidColor = MaterialTheme.colorScheme.background.copy(alpha = 0.82f)
 
     Box(
         modifier = modifier
-            .requiredSize(TrackWidth, TrackHeight)
+            .size(TrackW, TouchTarget)
+            .alpha(if (enabled) 1f else 0.45f)
             .semantics {
                 role = Role.Switch
                 stateDescription = if (checked) "On" else "Off"
+                if (!enabled) disabled()
+                onClick {
+                    currentOnChange(!currentChecked)
+                    true
+                }
             }
-            .clip(CircleShape)
-            .background(trackColor.copy(alpha = if (enabled) 1f else 0.5f))
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume() // keep the parent row's clickable from double-toggling
-                    pressed = true
                     val startX = down.position.x
-                    val startFraction = if (currentChecked) 1f else 0f
-                    var dragged = false
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Main)
-                        val change = event.changes.firstOrNull() ?: break
-                        val dx = change.position.x - startX
-                        if (!dragged && kotlin.math.abs(dx) > 3.dp.toPx()) dragged = true
-                        if (dragged) {
-                            dragFraction = (startFraction + dx / travelPx).coerceIn(0f, 1f)
+                    val startThumb = currentThumbX
+                    var dragging = false
+                    var finished = false
+                    grabbed = true
+                    dragTarget = startThumb
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed && !dragging) break // parent took the gesture (vertical scroll)
+                            val dx = (change.position.x - startX) / density
+                            if (abs(dx) > DragSlop) dragging = true
+                            if (dragging) {
+                                dragTarget = (startThumb + dx).coerceIn(0f, Travel.toFloat())
+                                change.consume()
+                            }
+                            if (!change.pressed) {
+                                finished = true
+                                break
+                            }
                         }
-                        change.consume()
-                        if (!change.pressed) break
+                        val release = dragTarget
+                        if (finished) {
+                            if (dragging) {
+                                val next = (release ?: startThumb) >= Travel / 2f
+                                if (next != currentChecked) currentOnChange(next)
+                            } else {
+                                currentOnChange(!currentChecked)
+                            }
+                        }
+                    } finally {
+                        // runs on cancel too, so the thumb never stays stretched or mid-track
+                        grabbed = false
+                        dragTarget = null
                     }
-                    val result = if (dragged) (dragFraction ?: startFraction) >= 0.5f else !currentChecked
-                    pressed = false
-                    dragFraction = null
-                    if (result != currentChecked) currentOnChange(result)
                 }
             },
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier
-                .offset(x = thumbX)
-                .size(thumbWidth, ThumbSize)
-                .shadow(3.dp, CircleShape)
-                .clip(CircleShape)
-                .background(Color.White)
-        )
+        Box(Modifier.size(TrackW, TrackH)) {
+            // button surface: glass fill + border
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.10f), CircleShape)
+                    .border(Border.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+            )
+            // glow behind the track
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .size((TrackW.value - 2 * Border + 8).dp, (TrackH.value - 2 * Border + 8).dp)
+                    .graphicsLayer {
+                        alpha = glowAlpha
+                        val s = lerpf(0.82f, 1f, progress)
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .blur(12.dp, BlurredEdgeTreatment.Unbounded)
+                    .background(onColor.copy(alpha = 0.32f), CircleShape),
+            )
+            // off layer + on layer fading in with thumb progress
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(Border.dp)
+                    .clip(CircleShape),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(offColor)
+                        .drawWithContent {
+                            drawContent()
+                            insetEdge(Color.White.copy(alpha = 0.34f), 1.dp.toPx())
+                            insetEdge(Color.Black.copy(alpha = 0.08f), -1.dp.toPx())
+                        },
+                )
+                Box(Modifier.fillMaxSize().alpha(progress).background(onColor))
+            }
+            // "liquid" glass blob that appears while grabbed
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = thumbLeft.dp)
+                    .size(thumbWidth.dp, thumbHeight.dp)
+                    .graphicsLayer {
+                        alpha = lerpf(0f, 0.76f, grab)
+                        val s = lerpf(0.82f, 1.08f, grab)
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .blur(9.dp, BlurredEdgeTreatment.Unbounded)
+                    .background(liquidColor, CircleShape),
+            )
+            // thumb: fades to 0.2 while grabbed so the liquid shows through
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = thumbLeft.dp)
+                    .size(thumbWidth.dp, thumbHeight.dp)
+                    .graphicsLayer { alpha = lerpf(1f, 0.2f, grab) }
+                    .shadow(
+                        elevation = 6.dp,
+                        shape = CircleShape,
+                        ambientColor = Color.Black.copy(alpha = 0.12f),
+                        spotColor = Color.Black.copy(alpha = 0.24f),
+                    )
+                    .background(Color.White, CircleShape)
+                    .drawWithContent {
+                        drawContent()
+                        insetEdge(Color.White.copy(alpha = 0.78f), 1.dp.toPx())
+                        insetEdge(Color.Black.copy(alpha = 0.05f), -1.dp.toPx())
+                    },
+            )
+        }
     }
+}
+
+// CSS `inset 0 <dy> 0 color`: the pill minus itself shifted by dy, painted in color.
+private fun DrawScope.insetEdge(color: Color, dy: Float) {
+    val r = CornerRadius(size.height / 2f)
+    val full = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, r)) }
+    val shifted = Path().apply { addRoundRect(RoundRect(0f, dy, size.width, size.height + dy, r)) }
+    drawPath(Path.combine(PathOperation.Difference, full, shifted), color)
 }
