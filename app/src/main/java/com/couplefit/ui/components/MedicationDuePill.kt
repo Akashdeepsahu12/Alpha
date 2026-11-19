@@ -30,6 +30,7 @@ import com.couplefit.ui.theme.iosClickable
 import com.couplefit.ui.theme.iosGlass
 import com.couplefit.ui.theme.readableMeasure
 import kotlinx.coroutines.delay
+import com.couplefit.ui.veri.veriHaptic
 
 /**
  * Checks whether the current system time is within [windowMinutes] before or after [scheduledTime].
@@ -143,7 +144,7 @@ fun MedicationDuePill(
                         label = "medicationEmoji"
                     ) { logged ->
                         Text(
-                            text = if (logged) "🎉" else "💊",
+                            text = if (logged) "✦" else "●",
                             fontSize = 22.sp,
                             modifier = Modifier.padding(end = AppSpacing.sm)
                         )
@@ -187,7 +188,7 @@ fun MedicationDuePill(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Button(
-                                onClick = {
+                                onClick = veriHaptic {
                                     CoupleFitHaptics.performHeartbeat(context, haptic)
                                     isLogged = true
                                     onLogDose()
@@ -215,13 +216,13 @@ fun MedicationDuePill(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Log [✓]",
+                                    text = "Log []",
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
 
                             IconButton(
-                                onClick = {
+                                onClick = veriHaptic {
                                     CoupleFitHaptics.performSubtleTick(context, haptic)
                                     pillVisible = false
                                     onDismiss()
@@ -249,7 +250,7 @@ fun MedicationDuePill(
                                 .semantics { contentDescription = "$medicationName dose completed" }
                         ) {
                             Text(
-                                text = "Done ✓",
+                                text = "Done",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )

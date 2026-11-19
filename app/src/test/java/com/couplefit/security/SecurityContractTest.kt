@@ -45,7 +45,10 @@ class SecurityContractTest {
             "Rules must constrain partnerId modification to authenticated pairing",
             content.contains("partnerId") && (
                 content.contains("affectedKeys().hasAny(['partnerId'])") ||
-                content.contains("request.resource.data.partnerId == request.auth.uid")
+                content.contains("request.resource.data.partnerId == request.auth.uid") ||
+                // Spark pairing protocol: another user may only point a profile at themselves
+                // inside a redemption (redeemerLinksCreator) or clear a pointer to themselves.
+                (content.contains("d.partnerId == me()") && content.contains("function redeemerLinksCreator"))
             )
         )
     }
@@ -67,13 +70,13 @@ class SecurityContractTest {
         // Verify challenges require couple membership
         assertTrue(
             "Challenges must require couple membership",
-            content.contains("match /challenges/{challengeId}") && content.contains("isCoupleMember(coupleId)")
+            content.contains("match /challenges/{challengeId}") && content.contains("allow read: if isLinkedMember(coupleId);")
         )
 
         // Verify milestones require couple membership
         assertTrue(
             "Milestones must require couple membership",
-            content.contains("match /milestones/{milestoneId}") && content.contains("isCoupleMember(coupleId)")
+            content.contains("match /milestones/{milestoneId}") && content.contains("isLinkedMember(coupleId)")
         )
     }
 

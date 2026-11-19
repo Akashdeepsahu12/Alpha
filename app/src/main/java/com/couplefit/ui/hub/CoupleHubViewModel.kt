@@ -11,13 +11,15 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
+import com.couplefit.domain.model.PARTNER_FALLBACK_NAME
 
 data class CoupleHubUiState(
-    val userName: String = "Akash",
-    val partnerName: String = "Partner",
-    val userBirthday: String = "June 14",
-    val partnerBirthday: String = "September 28",
-    val relationshipType: String = "Life Comrades & Fitness Partners ❤️",
+    val userName: String = "You",
+    val partnerName: String = PARTNER_FALLBACK_NAME,
+    // Blank until the person (or partner) actually shares a birthday; the UI shows a prompt.
+    val userBirthday: String = "",
+    val partnerBirthday: String = "",
+    val relationshipType: String = "Life Comrades & Fitness Partners",
     val pairedDateTimestamp: Long = 0L,
     val totalDaysPaired: Long = 1L,
     val sharedGoalStreak: Int = 0
@@ -57,28 +59,22 @@ class CoupleHubViewModel @Inject constructor(
                         viewModelScope.launch { preferencesDataStore.savePairedDateTimestamp(extracted) }
                         extracted
                     } else {
-                        // Default to 14 days ago or now
-                        System.currentTimeMillis() - 14L * 86_400_000L
+                        // Unknown pairing date: count from today rather than inventing one.
+                        System.currentTimeMillis()
                     }
                 }
 
                 val days = ((System.currentTimeMillis() - effectivePairedTs) / 86_400_000L).coerceAtLeast(1L)
 
-                val effectivePartnerName = if (!partner.isNullOrBlank() && partner != "Partner") {
-                    partner
-                } else if (session?.partnerId?.startsWith("RmkTP") == true || (session?.isLinked == true && session.partnerId != null && session.partnerId != "partner_1")) {
-                    viewModelScope.launch { preferencesDataStore.savePartnerName("Akash") }
-                    "Akash"
-                } else {
-                    "Partner"
-                }
+                val effectivePartnerName = partner?.takeIf { it.isNotBlank() && it != PARTNER_FALLBACK_NAME }
+                    ?: PARTNER_FALLBACK_NAME
 
                 CoupleHubUiState(
-                    userName = user?.ifBlank { "TaleOrbit" } ?: "TaleOrbit",
+                    userName = user?.ifBlank { "You" } ?: "You",
                     partnerName = effectivePartnerName,
-                    userBirthday = uBday.ifBlank { "June 14" },
-                    partnerBirthday = pBday.ifBlank { "September 28" },
-                    relationshipType = rel.ifBlank { "Life Comrades & Fitness Partners ❤️" },
+                    userBirthday = uBday,
+                    partnerBirthday = pBday,
+                    relationshipType = rel.ifBlank { "Life Comrades & Fitness Partners" },
                     pairedDateTimestamp = effectivePairedTs,
                     totalDaysPaired = days,
                     sharedGoalStreak = _uiState.value.sharedGoalStreak

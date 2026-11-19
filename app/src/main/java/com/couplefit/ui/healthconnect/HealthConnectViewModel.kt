@@ -175,8 +175,35 @@ class HealthConnectViewModel @Inject constructor(
         }
     }
 
+    private var nudgeListeningJob: Job? = null
+
+    /**
+     * Delivers nudges from the partner while the app is open: heartbeat haptic, the in-app
+     * toast and a system notification. This is the only delivery path on the Spark plan.
+     */
+    private fun startListeningForNudges(coupleId: String, myUid: String) {
+        nudgeListeningJob?.cancel()
+        if (coupleId.isBlank() || coupleId == "couple_1" || myUid.isBlank() || myUid == "me") return
+        nudgeListeningJob = viewModelScope.launch {
+            partnerRepository.observeIncomingNudges(coupleId, myUid).collect { nudge ->
+                com.couplefit.ui.theme.CoupleFitHaptics.performHeartbeat(context)
+                context?.let {
+                    runCatching {
+                        com.couplefit.util.NotificationHelper.showNudgeNotification(
+                            it, "${nudge.senderName} nudged you", nudge.message, nudge.id
+                        )
+                    }
+                }
+                _dashboardState.value = _dashboardState.value.copy(nudgeSentMessage = "${nudge.senderName}: ${nudge.message}")
+                delay(3500)
+                _dashboardState.value = _dashboardState.value.copy(nudgeSentMessage = null)
+            }
+        }
+    }
+
     private fun startListeningToPartner(coupleId: String, partnerId: String) {
         if (coupleId.isBlank() || partnerId.isBlank()) return
+        startListeningForNudges(coupleId, _dashboardState.value.myUid)
         partnerListeningJob?.cancel()
         partnerListeningJob = viewModelScope.launch {
             val dateStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
@@ -194,14 +221,8 @@ class HealthConnectViewModel @Inject constructor(
                 preferencesDataStore.userNameFlow,
                 preferencesDataStore.partnerNameFlow
             ) { user, partner ->
-                val session = authManager.getCurrentSession()
-                val resolvedPartner = if (!partner.isNullOrBlank() && partner != "Partner") {
-                    partner
-                } else if (session?.partnerId?.startsWith("RmkTP") == true || (session?.isLinked == true && session.partnerId != null && session.partnerId != "partner_1")) {
-                    "Akash"
-                } else {
-                    "Partner"
-                }
+                val resolvedPartner = partner?.takeIf { it.isNotBlank() && it != com.couplefit.domain.model.PARTNER_FALLBACK_NAME }
+                    ?: com.couplefit.domain.model.PARTNER_FALLBACK_NAME
                 Pair(user?.ifBlank { "You" } ?: "You", resolvedPartner)
             }.collect { (user, partner) ->
                 _dashboardState.value = _dashboardState.value.copy(
@@ -283,7 +304,7 @@ class HealthConnectViewModel @Inject constructor(
                 val updatedPartnerNote = if (pSteps > 0L || pHasData) {
                     null
                 } else {
-                    currentDiag.partnerDiagnosticNote ?: "💡 Partner showing 0 steps? Make sure their Samsung Health or Google Fit has Health Connect sync turned ON."
+                    currentDiag.partnerDiagnosticNote ?: "Partner showing 0 steps? Make sure their Samsung Health or Google Fit has Health Connect sync turned ON."
                 }
 
                 _dashboardState.value = _dashboardState.value.copy(
@@ -411,7 +432,7 @@ class HealthConnectViewModel @Inject constructor(
                 )
                 SyncBlockerType.PERMISSION_REVOKED -> Triple(
                     "Health Permissions Required",
-                    "CoupleFit needs read permission to access your daily step count.",
+                    "Alpha needs read permission to access your daily step count.",
                     "Grant Permissions"
                 )
                 SyncBlockerType.SHARING_DISABLED -> Triple(
@@ -433,7 +454,7 @@ class HealthConnectViewModel @Inject constructor(
             }
 
             val partnerNote = if (partnerSteps == 0L && !partnerHasTodayData) {
-                "💡 Partner showing 0 steps? Make sure their Samsung Health or Google Fit has Health Connect sync turned ON."
+                "Partner showing 0 steps? Make sure their Samsung Health or Google Fit has Health Connect sync turned ON."
             } else null
 
             return SyncDiagnosticUiModel(
@@ -677,7 +698,7 @@ class HealthConnectViewModel @Inject constructor(
         viewModelScope.launch { preferencesDataStore.setShareSpo2(enabled, _dashboardState.value.myUid) }
     }
 
-    fun sendNudgeToPartner(message: String = "Time to get active and close your rings! 🏃") {
+    fun sendNudgeToPartner(message: String = "Time to get active and close your rings!") {
         viewModelScope.launch {
             val state = _dashboardState.value
             val coupleId = state.coupleId
@@ -696,14 +717,15 @@ class HealthConnectViewModel @Inject constructor(
             val result = partnerRepository.sendNudge(
                 coupleId = coupleId,
                 senderUid = myUid,
-                senderName = "You",
+                // The partner reads this; "You" would render as "You sent you a nudge".
+                senderName = state.userName.takeIf { it.isNotBlank() && it != "You" },
                 recipientUid = partnerUid,
                 message = message
             )
 
             if (result.isSuccess) {
                 _dashboardState.value = _dashboardState.value.copy(
-                    nudgeSentMessage = "Sent a cheer to ${state.partnerName}! ❤️"
+                    nudgeSentMessage = "Sent a cheer to ${state.partnerName}!"
                 )
             } else {
                 _dashboardState.value = _dashboardState.value.copy(

@@ -564,14 +564,12 @@ class FirebaseAuthManager @Inject constructor(
                                                     val finalName = fromCouple?.takeIf { it.isNotBlank() && it != "Partner" }
                                                         ?: partnerName?.takeIf { it.isNotBlank() && it != "Partner" }
                                                         ?: sessionPrefs.getString("cached_partner_name", null)?.takeIf { it.isNotBlank() && it != "Partner" }
-                                                        ?: (if (effectivePartnerId.startsWith("RmkTP") || effectivePartnerId.length > 10) "Akash" else null)
                                                     if (finalName != null) {
                                                         applyResolvedPartnerName(finalName)
                                                     }
                                                 }.addOnFailureListener {
                                                     val finalName = partnerName?.takeIf { it.isNotBlank() && it != "Partner" }
                                                         ?: sessionPrefs.getString("cached_partner_name", null)?.takeIf { it.isNotBlank() && it != "Partner" }
-                                                        ?: (if (effectivePartnerId.startsWith("RmkTP") || effectivePartnerId.length > 10) "Akash" else null)
                                                     if (finalName != null) {
                                                         applyResolvedPartnerName(finalName)
                                                     }
@@ -579,7 +577,6 @@ class FirebaseAuthManager @Inject constructor(
                                         } else {
                                             val finalName = partnerName?.takeIf { it.isNotBlank() && it != "Partner" }
                                                 ?: sessionPrefs.getString("cached_partner_name", null)?.takeIf { it.isNotBlank() && it != "Partner" }
-                                                ?: (if (effectivePartnerId.startsWith("RmkTP") || effectivePartnerId.length > 10) "Akash" else null)
                                             if (finalName != null) {
                                                 applyResolvedPartnerName(finalName)
                                             }
@@ -624,7 +621,6 @@ class FirebaseAuthManager @Inject constructor(
                                     }.addOnFailureListener {
                                         val finalName = partnerName?.takeIf { it.isNotBlank() && it != "Partner" }
                                             ?: sessionPrefs.getString("cached_partner_name", null)?.takeIf { it.isNotBlank() && it != "Partner" }
-                                            ?: (if (effectivePartnerId.startsWith("RmkTP") || effectivePartnerId.length > 10) "Akash" else null)
                                         if (finalName != null) {
                                             applyResolvedPartnerName(finalName)
                                         }

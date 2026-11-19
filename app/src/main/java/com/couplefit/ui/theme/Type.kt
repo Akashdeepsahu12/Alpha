@@ -14,13 +14,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.couplefit.R
 
-// Neue Helvetica / Helvetica Neue Typography Definition
+// Veri type: Helvetica Neue Roman carries every level up to Bold; hierarchy comes from size and
+// cream-vs-grey colour, not weight. Only ExtraBold/Black reach the bold cut.
 val NeueHelveticaFontFamily = FontFamily(
+    Font(resId = R.font.helvetica_neue, weight = FontWeight.Light),
     Font(resId = R.font.helvetica_neue, weight = FontWeight.Normal),
     Font(resId = R.font.helvetica_neue, weight = FontWeight.Medium),
-    Font(resId = R.font.helvetica_neue_bold, weight = FontWeight.SemiBold),
-    Font(resId = R.font.helvetica_neue_bold, weight = FontWeight.Bold),
-    Font(resId = R.font.helvetica_neue_bold, weight = FontWeight.ExtraBold)
+    Font(resId = R.font.helvetica_neue, weight = FontWeight.SemiBold),
+    Font(resId = R.font.helvetica_neue, weight = FontWeight.Bold),
+    Font(resId = R.font.helvetica_neue_bold, weight = FontWeight.ExtraBold),
+    Font(resId = R.font.helvetica_neue_bold, weight = FontWeight.Black)
 )
 
 // Backward-compatible alias for any references
@@ -91,63 +94,63 @@ val Typography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 19.sp,
         lineHeight = 25.sp,
-        letterSpacing = 0.15.sp
+        letterSpacing = 0.sp
     ),
     titleMedium = TextStyle(
         fontFamily = NeueHelveticaFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp,
         lineHeight = 22.sp,
-        letterSpacing = 0.1.sp
+        letterSpacing = 0.sp
     ),
     titleSmall = TextStyle(
         fontFamily = NeueHelveticaFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
+        letterSpacing = 0.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = NeueHelveticaFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 17.sp,
         lineHeight = 23.sp,
-        letterSpacing = 0.25.sp
+        letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = NeueHelveticaFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.25.sp
+        letterSpacing = 0.sp
     ),
     bodySmall = TextStyle(
         fontFamily = NeueHelveticaFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.4.sp
+        letterSpacing = 0.sp
     ),
     labelLarge = TextStyle(
         fontFamily = NeueHelveticaFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
+        letterSpacing = 0.sp
     ),
     labelMedium = TextStyle(
         fontFamily = NeueHelveticaFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.3.sp
+        letterSpacing = 0.sp
     ),
     labelSmall = TextStyle(
         fontFamily = NeueHelveticaFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.8.sp // Outdoor sunlight tracking (TYP-03)
+        letterSpacing = 0.sp
     )
 )
 

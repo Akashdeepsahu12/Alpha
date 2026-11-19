@@ -26,6 +26,7 @@ import androidx.core.content.PermissionChecker
 import com.couplefit.ui.theme.StepsAccent
 import com.couplefit.ui.theme.SystemRed
 import com.couplefit.ui.theme.dialogMeasure
+import com.couplefit.ui.veri.veriHaptic
 
 @Composable
 fun NotificationPermissionRationaleDialog(
@@ -92,7 +93,7 @@ fun NotificationPermissionRationaleDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "CoupleFit needs notification access to keep you and your partner motivated:",
+                    text = "Alpha needs notification access to keep you and your partner motivated:",
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -106,12 +107,12 @@ fun NotificationPermissionRationaleDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     NotificationFeatureBullet(
-                        icon = "❤️",
+                        icon = "♥︎",
                         title = "Real-time Nudges",
                         description = "Receive cheers and encouraging nudges from your partner."
                     )
                     NotificationFeatureBullet(
-                        icon = "🏆",
+                        icon = "★︎",
                         title = "Milestone Celebrations",
                         description = "Celebrate when either of you closes activity rings or hits 10,000 steps."
                     )
@@ -121,7 +122,7 @@ fun NotificationPermissionRationaleDialog(
 
                 // Actions
                 Button(
-                    onClick = {
+                    onClick = veriHaptic {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {
@@ -150,7 +151,7 @@ fun NotificationPermissionRationaleDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 TextButton(
-                    onClick = onDismiss,
+                    onClick = veriHaptic(onDismiss),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(

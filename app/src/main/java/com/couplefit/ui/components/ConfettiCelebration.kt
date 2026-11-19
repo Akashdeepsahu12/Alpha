@@ -170,7 +170,7 @@ fun FloatingHeartCheerCluster(
         onAnimationEnd()
     }
 
-    val cheerIcons = listOf("❤️", "💖", "🔥", "✨", "💕")
+    val cheerIcons = listOf("♥︎", "♥︎", "▲", "✦", "♥︎")
     val offsets = listOf(
         Pair(-24.dp, -10.dp),
         Pair(18.dp, -18.dp),

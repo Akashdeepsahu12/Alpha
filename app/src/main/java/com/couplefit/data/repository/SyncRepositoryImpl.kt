@@ -74,30 +74,23 @@ class SyncRepositoryImpl @Inject constructor(
                 payload["avgSpo2"] = aggregate!!.averageOxygenSaturation
             }
 
-            // 5. Upload to couples/{coupleId}/daily/{myUid_date} with explicit 15s timeout
+            // 5. Upload to couples/{coupleId}/daily/{myUid_date} with explicit 15s timeout.
+            // Only the couple the person currently belongs to: health data must never be written
+            // into a previous couple's shared space (the rules reject it, which used to abort the
+            // whole sync and leave the partner with no data at all).
+            if (coupleId.isBlank() || coupleId == "couple_1") {
+                return@withContext SyncResult.Failure(IllegalStateException("No linked couple to sync with."))
+            }
             val docId = "${myUid}_$dateStr"
-            val targetRooms = mutableListOf(coupleId)
-            context?.let { ctx ->
-                try {
-                    val prefs = ctx.getSharedPreferences("couplefit_session_cache", Context.MODE_PRIVATE)
-                    val cachedCoupleId = prefs.getString("cached_couple_id", null)
-                    if (!cachedCoupleId.isNullOrBlank() && cachedCoupleId != "couple_1") {
-                        targetRooms.add(cachedCoupleId)
-                    }
-                } catch (ignored: Exception) {}
+            kotlinx.coroutines.withTimeout(15000L) {
+                firestore.collection("couples")
+                    .document(coupleId)
+                    .collection("daily")
+                    .document(docId)
+                    .set(payload, SetOptions.merge())
+                    .await()
             }
-
-            for (room in targetRooms.distinct().filter { it.isNotBlank() && it != "couple_1" }) {
-                kotlinx.coroutines.withTimeout(15000L) {
-                    firestore.collection("couples")
-                        .document(room)
-                        .collection("daily")
-                        .document(docId)
-                        .set(payload, SetOptions.merge())
-                        .await()
-                }
-                Timber.d("Successfully synced daily aggregate to Firestore at couples/$room/daily/$docId")
-            }
+            Timber.d("Synced daily aggregate to couples/$coupleId/daily/$docId")
 
             // 6. Record last sync timestamp strictly after confirmed upload success
             dataStore.updateLastSyncTimestamp(now)

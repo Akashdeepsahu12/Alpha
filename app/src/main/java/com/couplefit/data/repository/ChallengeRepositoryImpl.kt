@@ -2,8 +2,11 @@ package com.couplefit.data.repository
 
 import com.couplefit.data.local.CoupleChallengeEntity
 import com.couplefit.data.local.HealthDao
+import com.couplefit.domain.model.ChallengeScoring
 import com.couplefit.domain.repository.ChallengeRepository
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -38,45 +41,45 @@ class ChallengeRepositoryImpl @Inject constructor(
         myUid: String,
         partnerUid: String
     ): Flow<List<CoupleChallengeEntity>> = callbackFlow {
-        val challengesCol = firestore.collection("couples")
-            .document(coupleId)
-            .collection("challenges")
+        val coupleRef = firestore.collection("couples").document(coupleId)
 
-        val registration = challengesCol.addSnapshotListener { snapshot, error ->
+        // Without Cloud Functions (Spark plan) nobody writes `progress`, so it is scored here from
+        // the couple's daily aggregates. Both listeners call publish() on the main thread.
+        var challengeDocs: List<DocumentSnapshot> = emptyList()
+        var days: List<ChallengeScoring.Day> = emptyList()
+
+        fun publish() {
+            val today = LocalDate.now().toString()
+            val entities = challengeDocs.mapNotNull { doc -> toEntity(doc, coupleId, myUid, partnerUid, days, today) }
+            repositoryScope.launch {
+                healthDao.insertChallenges(entities)
+                Timber.d("Cached ${entities.size} couple challenges to Room for couple $coupleId")
+            }
+        }
+
+        val challengeRegistration = coupleRef.collection("challenges").addSnapshotListener { snapshot, error ->
             if (error != null) {
                 Timber.w(error, "Error listening to challenges in couple $coupleId")
                 return@addSnapshotListener
             }
+            challengeDocs = snapshot?.documents.orEmpty()
+            publish()
+        }
 
-            if (snapshot != null) {
-                val entities = snapshot.documents.mapNotNull { doc ->
-                    val data = doc.data ?: return@mapNotNull null
-                    val progressMap = (data["progress"] as? Map<*, *>) ?: emptyMap<String, Any>()
-                    val myProg = (progressMap[myUid] as? Number)?.toLong() ?: 0L
-                    val partnerProg = (progressMap[partnerUid] as? Number)?.toLong() ?: 0L
-
-                    CoupleChallengeEntity(
-                        id = doc.id,
-                        coupleId = coupleId,
-                        type = data["type"] as? String ?: "STEPS_RACE",
-                        goal = (data["goal"] as? Number)?.toLong()
-                            ?: ((data["targetValue"] as? Number)?.toLong() ?: 50000L),
-                        start = data["start"] as? String ?: (data["startDate"] as? String ?: ""),
-                        end = data["end"] as? String ?: (data["endDate"] as? String ?: ""),
-                        status = data["status"] as? String ?: "ACTIVE",
-                        myProgress = myProg,
-                        partnerProgress = partnerProg,
-                        winnerUserId = data["winnerUserId"] as? String,
-                        completedAt = (data["completedAt"] as? com.google.firebase.Timestamp)?.toDate()?.time,
-                        lastUpdated = System.currentTimeMillis()
-                    )
-                }
-
-                repositoryScope.launch {
-                    healthDao.insertChallenges(entities)
-                    Timber.d("Cached ${entities.size} couple challenges to Room for couple $coupleId")
-                }
+        val dailyRegistration = coupleRef.collection("daily").addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                Timber.w(error, "Error listening to daily aggregates in couple $coupleId")
+                return@addSnapshotListener
             }
+            days = snapshot?.documents.orEmpty().map { d ->
+                ChallengeScoring.Day(
+                    uid = d.getString("userId") ?: d.id.substringBefore('_'),
+                    date = d.getString("dateStr") ?: d.id.substringAfter('_'),
+                    steps = (d.get("steps") as? Number)?.toLong() ?: 0L,
+                    activeMinutes = (d.get("activeMinutes") as? Number)?.toLong() ?: 0L
+                )
+            }
+            if (challengeDocs.isNotEmpty()) publish()
         }
 
         // Emit from Room Single Source of Truth
@@ -87,10 +90,45 @@ class ChallengeRepositoryImpl @Inject constructor(
         }
 
         awaitClose {
-            registration.remove()
+            challengeRegistration.remove()
+            dailyRegistration.remove()
             job.cancel()
         }
     }.flowOn(Dispatchers.IO)
+
+    private fun toEntity(
+        doc: DocumentSnapshot,
+        coupleId: String,
+        myUid: String,
+        partnerUid: String,
+        days: List<ChallengeScoring.Day>,
+        today: String
+    ): CoupleChallengeEntity? {
+        val data = doc.data ?: return null
+        val type = data["type"] as? String ?: "STEPS_RACE"
+        val goal = (data["goal"] as? Number)?.toLong() ?: ((data["targetValue"] as? Number)?.toLong() ?: 50000L)
+        val start = data["start"] as? String ?: (data["startDate"] as? String ?: "")
+        val end = data["end"] as? String ?: (data["endDate"] as? String ?: "")
+        val serverStatus = data["status"] as? String ?: "ACTIVE"
+        val serverProgress = (data["progress"] as? Map<*, *>) ?: emptyMap<String, Any>()
+        val score = ChallengeScoring.score(type, goal, start, end, myUid, partnerUid, days, today)
+        // A server verdict (Blaze) wins; otherwise the local score decides completion.
+        val serverDone = serverStatus == "COMPLETED"
+        return CoupleChallengeEntity(
+            id = doc.id,
+            coupleId = coupleId,
+            type = type,
+            goal = goal,
+            start = start,
+            end = end,
+            status = if (serverDone || score.completed) "COMPLETED" else serverStatus,
+            myProgress = maxOf(score.mine, (serverProgress[myUid] as? Number)?.toLong() ?: 0L),
+            partnerProgress = maxOf(score.partner, (serverProgress[partnerUid] as? Number)?.toLong() ?: 0L),
+            winnerUserId = if (serverDone) data["winnerUserId"] as? String else score.winnerUid,
+            completedAt = (data["completedAt"] as? com.google.firebase.Timestamp)?.toDate()?.time,
+            lastUpdated = System.currentTimeMillis()
+        )
+    }
 
     override suspend fun createChallenge(
         coupleId: String,

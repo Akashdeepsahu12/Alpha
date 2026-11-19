@@ -21,6 +21,7 @@ import com.couplefit.ui.theme.SystemRed
 import com.couplefit.ui.theme.duelCardPress
 import com.couplefit.ui.theme.iosGlass
 import androidx.compose.ui.graphics.Color
+import com.couplefit.ui.veri.veriHaptic
 
 /**
  * Compact Active Challenge Preview Card for Today Dashboard.
@@ -64,18 +65,17 @@ fun ActiveChallengePreviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("🏆", fontSize = 18.sp)
+                    Text("★︎", fontSize = 18.sp)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "ACTIVE CHALLENGE",
+                        text = "Active challenge",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 0.5.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 TextButton(
-                    onClick = {
+                    onClick = veriHaptic {
                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                         onViewAllChallenges()
                     },
@@ -97,9 +97,9 @@ fun ActiveChallengePreviewCard(
             if (challenge != null) {
                 val diff = challenge.myProgress - challenge.partnerProgress
                 val statusText = when {
-                    diff > 0 -> "You're leading by $diff steps! 🔥"
-                    diff < 0 -> "$partnerName is leading by ${-diff} steps! 💪"
-                    else -> "Neck-and-neck at ${challenge.myProgress} steps! ⚡"
+                    diff > 0 -> "You're leading by $diff steps!"
+                    diff < 0 -> "$partnerName is leading by ${-diff} steps!"
+                    else -> "Neck-and-neck at ${challenge.myProgress} steps!"
                 }
 
                 Text(
@@ -128,7 +128,7 @@ fun ActiveChallengePreviewCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 FilledTonalButton(
-                    onClick = {
+                    onClick = veriHaptic {
                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                         onViewAllChallenges()
                     },
@@ -136,7 +136,7 @@ fun ActiveChallengePreviewCard(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "⚡ Challenge $partnerName to a 24h step race!",
+                        text = "Challenge $partnerName to a 24h step race!",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }

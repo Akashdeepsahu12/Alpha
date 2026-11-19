@@ -31,3 +31,8 @@ graphify-out/
 !icon.png
 !app/src/**/*.png
 .reanimate/
+
+# Firebase emulator logs
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

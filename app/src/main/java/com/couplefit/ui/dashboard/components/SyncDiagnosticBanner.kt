@@ -24,6 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import com.couplefit.ui.theme.iosGlass
+import com.couplefit.ui.theme.iosClickable
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,31 +64,13 @@ fun SyncDiagnosticBanner(
         exit = fadeOut() + shrinkVertically(),
         modifier = modifier
     ) {
-        val cardShape = RoundedCornerShape(22.dp)
+        val cardShape = RoundedCornerShape(26.dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 6.dp)
-                .clip(cardShape)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xEE1E293B),
-                            Color(0xF00F172A)
-                        )
-                    )
-                )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0x9938BDF8),
-                            Color(0x33FFFFFF)
-                        )
-                    ),
-                    shape = cardShape
-                )
-                .padding(16.dp)
+                .iosGlass(shape = cardShape)
+                .padding(18.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (diagnostic.blockerType != SyncBlockerType.NONE) {
@@ -99,34 +84,28 @@ fun SyncDiagnosticBanner(
                                 text = diagnostic.title,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = diagnostic.description,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.90f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (diagnostic.actionLabel.isNotBlank()) {
                             Box(
                                 modifier = Modifier
                                     .padding(start = 12.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Color(0xFF00E5FF).copy(alpha = 0.25f))
-                                    .border(
-                                        width = 1.dp,
-                                        color = Color(0xFF00E5FF).copy(alpha = 0.85f),
-                                        shape = RoundedCornerShape(14.dp)
-                                    )
-                                    .clickable { onPrimaryActionClick(diagnostic.blockerType) }
-                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                                    .clip(RoundedCornerShape(percent = 50))
+                                    .background(com.couplefit.ui.theme.VeriPalette.Paper)
+                                    .iosClickable { onPrimaryActionClick(diagnostic.blockerType) }
+                                    .padding(horizontal = 16.dp, vertical = 10.dp)
                             ) {
                                 Text(
                                     text = diagnostic.actionLabel,
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = com.couplefit.ui.theme.VeriPalette.Ink
                                 )
                             }
                         }
@@ -134,12 +113,20 @@ fun SyncDiagnosticBanner(
                 }
 
                 diagnostic.partnerDiagnosticNote?.let { note ->
-                    Text(
-                        text = note,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFFFB74D),
-                        fontWeight = FontWeight.Medium
-                    )
+                    Row(verticalAlignment = Alignment.Top) {
+                        Box(
+                            Modifier
+                                .padding(top = 6.dp, end = 10.dp)
+                                .size(7.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(com.couplefit.ui.theme.VeriPalette.Lime)
+                        )
+                        Text(
+                            text = note.removePrefix("●").trim(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
         }

@@ -102,6 +102,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import com.couplefit.ui.veri.veriHaptic
 
 @OptIn(
     ExperimentalMaterialApi::class,
@@ -124,6 +125,7 @@ fun DashboardScreen(
     val healthData by healthConnectViewModel.dashboardState.collectAsState()
     val challengeState by challengeViewModel.uiState.collectAsState()
     var showStartChallengeDialog by remember { mutableStateOf(false) }
+    var showSyncSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(healthData.coupleId, healthData.partnerId) {
         challengeViewModel.observeChallenges(
@@ -218,11 +220,24 @@ fun DashboardScreen(
         }
     )
 
+    if (showSyncSheet) {
+        com.couplefit.ui.veri.VeriSyncSheet(
+            partnerName = healthData.partnerName,
+            reduceMotion = reduceMotion,
+            onSync = {
+                isExplicitRefresh = true
+                healthConnectViewModel.checkStatusAndFetchData(force = true)
+                syncTrigger++
+            },
+            onDismiss = { showSyncSheet = false }
+        )
+    }
+
     val todayFormatted = remember {
         try {
             LocalDate.now().format(
                 DateTimeFormatter.ofPattern("EEEE, MMMM d").withLocale(Locale.getDefault())
-            ).uppercase()
+            )
         } catch (e: Exception) {
             "TODAY"
         }
@@ -249,16 +264,14 @@ fun DashboardScreen(
                 ) {
                     Text(
                         text = todayFormatted,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        letterSpacing = 0.8.sp,
                         maxLines = 1
                     )
 
                     // Settings Gear Icon (Emancipated Floating Glyph - TST-04)
                     IconButton(
-                        onClick = onOpenSettings,
+                        onClick = veriHaptic(onOpenSettings),
                         modifier = Modifier
                             .size(44.dp)
                             .semantics { contentDescription = "Open Settings" }
@@ -277,7 +290,7 @@ fun DashboardScreen(
                 Text(
                     text = "Today's Pulse",
                     style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -316,7 +329,10 @@ fun DashboardScreen(
             val isWithinMedicationWindow = remember {
                 com.couplefit.ui.components.isWithinDoseWindow("08:00 AM", 60)
             }
-            if (!isMedicationDismissed && isWithinMedicationWindow) {
+            // Disabled until medication schedules are real data: it showed every user a
+            // "Vitamin D3 due" prompt at 8 AM whose Log button saved nothing.
+            val medicationTrackingConnected = false
+            if (medicationTrackingConnected && !isMedicationDismissed && isWithinMedicationWindow) {
                 MedicationDuePill(
                     medicationName = "Vitamin D3",
                     scheduledTime = "08:00 AM",
@@ -369,128 +385,76 @@ fun DashboardScreen(
             }
 
 
-            // 1. Health Connect Not Ready (Install or Update Needed)
+            // 1. Health Connect missing or outdated
             if (!healthData.isHealthConnectAvailable) {
-                Card(
+                com.couplefit.ui.veri.VeriNoticeCard(
+                    title = "Health Connect needed",
+                    body = "Install or update Health Connect so Alpha can read your steps and heart rate.",
+                    actionLabel = "Get app",
+                    onAction = { healthConnectViewModel.openHealthConnect(context) },
+                    accent = VeriPalette.Spike,
+                    reduceMotion = reduceMotion,
                     modifier = Modifier
-                        .fillMaxWidth()
                         .padding(horizontal = AppSpacing.md)
-                        .padding(bottom = AppSpacing.sm),
-                    shape = RoundedCornerShape(AppSpacing.md),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(AppSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Health Connect Required",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            Text(
-                                text = "Install or update Health Connect from the Play Store to sync your fitness data.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = { healthConnectViewModel.openHealthConnect(context) },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                            shape = RoundedCornerShape(AppSpacing.sm)
-                        ) {
-                            Text("Get App", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-
-            // 2. Permission Request Banner (if Health Connect permissions are not yet granted)
-            if (healthData.isHealthConnectAvailable && !healthData.hasPermissions) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AppSpacing.md)
-                        .padding(bottom = AppSpacing.sm),
-                    shape = RoundedCornerShape(AppSpacing.md),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(AppSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Connect Health Connect",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "Enable permissions to sync your daily steps & heart rate from Samsung Health.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                try {
-                                    permissionLauncher.launch(healthConnectViewModel.permissions)
-                                } catch (e: Exception) {
-                                    healthConnectViewModel.openHealthConnect(context)
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            shape = RoundedCornerShape(AppSpacing.sm)
-                        ) {
-                            Text("Grant", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-
-            // Sync status with ANM-12 OrbitalSyncPulse kinetic feedback
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.md)
-                    .padding(bottom = AppSpacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OrbitalSyncPulse(isSyncing = healthData.isSyncing)
-
-                val pName = healthData.partnerName.ifBlank { "Partner" }
-                val syncText = if (healthData.isSyncing) {
-                    "Syncing couple pulse with Health Connect..."
-                } else healthData.lastSyncedAt?.let {
-                    val fmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
-                    "You & $pName are in sync • Updated ${fmt.format(it)}"
-                } ?: "Pull down to refresh your couple pulse"
-
-                Text(
-                    text = syncText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
+                        .padding(bottom = AppSpacing.sm)
                 )
             }
+
+            // 2. Health Connect present but read permissions not granted yet
+            if (healthData.isHealthConnectAvailable && !healthData.hasPermissions) {
+                com.couplefit.ui.veri.VeriNoticeCard(
+                    title = "Connect your health data",
+                    body = "Allow read access to steps and heart rate. Alpha never writes to Health Connect.",
+                    actionLabel = "Allow",
+                    onAction = {
+                        try {
+                            permissionLauncher.launch(healthConnectViewModel.permissions)
+                        } catch (e: Exception) {
+                            healthConnectViewModel.openHealthConnect(context)
+                        }
+                    },
+                    reduceMotion = reduceMotion,
+                    modifier = Modifier
+                        .padding(horizontal = AppSpacing.md)
+                        .padding(bottom = AppSpacing.sm)
+                )
+            }
+
+            // Veri couple bento: combined, you, partner, heart rate, active minutes.
+            // The live pill opens the hold-to-sync sheet (forced Health Connect + Firebase sync).
+            val shortSync = if (healthData.isSyncing) {
+                "Syncing…"
+            } else healthData.lastSyncedAt?.let {
+                "Synced " + DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(it)
+            } ?: "Tap to sync"
+            // Veri live graph head: You / Us / Partner chips, dot-matrix steps, drifting wave.
+            com.couplefit.ui.veri.VeriLiveHero(
+                userName = healthData.userName,
+                partnerName = healthData.partnerName,
+                userSteps = healthData.steps,
+                partnerSteps = healthData.partnerSteps,
+                pulseKey = healthData.lastSyncedAt,
+                reduceMotion = reduceMotion,
+                modifier = Modifier
+                    .padding(horizontal = AppSpacing.md)
+                    .padding(top = AppSpacing.sm, bottom = AppSpacing.lg)
+            )
+            com.couplefit.ui.veri.CouplePulseGrid(
+                userSteps = healthData.steps,
+                userProgress = healthData.stepsProgress,
+                partnerName = healthData.partnerName,
+                partnerSteps = healthData.partnerSteps,
+                partnerProgress = healthData.partnerStepsProgress,
+                heartRate = healthData.averageHeartRate.toInt(),
+                activeMinutes = healthData.activeMinutes + healthData.partnerActiveMinutes,
+                syncLabel = shortSync,
+                isSyncing = healthData.isSyncing,
+                onOpenSync = { showSyncSheet = true },
+                reduceMotion = reduceMotion,
+                modifier = Modifier
+                    .padding(horizontal = AppSpacing.md)
+                    .padding(bottom = AppSpacing.md)
+            )
 
             // Warm Day-1 Onboarding / Cold-Start Guidance Card (WF-06, GLS-07, LAY-01)
             if (healthData.steps == 0L) {
@@ -504,19 +468,17 @@ fun DashboardScreen(
                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                     border = null
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("🌱", fontSize = 20.sp)
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(VeriPalette.Lime))
                             Column {
                                 val pName = healthData.partnerName.ifBlank { "Partner" }
                                 val morningSubtitle = if (healthData.steps == 0L && healthData.partnerSteps == 0L && (healthData.yesterdaySteps > 0L || healthData.yesterdayPartnerSteps > 0L)) {
@@ -525,8 +487,8 @@ fun DashboardScreen(
                                     "Take your first morning steps with your partner."
                                 }
                                 Text(
-                                    text = "A fresh day together!",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    text = "A fresh day together",
+                                    style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
@@ -536,15 +498,16 @@ fun DashboardScreen(
                                 )
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Writes synthetic Health Connect records: a developer aid, never shipped to users.
+                        if (com.couplefit.BuildConfig.DEBUG) Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(
-                                onClick = { healthConnectViewModel.writeMockData(1000L) },
+                                onClick = veriHaptic { healthConnectViewModel.writeMockData(1000L) },
                                 shape = RoundedCornerShape(AppSpacing.sm)
                             ) {
                                 Text("+1k Steps", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             }
                             TextButton(
-                                onClick = { healthConnectViewModel.addSamplePartnerSteps(1000L) },
+                                onClick = veriHaptic { healthConnectViewModel.addSamplePartnerSteps(1000L) },
                                 shape = RoundedCornerShape(AppSpacing.sm)
                             ) {
                                 val pName = healthData.partnerName.ifBlank { "Partner" }
@@ -707,11 +670,10 @@ fun DashboardScreen(
                             )
 
                             Text(
-                                text = "ACTIVITY COMPARISON",
+                                text = "Activity comparison",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                letterSpacing = 0.5.sp,
                                 modifier = Modifier.padding(bottom = AppSpacing.xs)
                             )
 
@@ -724,7 +686,7 @@ fun DashboardScreen(
                                     healthConnectViewModel.sendNudgeToPartner(cheerMessage)
                                 },
                                 onPingPartner = {
-                                    healthConnectViewModel.sendNudgeToPartner("Ping! Please sync your activity 📡")
+                                    healthConnectViewModel.sendNudgeToPartner("Ping! Please sync your activity")
                                     healthConnectViewModel.addSamplePartnerSteps(500L)
                                 }
                             )
@@ -761,7 +723,7 @@ fun DashboardScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
-                                            text = "TODAY'S COMPETITION",
+                                            text = "Today's competition",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -776,9 +738,9 @@ fun DashboardScreen(
                                     Spacer(modifier = Modifier.height(AppSpacing.xs))
                                     val stepDiff = healthData.steps - healthData.partnerSteps
                                     val standingText = when {
-                                        stepDiff > 0 -> "🏆 You're leading by ${stepDiff} steps!"
-                                        stepDiff < 0 -> "⚡ ${healthData.partnerName} is leading by ${-stepDiff} steps!"
-                                        else -> "🤝 Tied at ${healthData.steps} steps! Keep moving!"
+                                        stepDiff > 0 -> "You're leading by ${stepDiff} steps!"
+                                        stepDiff < 0 -> "${healthData.partnerName} is leading by ${-stepDiff} steps!"
+                                        else -> "Tied at ${healthData.steps} steps! Keep moving!"
                                     }
                                     Text(
                                         text = standingText,
@@ -857,11 +819,10 @@ fun DashboardScreen(
                                                 reduceMotion = reduceMotion
                                             )
                                             Text(
-                                                text = "LIVE HEART RATE",
+                                                text = "Live heart rate",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                letterSpacing = 0.5.sp,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -882,7 +843,7 @@ fun DashboardScreen(
                                                 )
                                         ) {
                                             Text(
-                                                text = if (healthData.averageHeartRate > 0) "🟢 Live Telemetry" else "⚪ Health Connect",
+                                                text = if (healthData.averageHeartRate > 0) "Live Telemetry" else "Health Connect",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                                 color = if (healthData.averageHeartRate > 0) SystemGreen else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -925,13 +886,13 @@ fun DashboardScreen(
                                             verticalAlignment = Alignment.Bottom,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            NumberPopInCounter(
-                                                value = currentBpm.toLong(),
-                                                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                                            com.couplefit.ui.veri.DotMatrixNumber(
+                                                value = currentBpm.toString(),
+                                                dotSize = 5.dp,
                                                 color = MaterialTheme.colorScheme.onSurface,
-                                                animTrigger = popInTrigger,
+                                                contentDescription = "$currentBpm beats per minute",
                                                 reduceMotion = reduceMotion,
-                                                modifier = Modifier.alignByBaseline()
+                                                modifier = Modifier.padding(bottom = 4.dp, end = 4.dp)
                                             )
                                             Text(
                                                 text = "BPM",
@@ -1060,11 +1021,10 @@ fun DashboardScreen(
                             // Heart Rate Section
                             Column(modifier = Modifier.padding(bottom = AppSpacing.xs)) {
                                 Text(
-                                    text = "MY VITALS",
+                                    text = "My vitals",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    letterSpacing = 0.5.sp
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1146,7 +1106,7 @@ fun DashboardScreen(
                                             if (!healthData.hasPermissions) {
                                                 Spacer(modifier = Modifier.height(AppSpacing.sm))
                                                 Button(
-                                                    onClick = { permissionLauncher.launch(healthConnectViewModel.permissions) },
+                                                    onClick = veriHaptic { permissionLauncher.launch(healthConnectViewModel.permissions) },
                                                     shape = RoundedCornerShape(AppSpacing.xs),
                                                     colors = ButtonDefaults.buttonColors(containerColor = VitalsAccent)
                                                 ) {
@@ -1281,7 +1241,7 @@ fun DashboardScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
-                                            text = "TODAY'S COMPETITION",
+                                            text = "Today's competition",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1348,11 +1308,10 @@ fun DashboardScreen(
 
                             Column(modifier = Modifier.padding(bottom = AppSpacing.xs)) {
                                 Text(
-                                    text = "${healthData.partnerName.uppercase()}'S VITALS",
+                                    text = "${healthData.partnerName}'s vitals",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    letterSpacing = 0.5.sp
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1468,7 +1427,7 @@ fun DashboardScreen(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = "🫁 O2",
+                                            text = "O2",
                                             fontWeight = FontWeight.Bold,
                                             color = StepsAccent
                                         )

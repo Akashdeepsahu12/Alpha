@@ -82,7 +82,7 @@ fun PartnerOfflineCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "👟",
+                            text = "↗",
                             style = MaterialTheme.typography.titleSmall
                         )
                         NumberPopInCounter(
@@ -101,10 +101,10 @@ fun PartnerOfflineCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                MetricPill("Active", "${partnerActiveMinutes}m", ExerciseAccent, glyph = "⏱️", animTrigger = animTrigger, reduceMotion = reduceMotion)
-                MetricPill("Calories", "%,d kcal".format(partnerCalories), CaloriesAccent, glyph = "🔥", animTrigger = animTrigger, reduceMotion = reduceMotion)
+                MetricPill("Active", "${partnerActiveMinutes}m", ExerciseAccent, glyph = "●", animTrigger = animTrigger, reduceMotion = reduceMotion)
+                MetricPill("Calories", "%,d kcal".format(partnerCalories), CaloriesAccent, glyph = "▲", animTrigger = animTrigger, reduceMotion = reduceMotion)
                 if (partnerAvgHr > 0.0) {
-                    MetricPill("Avg HR", "${partnerAvgHr.toInt()} BPM", VitalsAccent, glyph = "❤️", animTrigger = animTrigger, reduceMotion = reduceMotion)
+                    MetricPill("Avg HR", "${partnerAvgHr.toInt()} BPM", VitalsAccent, glyph = "♥︎", animTrigger = animTrigger, reduceMotion = reduceMotion)
                 }
             }
         }

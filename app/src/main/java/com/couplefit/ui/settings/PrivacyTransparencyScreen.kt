@@ -33,6 +33,7 @@ import com.couplefit.ui.theme.SystemRed
 import com.couplefit.ui.theme.VitalsAccent
 import com.couplefit.ui.theme.dialogMeasure
 import com.couplefit.ui.theme.readableMeasure
+import com.couplefit.ui.veri.veriHaptic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,7 +63,7 @@ fun PrivacyTransparencyScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = veriHaptic(onNavigateBack)) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -120,7 +121,7 @@ fun PrivacyTransparencyScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            "CoupleFit connects only you and your partner. We never sell your health metrics or use them for advertising.",
+                            "Alpha connects only you and your partner. We never sell your health metrics or use them for advertising.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -133,11 +134,10 @@ fun PrivacyTransparencyScreen(
             // SECTION 1: What is shared with your partner
             val pName = partnerName.ifBlank { "Partner" }
             Text(
-                "SHARED WITH ${pName.uppercase()}",
+                "Shared with ${pName}",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 1.2.sp
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -178,11 +178,10 @@ fun PrivacyTransparencyScreen(
 
             // SECTION 2: What stays strictly on your device
             Text(
-                "STAYS ON YOUR DEVICE (NEVER SHARED)",
+                "Stays on your device (never shared)",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = SystemGreen,
-                letterSpacing = 1.2.sp
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -223,11 +222,10 @@ fun PrivacyTransparencyScreen(
 
             // SECTION 3: Account Actions (Unlink & Delete)
             Text(
-                "MANAGE DATA & CONNECTIONS",
+                "Manage data & connections",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 1.2.sp
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -267,7 +265,7 @@ fun PrivacyTransparencyScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedButton(
-                        onClick = { showUnlinkDialog = true },
+                        onClick = veriHaptic { showUnlinkDialog = true },
                         enabled = !isUnlinking && !isDeleting,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -319,7 +317,7 @@ fun PrivacyTransparencyScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Button(
-                        onClick = { showDeleteDialog = true },
+                        onClick = veriHaptic { showDeleteDialog = true },
                         enabled = !isDeleting && !isUnlinking,
                         colors = ButtonDefaults.buttonColors(containerColor = SystemRed),
                         modifier = Modifier.fillMaxWidth()
@@ -354,7 +352,7 @@ fun PrivacyTransparencyScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = veriHaptic {
                         showUnlinkDialog = false
                         onUnlinkPartner()
                     }
@@ -363,7 +361,7 @@ fun PrivacyTransparencyScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showUnlinkDialog = false }) {
+                TextButton(onClick = veriHaptic { showUnlinkDialog = false }) {
                     Text("Cancel")
                 }
             }
@@ -404,7 +402,7 @@ fun PrivacyTransparencyScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = veriHaptic {
                         showDeleteDialog = false
                         onDeleteMyData()
                     },
@@ -415,7 +413,7 @@ fun PrivacyTransparencyScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
+                TextButton(onClick = veriHaptic {
                     showDeleteDialog = false
                     deleteConfirmationText = ""
                 }) {

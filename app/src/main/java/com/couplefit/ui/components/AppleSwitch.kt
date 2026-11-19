@@ -85,7 +85,10 @@ fun AppleSwitch(
     offColor: Color,
 ) {
     val currentChecked by rememberUpdatedState(checked)
-    val currentOnChange by rememberUpdatedState(onCheckedChange)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val latestOnChange by rememberUpdatedState(onCheckedChange)
+    // Every flip, by tap or drag, lands with a crisp click.
+    val currentOnChange: (Boolean) -> Unit = { v -> com.couplefit.ui.theme.CoupleFitHaptics.performClick(context); latestOnChange(v) }
     var grabbed by remember { mutableStateOf(false) }
     var dragTarget by remember { mutableStateOf<Float?>(null) }
 

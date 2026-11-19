@@ -32,9 +32,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.couplefit.ui.theme.*
 
 enum class TelemetryPerspective(val label: String, val icon: String) {
-    COMBINED("Both", "👥"),
-    YOU("You", "👤"),
-    PARTNER("Partner", "💖")
+    COMBINED("Both", "●"),
+    YOU("You", "●"),
+    PARTNER("Partner", "♥︎")
 }
 
 private fun formatThousands(value: Long): String = "%,d".format(value)
@@ -136,14 +136,14 @@ fun HealthTrendsScreen(
             ) {
                 item {
                     val perspectiveTitle = when (selectedPerspective) {
-                        TelemetryPerspective.COMBINED -> "STEPS & ACTIVITY COMPARISON ($selectedTimeHorizon • You & $partnerName)"
-                        TelemetryPerspective.YOU -> "YOUR PERSONAL TELEMETRY ($selectedTimeHorizon)"
-                        TelemetryPerspective.PARTNER -> "${partnerName.uppercase()}'S TELEMETRY ($selectedTimeHorizon)"
+                        TelemetryPerspective.COMBINED -> "Steps & activity · $selectedTimeHorizon · You & $partnerName"
+                        TelemetryPerspective.YOU -> "Your telemetry · $selectedTimeHorizon"
+                        TelemetryPerspective.PARTNER -> "$partnerName's telemetry · $selectedTimeHorizon"
                     }
                     Text(
                         text = perspectiveTitle,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = AppSpacing.xs)
                     )
                 }
@@ -197,9 +197,9 @@ fun HealthTrendsScreen(
 
                 item {
                     Text(
-                        text = "MEDICATION & SUPPLEMENT TRACKER",
+                        text = "Medication & supplement tracker",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -218,20 +218,28 @@ fun HealthTrendsScreen(
                             modifier = Modifier.padding(AppSpacing.md),
                             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                         ) {
-                            MedicationRow(name = "Vitamin D3", time = "08:00 AM", taken = true)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                            MedicationRow(name = "Omega-3", time = "01:00 PM", taken = true)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                            MedicationRow(name = "Magnesium Glycinate", time = "10:00 PM", taken = false)
+                            // There is no medication data model or backend yet. The previous rows
+                            // ("Vitamin D3 · Taken" …) were hard-coded and shown to every user as
+                            // if recorded, so the card states plainly that nothing is tracked.
+                            Text(
+                                text = "No medications tracked yet",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Medication logging isn't connected in this version, so Alpha shows no doses here rather than made-up ones.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
 
                 item {
                     Text(
-                        text = "SENSOR DIAGNOSTICS & SYNC STATUS",
+                        text = "Sensor diagnostics & sync status",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -255,7 +263,7 @@ fun HealthTrendsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Health Connect Integration", style = MaterialTheme.typography.bodyMedium)
-                                Text("🟢 Connected", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                Text("Connected", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -442,17 +450,17 @@ private fun CombinedTelemetryCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "⚡ ${formatThousands(data.totalActiveMins)} active mins",
+                    text = "${formatThousands(data.totalActiveMins)} active mins",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "🔥 ${formatThousands(data.totalCalories)} kcal burned",
+                    text = "${formatThousands(data.totalCalories)} kcal burned",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Synchrony: ${data.synchronyPercent}% ✨",
+                    text = "Synchrony: ${data.synchronyPercent}%",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = SystemGreen
                 )
@@ -545,12 +553,12 @@ private fun SoloTelemetryCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "⏱️ $activeMins Active Mins",
+                    text = "$activeMins Active Mins",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "🔥 $calories kcal Burned",
+                    text = "$calories kcal Burned",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -587,7 +595,7 @@ private fun MedicationRow(
             containerColor = if (taken) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
         ) {
             Text(
-                text = if (taken) "Taken ✓" else "Pending ⏱️",
+                text = if (taken) "Taken" else "Pending",
                 color = if (taken) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             )

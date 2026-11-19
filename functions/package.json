@@ -9,10 +9,11 @@
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "test": "mocha -r ts-node/register 'test/**/*.test.ts'"
+    "test": "mocha -r ts-node/register 'test/**/*.test.ts'",
+    "test:rules": "firebase emulators:exec --only firestore \"npm test\""
   },
   "engines": {
-    "node": "18"
+    "node": "22"
   },
   "main": "lib/index.js",
   "dependencies": {
@@ -23,11 +24,12 @@
     "@firebase/rules-unit-testing": "^3.0.3",
     "@types/chai": "^4.3.11",
     "@types/mocha": "^10.0.6",
-    "@types/node": "^18.19.0",
+    "@types/node": "^22.10.0",
     "chai": "^4.4.1",
     "mocha": "^10.4.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "firebase": "^10.14.1"
   },
   "private": true
 }

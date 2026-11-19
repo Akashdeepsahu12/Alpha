@@ -7,7 +7,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -60,7 +63,7 @@ object GlassPrimitives {
 
     // Elevation & Geometry Primitives
     val ElevationDock: Dp = 16.dp
-    val RadiusCard: Dp = 22.dp
+    val RadiusCard: Dp = 30.dp
     val RadiusPill: Dp = 32.dp
     val RadiusModal: Dp = 28.dp
 }
@@ -128,123 +131,71 @@ object GlassComponentTokens {
 // =========================================================================
 
 /**
- * Applies Apple VisionOS-grade Liquid Glassmorphic styling to any Compose surface:
- * - Dual-layer surface: deep atmospheric slate base + specular vertical gradient sheen
- * - Diamond-cut top specular gradient rim (`BorderSpecularRim`)
- * - Graceful solid tinted slate fallback for Android 10/11
- * - Preserves foreground typography and icon crispness by avoiding child RenderEffect blurring
+ * Veri card plate shared by every screen: a flat charcoal surface with an 8% cream hairline,
+ * no blur or refraction. Glass-era parameters stay in the signature so existing call sites compile;
+ * only [shape], [borderWidth] and an explicit [surfaceBrush] still shape the result.
  */
 fun Modifier.iosGlass(
     shape: Shape = GlassComponentTokens.CardCornerShape,
-    surfaceBrush: Brush = GlassSemantics.CardSurfaceBrush,
+    surfaceBrush: Brush? = null,
     tintColor: Color = GlassSemantics.SurfaceCardBg,
     fallbackColor: Color = GlassPrimitives.SolidSlateCard,
     blurRadius: Dp = GlassPrimitives.BlurCard,
-    borderBrush: Brush = GlassSemantics.BorderSpecularRim,
-    borderWidth: Dp = 0.5.dp
-): Modifier = this
-    .shadow(
-        elevation = 4.dp,
-        shape = shape,
-        ambientColor = Color(0x33000005),
-        spotColor = Color.Transparent
-    )
-    .clip(shape)
-    .then(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier
-                .background(color = GlassPrimitives.TranslucentSlateBase, shape = shape)
-                .background(brush = surfaceBrush, shape = shape)
-        } else {
-            Modifier.background(color = fallbackColor, shape = shape)
-        }
-    )
-    .border(
-        width = borderWidth,
-        brush = borderBrush,
-        shape = shape
-    )
+    borderBrush: Brush? = null,
+    borderWidth: Dp = 1.dp
+): Modifier = composed {
+    val scheme = MaterialTheme.colorScheme
+    this
+        .clip(shape)
+        .background(color = scheme.surfaceContainer, shape = shape)
+        .then(if (surfaceBrush != null) Modifier.background(brush = surfaceBrush, shape = shape) else Modifier)
+        .border(width = borderWidth, brush = borderBrush ?: SolidColor(scheme.outlineVariant), shape = shape)
+}
 
-/**
- * Semantic alias for [iosGlass] adhering to Apple Human Interface Guidelines naming.
- */
+/** Semantic alias for [iosGlass]. */
 fun Modifier.appleGlass(
     shape: Shape = GlassComponentTokens.CardCornerShape,
-    surfaceBrush: Brush = GlassSemantics.CardSurfaceBrush,
+    surfaceBrush: Brush? = null,
     tintColor: Color = GlassSemantics.SurfaceCardBg,
     fallbackColor: Color = GlassPrimitives.SolidSlateCard,
     blurRadius: Dp = GlassPrimitives.BlurCard,
-    borderBrush: Brush = GlassSemantics.BorderSpecularRim,
-    borderWidth: Dp = 0.5.dp
-): Modifier = iosGlass(
-    shape = shape,
-    surfaceBrush = surfaceBrush,
-    tintColor = tintColor,
-    fallbackColor = fallbackColor,
-    blurRadius = blurRadius,
-    borderBrush = borderBrush,
-    borderWidth = borderWidth
-)
+    borderBrush: Brush? = null,
+    borderWidth: Dp = 1.dp
+): Modifier = iosGlass(shape = shape, surfaceBrush = surfaceBrush, borderBrush = borderBrush, borderWidth = borderWidth)
 
-/**
- * Glass dock modifier specifically calibrated for navigation bars (GLS-02, GLS-10).
- * Implements high-contrast frosted slate gradient base and specular top rim.
- */
+/** Veri dock plate: the same charcoal pill as the "Start tracking" control, with a soft drop shadow. */
 fun Modifier.glassDock(
     shape: Shape = GlassComponentTokens.DockCornerShape,
-    surfaceBrush: Brush = GlassSemantics.DockSurfaceBrush,
+    surfaceBrush: Brush? = null,
     fallbackColor: Color = GlassPrimitives.SolidSlateDock,
     blurRadius: Dp = GlassPrimitives.BlurDock,
-    borderBrush: Brush = GlassSemantics.BorderSpecularRim,
-    borderWidth: Dp = 0.5.dp
-): Modifier = this
-    .shadow(
-        elevation = GlassPrimitives.ElevationDock,
-        shape = shape,
-        ambientColor = Color(0x77000008),
-        spotColor = Color(0x9900000C)
-    )
-    .clip(shape)
-    .then(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier.background(brush = surfaceBrush, shape = shape)
-        } else {
-            Modifier.background(color = fallbackColor, shape = shape)
-        }
-    )
-    .border(
-        width = borderWidth,
-        brush = borderBrush,
-        shape = shape
-    )
+    borderBrush: Brush? = null,
+    borderWidth: Dp = 1.dp
+): Modifier = composed {
+    val scheme = MaterialTheme.colorScheme
+    this
+        .shadow(elevation = 18.dp, shape = shape, ambientColor = Color.Black, spotColor = Color.Black)
+        .clip(shape)
+        .background(color = scheme.surfaceContainer, shape = shape)
+        .border(width = borderWidth, brush = borderBrush ?: SolidColor(scheme.outlineVariant), shape = shape)
+}
 
-/**
- * Glass modal modifier specifically calibrated for sheets and dialogs (GLS-04).
- */
+/** Veri sheet / dialog plate: one step lighter than cards so it reads above them. */
 fun Modifier.glassModal(
     shape: Shape = GlassComponentTokens.ModalCornerShape,
-    surfaceBrush: Brush = GlassSemantics.ModalSurfaceBrush,
+    surfaceBrush: Brush? = null,
     tintColor: Color = GlassSemantics.SurfaceModalBg,
     fallbackColor: Color = GlassPrimitives.SolidSlateModal,
     blurRadius: Dp = GlassPrimitives.BlurModal,
-    borderBrush: Brush = GlassSemantics.BorderSpecularRim,
-    borderWidth: Dp = 0.5.dp
-): Modifier = this
-    .clip(shape)
-    .then(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier
-                .background(color = GlassPrimitives.SolidSlateModal.copy(alpha = 0.85f), shape = shape)
-                .background(brush = surfaceBrush, shape = shape)
-        } else {
-            Modifier.background(color = fallbackColor, shape = shape)
-        }
-    )
-    .border(
-        width = borderWidth,
-        brush = borderBrush,
-        shape = shape
-    )
+    borderBrush: Brush? = null,
+    borderWidth: Dp = 1.dp
+): Modifier = composed {
+    val scheme = MaterialTheme.colorScheme
+    this
+        .clip(shape)
+        .background(color = scheme.surfaceContainerHigh, shape = shape)
+        .border(width = borderWidth, brush = borderBrush ?: SolidColor(scheme.outlineVariant), shape = shape)
+}
 
 // =========================================================================
 // 5. Ambient Aurora Telemetry Mesh Composable (GLS-03, GLS-09)

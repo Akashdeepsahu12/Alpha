@@ -1835,3 +1835,12 @@ Execute a holistic, cohesive redesign of CoupleFit's visual hierarchy, surfaces,
      - Autonomous agent reported completion: `completed` (Exit code 0).
      - Execution trace persisted at `C:\Project\artemis\traces\web_1794860535_31e573ee_PASS_2026-11-17T01-52-24`.
 - **Release Tag**: `v2.9.62-artemis-autonomous-run-verified`
+
+## Phase 79: Alpha — Veri Redesign, Measured Motion & Spark Backend Audit (`BE-01`…`BE-18`, `MOT-01`, `VERI-01`) 🧭
+- **Target Specifications**: User request (Veri Behance design, rename to "alpha", haptics and motion via reanimate, connect and audit the backend), [`PHASE79_ALPHA_VERI_BACKEND_AUDIT.md`](PHASE79_ALPHA_VERI_BACKEND_AUDIT.md), [`Fixinglist.md`](Fixinglist.md) §102
+- **Status**: Implemented & verified locally; Firestore rules deployment pending (owner)
+- **Key Deliverables**:
+  1. Veri visual system across auth, Today, nav dock; new `VeriLiveHero` and `VeriNoticeCard`; Alpha branding and themed icon.
+  2. Motion measured from the Veri reels (reanimate record → spec → fit) and applied through `VeriMotion`.
+  3. Backend audit: 18 findings; Spark-safe in-app pairing/unlink/deletion protocol enforced by transaction-aware rules; in-app challenge scoring and nudge delivery; Cloud Functions hardened for a future Blaze deploy.
+- **Release Tag**: `v3.0.0-alpha-veri`

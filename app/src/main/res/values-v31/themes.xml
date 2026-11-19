@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Veri charcoal from the first frame: window, system splash and the bars behind edge-to-edge content. -->
+    <style name="Theme.CoupleFit" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/veri_canvas</item>
+        <item name="android:windowSplashScreenBackground">@color/veri_canvas</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/veri_paper</item>
+    </style>
+</resources>

@@ -65,6 +65,15 @@ interface PartnerRepository {
         senderUid: String,
         senderName: String?,
         recipientUid: String,
-        message: String = "Time to get active and close your rings! 🏃"
+        message: String = "Time to get active and close your rings!"
     ): Result<String>
+
+    /**
+     * Nudges addressed to [myUid] that nobody has delivered yet. On the Spark plan there is no
+     * push function, so the open app delivers them itself and marks each one SEEN.
+     */
+    fun observeIncomingNudges(coupleId: String, myUid: String): Flow<IncomingNudge> =
+        kotlinx.coroutines.flow.emptyFlow()
 }
+
+data class IncomingNudge(val id: String, val senderName: String, val message: String)

@@ -37,6 +37,10 @@ fun Modifier.iosClickable(
 ) = composed {
     val actualInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
     val isPressed by actualInteractionSource.collectIsPressedAsState()
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    // Every tappable surface answers the finger with a light tick on press-down.
+    LaunchedEffect(isPressed) { if (isPressed && enabled) CoupleFitHaptics.performSubtleTick(context, haptic) }
 
     // Asymmetric iOS spring physics: instant mechanical depression on press-down,
     // crisp calibrated settling on release (ENG-01, APL-02, MIC-03)
@@ -97,6 +101,9 @@ fun Modifier.iosMomentumClickable(
 ) = composed {
     val actualInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
     val isPressed by actualInteractionSource.collectIsPressedAsState()
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(isPressed) { if (isPressed && enabled) CoupleFitHaptics.performSubtleTick(context, haptic) }
 
     val scale by animateFloatAsState(
         targetValue = if (isPressed) pressedScale else 1f,

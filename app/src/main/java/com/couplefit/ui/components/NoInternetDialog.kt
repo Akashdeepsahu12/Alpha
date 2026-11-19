@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.couplefit.ui.theme.AppSpacing
 import com.couplefit.ui.theme.SystemRed
+import com.couplefit.ui.veri.veriHaptic
 
 /**
  * Non-blocking Material 3 contextual banner informing the user of lost network connectivity (WF-03 / ERR-01).
@@ -71,7 +72,7 @@ fun NoInternetDialog(
                         }
                         Column {
                             Text(
-                                text = "🟡 Offline Mode (Cached Vitals)",
+                                text = "Offline Mode (Cached Vitals)",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -88,7 +89,7 @@ fun NoInternetDialog(
                     Spacer(modifier = Modifier.width(AppSpacing.xs))
 
                     TextButton(
-                        onClick = onDismiss,
+                        onClick = veriHaptic(onDismiss),
                         shape = RoundedCornerShape(AppSpacing.sm)
                     ) {
                         Text(

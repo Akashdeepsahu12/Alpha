@@ -8,6 +8,7 @@ Welcome to the centralized documentation directory for the **CoupleFit** ecosyst
 
 | Document | Generation Command / Trigger | Category | Primary Focus & Associated Defect Logs |
 | :--- | :--- | :--- | :--- |
+| [**PHASE79_ALPHA_VERI_BACKEND_AUDIT.md**](PHASE79_ALPHA_VERI_BACKEND_AUDIT.md) | User Request / Backend Audit | **Verification & UAT** | Phase 79: Alpha rename, Veri redesign, reanimate-measured motion spec, Spark backend audit (`BE-01`…`BE-18`) with what happened / how / fix, verification gates and owner deploy steps. |
 | [**allcontext.md**](allcontext.md) | User Request / Master Ledger | **Context & Session History** | Complete session history dossier: All 144 turns, architectural decisions, code changes, verification runs, and git tags. |
 | [**PHASE76_ARTEMIS_EXECUTION_REPORT.md**](PHASE76_ARTEMIS_EXECUTION_REPORT.md) | /gsd-verify-work | **Verification & UAT** | Phase 76 verification report: Autonomous multimodal ARTEMIS test execution, Gemini 3.5 Flash model tuning, live Today's Pulse dashboard perception, partner sync assertions, and pass trace (`ART-04`, `ART-05`). |
 | [**phase75_verification_report.md**](phase75_verification_report.md) | User Request / Framework Setup | **Verification & UAT** | Phase 75 verification report: Google ARTEMIS mobile testing harness setup, MCP server registration, emulator boot, APK packaging, and live foreground execution (`ART-01`, `ART-02`). |

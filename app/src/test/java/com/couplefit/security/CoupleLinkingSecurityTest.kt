@@ -58,7 +58,7 @@ class CoupleLinkingSecurityTest {
         // Rule must enforce that docId matches caller's UID prefix: ^UID_.*
         assertTrue(
             "Daily doc writing must be constrained by caller UID prefix",
-            content.contains("docId.matches('^' + request.auth.uid + '_.*')")
+            content.contains("docId.matches('^' + me() + '_.+')")
         )
 
         // Simulate regex check on client/rule level
@@ -120,8 +120,8 @@ class CoupleLinkingSecurityTest {
         val functionsFile = resolveProjectFile("functions/src/index.ts")
         val content = functionsFile.readText()
 
-        // 6-character requirement
-        assertTrue("Must specify 6-character invite code generation", content.contains("i < 6"))
+        // 6-digit requirement, drawn from a CSPRNG (the old Math.random loop was guessable)
+        assertTrue("Must specify 6-character invite code generation", content.contains("randomInt(100000, 1000000)"))
         assertTrue("Must validate 6-character input", content.contains("length !== 6"))
     }
 }

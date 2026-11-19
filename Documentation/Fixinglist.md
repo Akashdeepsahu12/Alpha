@@ -5037,3 +5037,39 @@ The user instructed: *"Can you apply this to bottom bar https://docs.expo.dev/ve
 | **`LG-02`** | 🟡 **Architecture** | The existing app backdrop records the whole content tree, so a card inside it would sample itself. `lens()` also forced pill corners. | Added `LocalBackgroundBackdrop`, recorded from the ambient video / mesh background only in `MainActivity`. `lens()` takes `cornerRadius` (pill default, existing callers unchanged). | 🟢 Done |
 
 **Verification**: `testDebugUnitTest` + `compileDebugAndroidTestKotlin` green; debug build installed and launched on `emulator-5554`. ARTEMIS visual review skipped by request.
+
+---
+
+## 102. Phase 79: Alpha — Veri Redesign, Measured Motion & Spark Backend Audit (`BE-01`…`BE-18`, `UI-01`…`UI-03`, `MOT-01`, `VERI-01`) 🧭
+
+> **Full report**: [`PHASE79_ALPHA_VERI_BACKEND_AUDIT.md`](PHASE79_ALPHA_VERI_BACKEND_AUDIT.md)
+> **Target Code**: `firestore.rules`, `firestore.indexes.json`, `functions/src/index.ts`, `data/remote/CoupleLinkManager.kt`, `data/repository/{Partner,Sync,Challenge}RepositoryImpl.kt`, `domain/model/{ChallengeScoring,PartnerNames}.kt`, `ui/veri/{VeriMotion,VeriLiveHero,VeriKit,VeriComponents}.kt`, `ui/dashboard/DashboardScreen.kt`, `ui/trends/*`, `ui/hub/*`
+> **Root cause**: project `couplefit-6053a` is on Spark, so Cloud Functions were never deployed (404). Phase 67/68 moved pairing into the app and opened the rules to make that work, which produced the holes below. Owner decision 2026-11-19: stay on Spark.
+
+| ID | Category | Description & Root Cause | Correction / Action | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **`BE-01`** | 🔴 **Security** | Any user could set `partnerId` to themselves on any profile and then read it plus the victim's daily health docs. | Link fields must be backed by the couple after the write; foreign writes only inside a redemption or to clear a pointer to yourself. | 🟢 Resolved |
+| **`BE-02`** | 🔴 **Security** | `invites` readable (and listable) by every signed-in user. | `get` by code only, `list` only own invites. | 🟢 Resolved |
+| **`BE-03`** | 🔴 **Security** | Any user could join or take over a couple with fewer than 2 members. | Join only `[creator] → [creator, me]` while redeeming its pending, unexpired invite in the same transaction. | 🟢 Resolved |
+| **`BE-04`** | 🔴 **Security** | `cpl_…` direct couple-ID pairing joined arbitrary couples and rewrote the other profile. | Removed from `CoupleLinkManager`, `AuthViewModel` and Settings dialog (6-digit numeric only). | 🟢 Resolved |
+| **`BE-05`** | 🔴 **Security** | Auto-convergence `arrayUnion`-ed the device into other couples. | Removed; mismatch is logged only. | 🟢 Resolved |
+| **`BE-06`** | 🟠 **Reliability** | 6 s timeout + catch-all fallback hid real server errors and created duplicate couples on cold starts. | 30 s callable; fallback only on bare 404; server messages verbatim; post-timeout link re-check. | 🟢 Resolved |
+| **`BE-07`** | 🟠 **Sync** | Dual-write to a cached old couple was denied and aborted the whole upload. | Upload only to the current couple. | 🟢 Resolved |
+| **`BE-08`** | 🟠 **Data integrity** | Partners without a name were labelled "Akash" (UID length > 10 matched every UID) and that name was persisted and mirrored to Firestore. | Neutral `PARTNER_FALLBACK_NAME`, never persisted; `resolvePartnerDisplayName`. Tests updated to the neutral contract. | 🟢 Resolved |
+| **`BE-09`** | 🟠 **Security** | Invite codes from non-crypto RNGs. | `crypto.randomInt` / `SecureRandom`. | 🟢 Resolved |
+| **`BE-10`** | 🟠 **Functions** | Alias exports registered duplicate triggers (double pushes). | Aliases removed. | 🟢 Resolved |
+| **`BE-11`** | 🟠 **Functions** | Nudge limiter query lacked a composite index, so no nudge was ever delivered. | Transactional per-sender cooldown doc; index declared too. | 🟢 Resolved |
+| **`BE-12`** | 🟠 **Privacy** | `deleteUserData` queried `fromUid` (field is `senderUid`); past couples untouched. | Fixed field; collection-group deletes with field overrides; Spark in-app deletion path. | 🟢 Resolved |
+| **`BE-13`** | 🟡 **Cost / Auth** | `evaluateChallengesNow` unauthenticated full scan. | Auth + caller's couple only. | 🟢 Resolved |
+| **`BE-14`** | 🟡 **Spark gap** | Challenge progress always 0 without functions. | `ChallengeScoring` in-app, same algorithm as server (`ChallengeScoringTest`). | 🟢 Resolved |
+| **`BE-15`** | 🟡 **Spark gap** | Nudges write-only without functions. | Live listener → toast, notification, heartbeat haptic; recipient-only `SEEN`. | 🟢 Resolved |
+| **`BE-16`** | 🟡 **UX** | Nudges sent with `senderName = "You"`. | Real user name. | 🟢 Resolved |
+| **`BE-17`** | 🟡 **Deploy** | `engines.node: 18` decommissioned. | Node 22. | 🟢 Resolved |
+| **`BE-18`** | 🟡 **Security** | No redeem attempt limit on the server path. | `rateLimits` fixed window, 10/hour. | 🟢 Resolved |
+| **`UI-01`** | 🟡 **Honesty** | Hard-coded medications, daily Vitamin D3 pill, invented birthdays and pairing date. | Empty state, pill disabled, "Add birthday", pairing date from today. | 🟢 Resolved |
+| **`UI-02`** | 🟡 **Data viz** | Trends: 0 steps shown as 1 %; 95 % synchrony with a partner at 0. | No clamp; 0 % when only one moved. | 🟢 Resolved |
+| **`UI-03`** | 🟡 **Copy** | "Paired for 1 Days". | Pluralised. | 🟢 Resolved |
+| **`MOT-01`** | 🟢 **Motion** | Entrance used an unmeasured spring (70 ms stagger). | Measured from Veri reel 1165282333: 1100 ms, cubic-bezier(0.05, 0.20, 0.60, 0.95), 170 ms stagger, 11 % rise, defocus 16 dp → 0. | 🟢 Done |
+| **`VERI-01`** | 🟢 **UI** | Today lacked Veri's live-graph head; HC banners were Material alert cards. | `VeriLiveHero` (You/Us/Partner chips, dot-matrix count, wave) and `VeriNoticeCard`; themed-icon vector restored. | 🟢 Done |
+
+**Verification**: `testDebugUnitTest` 159/159; `compileDebugAndroidTestKotlin` green; `assembleDebug` green; Firestore emulator rules suite 25/25; functions mocha 17/17; screenshots on `alpha_api35` emulator. ARTEMIS not available on this machine. Rules are **not deployed** yet (owner action in the report).

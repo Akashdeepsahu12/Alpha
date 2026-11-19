@@ -3,6 +3,28 @@ package com.couplefit.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // =========================================================================
+// Veri visual language (Rondesignlab "Veri Health" study): dark canvas,
+// soft colour fields with a dark breathing core, lime as the single signal.
+// =========================================================================
+object VeriPalette {
+    val Canvas = Color(0xFF161616)    // Veri slide charcoal
+    val Surface = Color(0xFF1E1E1E)   // "Start tracking" pill / card plate
+    val SurfaceHigh = Color(0xFF262626)
+    val Hairline = Color(0x14ECE9E0)  // 8% cream rim
+    val Muted = Color(0xFF8C8B86)     // grey lead-in text (5.3:1 on Canvas)
+    val Ink = Color(0xFF08080E)
+    val Paper = Color(0xFFECE9E0)
+    val Jade = Color(0xFFA6CFB8)      // Rare Jade
+    val Magenta = Color(0xFFDC308F)   // Floral Magenta
+    val Lavender = Color(0xFFD0A8C9)  // Tranquil Lavender
+    val Ocean = Color(0xFF457BF1)     // Deep Ocean
+    val Lime = Color(0xFFE7FE55)      // Starship
+    val Spike = Color(0xFFD9593A)
+    val Coral = Color(0xFFEFA79B)
+    val Rose = Color(0xFFD4607C)
+}
+
+// =========================================================================
 // Semantic Brand & Functional Colors (iOS 17 System Colors)
 // =========================================================================
 
@@ -26,18 +48,18 @@ val SystemPurpleLight = Color(0xFFAF52DE)
 val SystemPurpleDark = Color(0xFFBF5AF2)
 
 // Metric Category Solid Accents (Apple Fitness inspired)
-val StepsAccent = Color(0xFFFF2D55)       // Pink/Red for Move
-val ExerciseAccent = Color(0xFF32D74B)    // Green for Exercise
-val VitalsAccent = Color(0xFF00C7BE)      // Teal for Stand/Vitals
+val StepsAccent = VeriPalette.Magenta      // Veri Floral Magenta for Move
+val ExerciseAccent = VeriPalette.Lime      // Veri Starship lime for Exercise
+val VitalsAccent = VeriPalette.Jade        // Veri Rare Jade for Vitals
 val CaloriesAccent = StepsAccent
 
 // Backward-compatible semantic bridges
 val ColorCritical = SystemRedLight
 val ColorWarning = SystemOrangeLight
-val ColorSuccess = SystemGreenLight
+val ColorSuccess = VeriPalette.Jade
 val ColorInfo = SystemBlueLight
 val SystemRed = SystemRedLight
-val SystemGreen = SystemGreenLight
+val SystemGreen = VeriPalette.Jade // Veri success tone; iOS green clashed with the palette
 val SystemOrange = SystemOrangeLight
 val SystemBlue = SystemBlueLight
 val SystemYellow = SystemYellowLight
@@ -83,16 +105,16 @@ val LabelSecondaryDark = TextSecondaryDark
 // =========================================================================
 
 // Steps (Amber / Coral)
-val StepsGradientStart = Color(0xFFFF6B4A)
-val StepsGradientEnd = Color(0xFFFF9230)
+val StepsGradientStart = VeriPalette.Magenta
+val StepsGradientEnd = VeriPalette.Lavender
 
 // Exercise (Vibrant Green)
-val ExerciseGradientStart = Color(0xFF30D158)
-val ExerciseGradientEnd = Color(0xFF24A845)
+val ExerciseGradientStart = VeriPalette.Lime
+val ExerciseGradientEnd = VeriPalette.Jade
 
 // Calories (Aqua Cyan)
-val CaloriesGradientStart = Color(0xFF00E5FF)
-val CaloriesGradientEnd = Color(0xFF00B0FF)
+val CaloriesGradientStart = VeriPalette.Ocean
+val CaloriesGradientEnd = Color(0xFF7AA2F7)
 
 // Vitals / HR Gradient: Desaturated slightly in dark mode to prevent OLED halation/glare
 val VitalsGradientStartDark = Color(0xFF1AD1E5)   // Refined, softer cyan
@@ -104,17 +126,17 @@ val VitalsGradientMidLight = Color(0xFF0077B6)
 val VitalsGradientEndLight = Color(0xFFD90429)
 
 // Motion Graphic Arc Gauge Tokens (Inspired by 558.mp4)
-val MotionCyanStart = Color(0xFF00F5D4)
-val MotionSkyMid = Color(0xFF00C2FF)
-val MotionBlueEnd = Color(0xFF0A84FF)
-val MotionGlowCyan = Color(0xFF00F0FF)
-val MotionTrackDark = Color(0xFF1E2838)
+val MotionCyanStart = VeriPalette.Jade
+val MotionSkyMid = Color(0xFF8CC2A6)
+val MotionBlueEnd = Color(0xFF6FA58A)
+val MotionGlowCyan = Color(0xFFC4E6D3)
+val MotionTrackDark = Color(0xFF262626)
 val MotionTrackLight = Color(0xFFE2E8F0)
 
-val MotionPartnerStart = Color(0xFFFF3366)
-val MotionPartnerMid = Color(0xFFFF5E3A)
-val MotionPartnerEnd = Color(0xFFFF9500)
-val MotionPartnerGlow = Color(0xFFE03D33)    // Calibrated desaturated coral-red preventing OLED halation (AUD-P1-08)
+val MotionPartnerStart = VeriPalette.Magenta
+val MotionPartnerMid = Color(0xFFD86AAE)
+val MotionPartnerEnd = VeriPalette.Lavender
+val MotionPartnerGlow = Color(0xFFB8287A)    // Calibrated desaturated coral-red preventing OLED halation (AUD-P1-08)
 
 // =========================================================================
 // Dual-User Signature Identity Tokens (DSN-01, CLR-01, CLR-02)
@@ -125,7 +147,7 @@ object CoupleFitIdentityTokens {
     val UserMid = MotionSkyMid                  // #00C2FF
     val UserEnd = MotionBlueEnd                  // #0A84FF
     val UserGlow = MotionGlowCyan                // #00F0FF
-    val OnUserAccent = Color(0xFF001F38)         // 7.8:1 WCAG AA contrast against Cyan
+    val OnUserAccent = VeriPalette.Ink          // >10:1 against Jade
 
     // Partner Signature Spectrum (Vibrant Coral)
     val PartnerPrimary = MotionPartnerStart      // #FF3366
@@ -135,7 +157,7 @@ object CoupleFitIdentityTokens {
     val OnPartnerAccent = Color(0xFFFFFFFF)      // 4.6:1 WCAG AA contrast against Coral
 
     // Shared Synchrony & Milestone Token
-    val SynchronyGold = Color(0xFFFFD700)        // Gold for 100% daily ring closure
+    val SynchronyGold = VeriPalette.Lime        // Veri lime for 100% daily ring closure
 }
 
 // Directional Specular Rim Lighting Brush (TST-02)

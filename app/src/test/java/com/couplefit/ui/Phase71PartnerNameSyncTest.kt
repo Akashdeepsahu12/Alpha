@@ -63,7 +63,7 @@ class Phase71PartnerNameSyncTest {
     }
 
     @Test
-    fun coupleHubViewModel_whenPartnerNameNullAndPartnerLinked_resolvesToAkash() = runTest(testDispatcher) {
+    fun coupleHubViewModel_whenPartnerNameNullAndPartnerLinked_showsNeutralFallbackWithoutPersistingIt() = runTest(testDispatcher) {
         sessionFlow.value = UserSession(
             uid = "EYf2Io9WPDUasjbuqL9wKr1H8lD3",
             displayName = "TaleOrbit",
@@ -76,9 +76,10 @@ class Phase71PartnerNameSyncTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertEquals("Akash", state.partnerName)
+        // A partner who has not shared a name is shown as "Partner"; no name is invented or saved.
+        assertEquals("Partner", state.partnerName)
         assertEquals("TaleOrbit", state.userName)
-        coVerify { dataStore.savePartnerName("Akash") }
+        coVerify(exactly = 0) { dataStore.savePartnerName(any()) }
     }
 
     @Test
@@ -153,7 +154,7 @@ class Phase71PartnerNameSyncTest {
     }
 
     @Test
-    fun healthTrendsViewModel_resolvesAkashWhenPartnerNameNullAndLinked() = runTest(testDispatcher) {
+    fun healthTrendsViewModel_showsNeutralFallbackWhenPartnerNameNullAndLinked() = runTest(testDispatcher) {
         sessionFlow.value = UserSession(
             uid = "EYf2Io9WPDUasjbuqL9wKr1H8lD3",
             displayName = "TaleOrbit",
@@ -165,11 +166,11 @@ class Phase71PartnerNameSyncTest {
         val viewModel = HealthTrendsViewModel(healthDao, authManager, dataStore)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("Akash", viewModel.uiState.value.partnerName)
+        assertEquals("Partner", viewModel.uiState.value.partnerName)
     }
 
     @Test
-    fun challengeViewModel_resolvesAkashWhenPartnerNameNullAndLinked() = runTest(testDispatcher) {
+    fun challengeViewModel_showsNeutralFallbackWhenPartnerNameNullAndLinked() = runTest(testDispatcher) {
         sessionFlow.value = UserSession(
             uid = "EYf2Io9WPDUasjbuqL9wKr1H8lD3",
             displayName = "TaleOrbit",
@@ -181,6 +182,6 @@ class Phase71PartnerNameSyncTest {
         val viewModel = ChallengeViewModel(challengeRepository, firebaseAuth, authManager, remoteConfigManager, dataStore)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("Akash", viewModel.uiState.value.partnerName)
+        assertEquals("Partner", viewModel.uiState.value.partnerName)
     }
 }

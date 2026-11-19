@@ -34,6 +34,7 @@ import com.couplefit.ui.network.NetworkViewModel
 import com.couplefit.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.couplefit.ui.veri.veriHaptic
 
 /**
  * Couple Hub Screen (Tab 4).
@@ -245,7 +246,7 @@ fun CoupleHubScreen(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Text(
-                                                text = "❤️",
+                                                text = "♥︎",
                                                 style = MaterialTheme.typography.titleLarge,
                                                 fontSize = 24.sp
                                             )
@@ -259,11 +260,11 @@ fun CoupleHubScreen(
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                     )
                                     Text(
-                                        text = "💍 Paired for ${uiState.totalDaysPaired} Days",
+                                        text = "Paired for ${dayCount(uiState.totalDaysPaired)}",
                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.primary
                                     )
-                                    val statusText = if (isConnected) "🟢 In Sync • Live Presence ⚡" else "🟡 Cached Profile"
+                                    val statusText = if (isConnected) "In Sync • Live Presence" else "Cached Profile"
                                     Text(
                                         text = statusText,
                                         style = MaterialTheme.typography.labelSmall,
@@ -273,7 +274,7 @@ fun CoupleHubScreen(
                             }
 
                             IconButton(
-                                onClick = {
+                                onClick = veriHaptic {
                                     editType = "RELATION"
                                     editCurrentValue = uiState.relationshipType
                                     showEditDialog = true
@@ -295,7 +296,7 @@ fun CoupleHubScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "💬 ${uiState.relationshipType}",
+                                text = "${uiState.relationshipType}",
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -309,7 +310,7 @@ fun CoupleHubScreen(
                             exit = fadeOut(tween(220)) + shrinkVertically(tween(220))
                         ) {
                             Text(
-                                text = "❤️ Live heartbeat sent to ${uiState.partnerName}!",
+                                text = "Live heartbeat sent to ${uiState.partnerName}!",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = CoupleFitIdentityTokens.PartnerPrimary,
                                 modifier = Modifier.padding(top = 2.dp)
@@ -322,9 +323,9 @@ fun CoupleHubScreen(
             // 2. MY DETAILS CARD (CPX-07: User Profile Dossier)
             item {
                 Text(
-                    text = "MY PROFILE & DETAILS",
+                    text = "My profile & details",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MotionCyanStart
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -344,7 +345,7 @@ fun CoupleHubScreen(
                         ProfileDetailRow(
                             label = "Name",
                             value = uiState.userName,
-                            icon = "👤",
+                            icon = "●",
                             onEdit = {
                                 editType = "USER_NAME"
                                 editCurrentValue = uiState.userName
@@ -354,8 +355,8 @@ fun CoupleHubScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                         ProfileDetailRow(
                             label = "Birthday",
-                            value = uiState.userBirthday,
-                            icon = "🎂",
+                            value = uiState.userBirthday.ifBlank { "Add birthday" },
+                            icon = "✦",
                             onEdit = {
                                 editType = "USER_BDAY"
                                 editCurrentValue = uiState.userBirthday
@@ -369,9 +370,9 @@ fun CoupleHubScreen(
             // 3. PARTNER'S DETAILS CARD (CPX-07: Partner Profile Dossier)
             item {
                 Text(
-                    text = "${uiState.partnerName.uppercase()}'S PROFILE",
+                    text = "${uiState.partnerName}'s profile",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MotionPartnerStart
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -391,7 +392,7 @@ fun CoupleHubScreen(
                         ProfileDetailRow(
                             label = "Partner Name",
                             value = uiState.partnerName,
-                            icon = "💖",
+                            icon = "♥︎",
                             onEdit = {
                                 editType = "PARTNER_NAME"
                                 editCurrentValue = uiState.partnerName
@@ -401,8 +402,8 @@ fun CoupleHubScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                         ProfileDetailRow(
                             label = "Birthday",
-                            value = uiState.partnerBirthday,
-                            icon = "🎂",
+                            value = uiState.partnerBirthday.ifBlank { "Add birthday" },
+                            icon = "✦",
                             onEdit = {
                                 editType = "PARTNER_BDAY"
                                 editCurrentValue = uiState.partnerBirthday
@@ -412,8 +413,8 @@ fun CoupleHubScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                         ProfileDetailRow(
                             label = "Connected Days",
-                            value = "${uiState.totalDaysPaired} Days in CoupleFit",
-                            icon = "📅",
+                            value = "${dayCount(uiState.totalDaysPaired)} in Alpha",
+                            icon = "●",
                             onEdit = null
                         )
                     }
@@ -423,9 +424,9 @@ fun CoupleHubScreen(
             // 4. SHARED STREAKS & MEMORIES
             item {
                 Text(
-                    text = "SHARED STREAKS & MEMORIES",
+                    text = "Shared streaks & memories",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -443,16 +444,16 @@ fun CoupleHubScreen(
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                     ) {
                         val streakText = if (uiState.sharedGoalStreak > 0) {
-                            "🔥 ${uiState.sharedGoalStreak} Days Shared Goal Streak"
+                            "${dayCount(uiState.sharedGoalStreak.toLong())} shared goal streak"
                         } else {
-                            "🌱 Day 1: Start your shared streak today!"
+                            "Day 1: Start your shared streak today!"
                         }
                         Text(
                             text = streakText,
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            text = "🎉 ${365 - (uiState.totalDaysPaired % 365)} Days until Next Fitness Anniversary",
+                            text = "${dayCount(365 - (uiState.totalDaysPaired % 365))} until your next fitness anniversary",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -463,9 +464,9 @@ fun CoupleHubScreen(
             // 5. PRIVACY & SHARING RULES
             item {
                 Text(
-                    text = "SHARING & VISIBILITY WITH ${uiState.partnerName.uppercase()}",
+                    text = "Sharing & visibility with ${uiState.partnerName}",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -510,7 +511,7 @@ fun CoupleHubScreen(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         OutlinedButton(
-                            onClick = {
+                            onClick = veriHaptic {
                                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 onNavigateToPrivacySettings()
                             },
@@ -556,7 +557,7 @@ fun CoupleHubScreen(
                     if (isBirthdayEdit) {
                         val calendar = java.util.Calendar.getInstance()
                         TextButton(
-                            onClick = {
+                            onClick = veriHaptic {
                                 android.app.DatePickerDialog(
                                     context,
                                     { _, _, month, dayOfMonth ->
@@ -570,14 +571,14 @@ fun CoupleHubScreen(
                             },
                             modifier = Modifier.align(Alignment.End)
                         ) {
-                            Text("📅 Pick from Calendar", style = MaterialTheme.typography.labelMedium)
+                            Text("Pick from Calendar", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
             },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = veriHaptic {
                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                         when (editType) {
                             "USER_NAME" -> hubViewModel.updateUserName(inputValue)
@@ -593,7 +594,7 @@ fun CoupleHubScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showEditDialog = false }) {
+                TextButton(onClick = veriHaptic { showEditDialog = false }) {
                     Text("Cancel")
                 }
             }
@@ -634,7 +635,7 @@ private fun ProfileDetailRow(
 
         if (onEdit != null) {
             IconButton(
-                onClick = {
+                onClick = veriHaptic {
                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                     onEdit()
                 },
@@ -650,3 +651,6 @@ private fun ProfileDetailRow(
         }
     }
 }
+
+/** "1 day", "2 days": the hub used to read "Paired for 1 Days". */
+private fun dayCount(n: Long): String = if (n == 1L) "1 day" else "$n days"

@@ -43,7 +43,7 @@ import java.time.format.DateTimeFormatter
  * CRITICAL ARCHITECTURAL CONTRACT:
  * - Reads ONLY from Room database (HealthDao), maintaining strict offline-first SSOT.
  * - Provides zero-tap Home Screen ambient accountability.
- * - Features an interactive, one-tap "Poke 👋" action button running PokeActionCallback
+ * - Features an interactive, one-tap "Poke" action button running PokeActionCallback
  *   without triggering app cold start.
  */
 class CoupleFitAppWidget : GlanceAppWidget() {
@@ -143,7 +143,7 @@ class CoupleFitAppWidget : GlanceAppWidget() {
                                     .clickable(actionRunCallback<PokeActionCallback>())
                             ) {
                                 Text(
-                                    text = if (recentlyPoked) "Poked! 💖" else "Poke 👋",
+                                    text = if (recentlyPoked) "Poked!" else "Poke",
                                     style = TextStyle(
                                         color = if (recentlyPoked) widgetColor(androidx.compose.ui.graphics.Color(0xFFFF375F))
                                                 else widgetColor(androidx.compose.ui.graphics.Color(0xFF00E5FF)),

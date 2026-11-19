@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.couplefit.ui.veri.veriHaptic
 
 @Composable
 fun HealthConnectScreen(
@@ -60,7 +61,7 @@ fun HealthConnectScreen(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = {
+                Button(onClick = veriHaptic {
                     healthConnectManager.openPlayStore(context)
                 }) {
                     Text("Get Health Connect")
@@ -74,7 +75,7 @@ fun HealthConnectScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = {
+                Button(onClick = veriHaptic {
                     try {
                         permissionLauncher.launch(healthConnectManager.permissions)
                     } catch (e: Exception) {
@@ -97,11 +98,11 @@ fun HealthConnectScreen(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = { viewModel.checkStatusAndFetchData() }) {
+                Button(onClick = veriHaptic { viewModel.checkStatusAndFetchData() }) {
                     Text("Sync Now")
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = { viewModel.writeMockData() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)) {
+                Button(onClick = veriHaptic { viewModel.writeMockData() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)) {
                     Text("Write Mock Data")
                 }
             }
@@ -130,7 +131,7 @@ fun HealthConnectScreen(
                 )
                 
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = { viewModel.checkStatusAndFetchData() }) {
+                Button(onClick = veriHaptic { viewModel.checkStatusAndFetchData() }) {
                     Text("Sync Now")
                 }
             }

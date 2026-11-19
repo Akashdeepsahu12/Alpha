@@ -7,8 +7,8 @@ import androidx.compose.ui.unit.dp
 val Shapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(8.dp),     // iOS Badges / Small elements
-    medium = RoundedCornerShape(14.dp),   // iOS standard Button/TextField radius
-    large = RoundedCornerShape(20.dp),    // iOS standard Grouped Card radius
-    extraLarge = RoundedCornerShape(32.dp) // Modals / Sheets
+    medium = RoundedCornerShape(18.dp),   // Veri buttons / fields
+    large = RoundedCornerShape(30.dp),    // Veri card radius
+    extraLarge = RoundedCornerShape(40.dp) // Veri sheets
 )
 

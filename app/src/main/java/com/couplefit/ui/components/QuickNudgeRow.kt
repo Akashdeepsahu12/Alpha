@@ -62,10 +62,10 @@ fun QuickNudgeRow(
     // Base couple nudges (preserves exact test contracts for Poke, Keep Going!, Love)
     val baseNudges = remember(partnerName) {
         mutableListOf(
-            NudgeAction("👋", "Poke", "Send a quick poke to $partnerName"),
-            NudgeAction("🔥", "Keep Going!", "Cheer $partnerName to keep moving"),
-            NudgeAction("❤️", "Love", "Send love and encouragement to $partnerName"),
-            NudgeAction("💧", "Drink Water", "Remind $partnerName to hydrate together")
+            NudgeAction("●", "Poke", "Send a quick poke to $partnerName"),
+            NudgeAction("▲", "Keep Going!", "Cheer $partnerName to keep moving"),
+            NudgeAction("♥︎", "Love", "Send love and encouragement to $partnerName"),
+            NudgeAction("●", "Drink Water", "Remind $partnerName to hydrate together")
         )
     }
 
@@ -73,11 +73,11 @@ fun QuickNudgeRow(
     val displayNudges = remember(partnerSteps, mySteps, baseNudges) {
         val list = baseNudges.toMutableList()
         if (partnerSteps > mySteps && (partnerSteps - mySteps) > 100) {
-            list.add(0, NudgeAction("🏃", "Catching Up!", "Tell $partnerName you're right on their heels"))
+            list.add(0, NudgeAction("↗", "Catching Up!", "Tell $partnerName you're right on their heels"))
         } else if (mySteps > partnerSteps && (mySteps - partnerSteps) > 500) {
-            list.add(0, NudgeAction("⚡", "You Got This!", "Encourage $partnerName to close the distance"))
+            list.add(0, NudgeAction("▲", "You Got This!", "Encourage $partnerName to close the distance"))
         } else if (mySteps > 0 && Math.abs(mySteps - partnerSteps) <= 100) {
-            list.add(0, NudgeAction("✨", "In Sync!", "Celebrate being tied stride for stride with $partnerName"))
+            list.add(0, NudgeAction("✦", "In Sync!", "Celebrate being tied stride for stride with $partnerName"))
         }
         list
     }

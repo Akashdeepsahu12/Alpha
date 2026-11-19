@@ -261,7 +261,7 @@ fun InteractiveChart(
                             color = lineColor
                         )
                         Text(
-                            text = if (scrubbedIndex != null) "SCRUBBING" else metricTitle.uppercase(),
+                            text = if (scrubbedIndex != null) "Scrubbing" else metricTitle,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (scrubbedIndex != null) lineColor else MaterialTheme.colorScheme.onSurfaceVariant,
                             letterSpacing = 0.5.sp,

@@ -298,13 +298,13 @@ class CoupleFitPreferencesDataStore @Inject constructor(
         it[KEY_PAIRED_DATE_TIMESTAMP] ?: 0L
     }
     val userBirthdayFlow: Flow<String> = context.coupleFitDataStore.data.map {
-        it[KEY_USER_BIRTHDAY] ?: "June 14"
+        it[KEY_USER_BIRTHDAY] ?: ""
     }
     val partnerBirthdayFlow: Flow<String> = context.coupleFitDataStore.data.map {
-        it[KEY_PARTNER_BIRTHDAY] ?: "September 28"
+        it[KEY_PARTNER_BIRTHDAY] ?: ""
     }
     val relationshipTypeFlow: Flow<String> = context.coupleFitDataStore.data.map {
-        it[KEY_RELATIONSHIP_TYPE] ?: "Fitness Partners & Life Comrades ❤️"
+        it[KEY_RELATIONSHIP_TYPE] ?: "Fitness Partners & Life Comrades"
     }
     val customProfilePhotoUriFlow: Flow<String?> = context.coupleFitDataStore.data.map {
         it[KEY_CUSTOM_PROFILE_PHOTO_URI]

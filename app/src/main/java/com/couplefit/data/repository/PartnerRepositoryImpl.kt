@@ -5,6 +5,8 @@ import com.couplefit.data.local.CoupleFitPreferencesDataStore
 import com.couplefit.data.local.HealthDao
 import com.couplefit.data.local.PartnerDailyEntity
 import com.couplefit.data.remote.FirebaseAuthManager
+import com.couplefit.domain.model.resolvePartnerDisplayName
+import com.couplefit.domain.repository.IncomingNudge
 import com.couplefit.domain.repository.PartnerRepository
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -195,6 +197,27 @@ class PartnerRepositoryImpl @Inject constructor(
         )
     }
 
+    /**
+     * Stores the partner's display name and birthday locally. Only values the partner actually
+     * has are saved: a missing name stays missing (the UI shows a neutral "Partner"), it is never
+     * replaced by a guessed or hard-coded name.
+     */
+    private suspend fun cachePartnerProfile(profile: Map<String, Any?>) {
+        val store = preferencesDataStore
+            ?: context?.let { runCatching { CoupleFitPreferencesDataStore(it, firestore) }.getOrNull() }
+            ?: return
+        val name = resolvePartnerDisplayName(profile)
+        if (name != null) {
+            runCatching { store.savePartnerName(name) }
+        }
+        val birthday = listOf("birthday", "birthdate", "birthDate", "dob", "dateOfBirth", "bday")
+            .firstNotNullOfOrNull { (profile[it] as? String)?.takeIf(String::isNotBlank) }
+        if (birthday != null) {
+            val formatted = runCatching { FirebaseAuthManager.formatBirthday(birthday) }.getOrDefault(birthday)
+            runCatching { store.savePartnerBirthday(formatted) }
+        }
+    }
+
     override suspend fun syncPartnerDailyFromRemote(
         coupleId: String,
         partnerUid: String,
@@ -206,83 +229,18 @@ class PartnerRepositoryImpl @Inject constructor(
         try {
             val currentUid = auth?.currentUser?.uid
 
-            // Step 1: Detect Partner's canonical coupleId from users/{partnerUid} using Source.SERVER
+            // Step 1: Read the partner's profile (server first, cache as fallback) for their name,
+            // birthday and the couple they currently belong to.
             var partnerRemoteCoupleId: String? = null
-            try {
-                val partnerUserDoc = firestore.collection("users")
-                    .document(partnerUid)
-                    .get(Source.SERVER)
-                    .await()
-                if (partnerUserDoc.exists()) {
-                    partnerRemoteCoupleId = partnerUserDoc.getString("coupleId")
-                    val pDisplayName = partnerUserDoc.getString("displayName")
-                        ?: partnerUserDoc.getString("name")
-                        ?: partnerUserDoc.getString("userName")
-                        ?: partnerUserDoc.getString("email")?.substringBefore("@")?.replace(".", " ")?.replaceFirstChar { it.uppercase() }
-                        ?: (if (partnerUid.startsWith("RmkTP") || partnerUid.length > 10) "Akash" else null)
-                    val pBirthday = partnerUserDoc.getString("birthday")
-                        ?: partnerUserDoc.getString("birthdate")
-                        ?: partnerUserDoc.getString("birthDate")
-                        ?: partnerUserDoc.getString("dob")
-                        ?: partnerUserDoc.getString("dateOfBirth")
-                        ?: partnerUserDoc.getString("bday")
-                    if (!pDisplayName.isNullOrBlank() && pDisplayName != "Partner") {
-                        if (preferencesDataStore != null) {
-                            preferencesDataStore.savePartnerName(pDisplayName)
-                        } else if (context != null) {
-                            try { CoupleFitPreferencesDataStore(context, firestore).savePartnerName(pDisplayName) } catch (_: Exception) {}
-                        }
-                    }
-                    if (!pBirthday.isNullOrBlank()) {
-                        val formatted = try {
-                            FirebaseAuthManager.formatBirthday(pBirthday)
-                        } catch (_: Exception) { pBirthday }
-                        if (preferencesDataStore != null) {
-                            preferencesDataStore.savePartnerBirthday(formatted)
-                        } else if (context != null) {
-                            try { CoupleFitPreferencesDataStore(context, firestore).savePartnerBirthday(formatted) } catch (_: Exception) {}
-                        }
-                    }
-                }
+            val partnerUserDoc = try {
+                firestore.collection("users").document(partnerUid).get(Source.SERVER).await()
             } catch (e: Exception) {
-                Timber.w(e, "Could not fetch users/$partnerUid via Source.SERVER, trying fallback")
-                try {
-                    val fallbackDoc = firestore.collection("users")
-                        .document(partnerUid)
-                        .get()
-                        .await()
-                    if (fallbackDoc.exists()) {
-                        partnerRemoteCoupleId = fallbackDoc.getString("coupleId")
-                        val pDisplayName = fallbackDoc.getString("displayName")
-                            ?: fallbackDoc.getString("name")
-                            ?: fallbackDoc.getString("userName")
-                            ?: fallbackDoc.getString("email")?.substringBefore("@")?.replace(".", " ")?.replaceFirstChar { it.uppercase() }
-                            ?: (if (partnerUid.startsWith("RmkTP") || partnerUid.length > 10) "Akash" else null)
-                        val pBirthday = fallbackDoc.getString("birthday")
-                            ?: fallbackDoc.getString("birthdate")
-                            ?: fallbackDoc.getString("birthDate")
-                            ?: fallbackDoc.getString("dob")
-                            ?: fallbackDoc.getString("dateOfBirth")
-                            ?: fallbackDoc.getString("bday")
-                        if (!pDisplayName.isNullOrBlank() && pDisplayName != "Partner") {
-                            if (preferencesDataStore != null) {
-                                preferencesDataStore.savePartnerName(pDisplayName)
-                            } else if (context != null) {
-                                try { CoupleFitPreferencesDataStore(context, firestore).savePartnerName(pDisplayName) } catch (_: Exception) {}
-                            }
-                        }
-                        if (!pBirthday.isNullOrBlank()) {
-                            val formatted = try {
-                                FirebaseAuthManager.formatBirthday(pBirthday)
-                            } catch (_: Exception) { pBirthday }
-                            if (preferencesDataStore != null) {
-                                preferencesDataStore.savePartnerBirthday(formatted)
-                            } else if (context != null) {
-                                try { CoupleFitPreferencesDataStore(context, firestore).savePartnerBirthday(formatted) } catch (_: Exception) {}
-                            }
-                        }
-                    }
-                } catch (ignored: Exception) {}
+                Timber.w(e, "Could not fetch users/$partnerUid from server, trying cache")
+                try { firestore.collection("users").document(partnerUid).get().await() } catch (_: Exception) { null }
+            }
+            if (partnerUserDoc != null && partnerUserDoc.exists()) {
+                partnerRemoteCoupleId = partnerUserDoc.getString("coupleId")
+                cachePartnerProfile(partnerUserDoc.data.orEmpty())
             }
 
             // Candidate couple rooms to probe:
@@ -398,44 +356,13 @@ class PartnerRepositoryImpl @Inject constructor(
                 }
             }
 
-            // Step 5: If data found, insert into Room and handle auto-convergence
+            // Step 5: Cache what was found. Couple membership is server-owned (redeemInvite), so a
+            // room mismatch is only reported, never "fixed" by the client joining another couple.
             if (foundDaily != null) {
                 healthDao.insertPartnerDaily(foundDaily)
-
-                // AUTO-CONVERGENCE:
-                // If matched room differs from local coupleId, converge to matchedRoom
-                val targetRoom = matchedRoom ?: partnerRemoteCoupleId
-                if (targetRoom != null && targetRoom.isNotBlank() && targetRoom != coupleId && currentUid != null) {
-                    Timber.i("Auto-converging couple rooms: local=$coupleId -> remote=$targetRoom")
-                    try {
-                        // 1. Update local SharedPreferences session cache
-                        context?.let { ctx ->
-                            val prefs = ctx.getSharedPreferences("couplefit_session_cache", Context.MODE_PRIVATE)
-                            prefs.edit().putString("cached_couple_id", targetRoom).apply()
-                        }
-                        // 2. Update current user document in Firestore
-                        firestore.collection("users").document(currentUid).set(
-                            mapOf(
-                                "coupleId" to targetRoom,
-                                "partnerId" to partnerUid,
-                                "status" to "LINKED",
-                                "updatedAt" to Timestamp.now()
-                            ),
-                            SetOptions.merge()
-                        ).await()
-
-                        // 3. Join target couple room members
-                        firestore.collection("couples").document(targetRoom).update(
-                            "members",
-                            FieldValue.arrayUnion(currentUid)
-                        ).await()
-
-                        Timber.i("Successfully auto-converged device $currentUid into couple room $targetRoom")
-                    } catch (convEx: Exception) {
-                        Timber.w(convEx, "Auto-convergence update had a non-fatal exception")
-                    }
+                if (matchedRoom != null && matchedRoom != coupleId) {
+                    Timber.w("Partner data found in couple $matchedRoom but this device is in $coupleId (uid=$currentUid); re-pair to converge")
                 }
-
                 Result.success(foundDaily)
             } else {
                 Timber.d("No remote partner daily found for $partnerUid in candidate rooms $candidateRooms")
@@ -490,6 +417,35 @@ class PartnerRepositoryImpl @Inject constructor(
             job.cancel()
         }
     }.flowOn(Dispatchers.IO)
+
+    override fun observeIncomingNudges(coupleId: String, myUid: String): Flow<IncomingNudge> = callbackFlow {
+        val registration = firestore.collection("couples").document(coupleId)
+            .collection("nudges")
+            .whereEqualTo("recipientUid", myUid)
+            .whereEqualTo("status", "PENDING")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Timber.w(error, "Error listening for incoming nudges in couple $coupleId")
+                    return@addSnapshotListener
+                }
+                snapshot?.documentChanges
+                    ?.filter { it.type == com.google.firebase.firestore.DocumentChange.Type.ADDED }
+                    ?.forEach { change ->
+                        val d = change.document
+                        trySend(
+                            IncomingNudge(
+                                id = d.id,
+                                senderName = d.getString("senderName")?.takeIf { it.isNotBlank() && it != "You" }
+                                    ?: com.couplefit.domain.model.PARTNER_FALLBACK_NAME,
+                                message = d.getString("message") ?: "Time to move together!"
+                            )
+                        )
+                        d.reference.update(mapOf("status" to "SEEN", "seenAt" to FieldValue.serverTimestamp()))
+                            .addOnFailureListener { Timber.w(it, "Could not mark nudge ${d.id} seen") }
+                    }
+            }
+        awaitClose { registration.remove() }
+    }
 
     override suspend fun sendNudge(
         coupleId: String,

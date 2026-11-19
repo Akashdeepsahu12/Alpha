@@ -61,14 +61,8 @@ class ChallengeViewModel @Inject constructor(
 
         viewModelScope.launch {
             preferencesDataStore.partnerNameFlow.collectLatest { name ->
-                val session = authManager.getCurrentSession()
-                val resolved = if (!name.isNullOrBlank() && name != "Partner") {
-                    name
-                } else if (session?.partnerId?.startsWith("RmkTP") == true || (session?.isLinked == true && session.partnerId != null && session.partnerId != "partner_1")) {
-                    "Akash"
-                } else {
-                    "Partner"
-                }
+                val resolved = name?.takeIf { it.isNotBlank() && it != com.couplefit.domain.model.PARTNER_FALLBACK_NAME }
+                    ?: com.couplefit.domain.model.PARTNER_FALLBACK_NAME
                 _uiState.value = _uiState.value.copy(partnerName = resolved)
             }
         }
@@ -117,7 +111,7 @@ class ChallengeViewModel @Inject constructor(
 
             if (result.isSuccess) {
                 _uiState.value = _uiState.value.copy(
-                    userMessage = "New ${if (type == "STEPS_RACE") "Steps Race" else "Active Streak"} challenge started! 🎯"
+                    userMessage = "New ${if (type == "STEPS_RACE") "Steps Race" else "Active Streak"} challenge started!"
                 )
             } else {
                 _uiState.value = _uiState.value.copy(

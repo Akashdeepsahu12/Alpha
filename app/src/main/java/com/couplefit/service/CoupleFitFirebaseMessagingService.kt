@@ -49,7 +49,7 @@ class CoupleFitFirebaseMessagingService : FirebaseMessagingService() {
         val type = data["type"] ?: "NUDGE"
         val title = remoteMessage.notification?.title
             ?: data["title"]
-            ?: if (type == "MILESTONE") "Partner Milestone Achieved!" else "CoupleFit Nudge! ❤️"
+            ?: if (type == "MILESTONE") "Partner Milestone Achieved!" else "Alpha nudge"
         val body = remoteMessage.notification?.body
             ?: data["body"]
             ?: data["message"]

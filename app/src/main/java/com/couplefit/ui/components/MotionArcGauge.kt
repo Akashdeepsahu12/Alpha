@@ -329,21 +329,21 @@ fun MotionArcProgressGauge(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
             ) {
                 MotionPillChip(
-                    icon = "⚡",
+                    icon = "▲",
                     value = "${"%.2f".format(distanceKm)} km",
                     accentColor = gradientColors.first(),
                     animTrigger = animTrigger,
                     reduceMotion = reduceMotion
                 )
                 MotionPillChip(
-                    icon = "🔥",
+                    icon = "▲",
                     value = "$calories kcal",
                     accentColor = Color(0xFFFF9500),
                     animTrigger = animTrigger,
                     reduceMotion = reduceMotion
                 )
                 MotionPillChip(
-                    icon = "⏱️",
+                    icon = "●",
                     value = "${activeMinutes}m",
                     accentColor = Color(0xFF32D74B),
                     animTrigger = animTrigger,
@@ -446,7 +446,7 @@ fun WeeklyStreakRow(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = if (isCompleted) "🔥" else "⚪",
+                    text = if (isCompleted) "▲" else "○",
                     fontSize = if (isCompleted) 12.sp else 8.sp,
                     modifier = Modifier.scale(if (isToday) 1.15f else 1f)
                 )

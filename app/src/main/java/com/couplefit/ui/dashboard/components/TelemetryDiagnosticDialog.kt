@@ -13,10 +13,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.couplefit.ui.theme.*
+import com.couplefit.ui.veri.veriHaptic
 
 /**
  * Telemetry Diagnostic Dialog providing transparent insight into partner sync status
- * and an immediate, high-priority "Ping Partner Device 📡" action (FLOW-03).
+ * and an immediate, high-priority "Ping Partner Device" action (FLOW-03).
  */
 @Composable
 fun TelemetryDiagnosticDialog(
@@ -45,7 +46,7 @@ fun TelemetryDiagnosticDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = if (isStale) "🟡 Partner Sync Diagnostics" else "🟢 Partner Telemetry Live",
+                    text = if (isStale) "Partner Sync Diagnostics" else "Partner Telemetry Live",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
@@ -74,7 +75,7 @@ fun TelemetryDiagnosticDialog(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                     ) {
                         Text(
-                            text = "✓ High-priority sync ping sent to $partnerName!",
+                            text = "High-priority sync ping sent to $partnerName!",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = SystemGreen,
                             modifier = Modifier.padding(8.dp)
@@ -85,17 +86,17 @@ fun TelemetryDiagnosticDialog(
         },
         confirmButton = {
             FilledTonalButton(
-                onClick = {
+                onClick = veriHaptic {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onPingPartner()
                     pingSent = true
                 }
             ) {
-                Text("Ping Partner Device 📡", fontWeight = FontWeight.Bold)
+                Text("Ping Partner Device", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = veriHaptic(onDismiss)) {
                 Text("Close")
             }
         }

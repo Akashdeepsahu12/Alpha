@@ -169,22 +169,12 @@ class MainActivity : ComponentActivity() {
                         reduceMotion = effectiveReduceMotion
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            if (meshGradientEnabled) {
-                                // Persistent Global Living Expo Mesh Gradient Background across ALL screens (MSH-01)
-                                AmbientMeshGradientBackground(
-                                    modifier = Modifier.fillMaxSize().layerBackdrop(backgroundBackdrop),
-                                    preset = MeshGradientPreset.CoupleFitMidnight,
-                                    reduceMotion = effectiveReduceMotion
-                                )
-                            } else {
-                                // Persistent Global Living Ambient Video Background across ALL screens (BGV-06)
-                                AmbientVideoBackground(
-                                    modifier = Modifier.fillMaxSize().layerBackdrop(backgroundBackdrop),
-                                    videoResId = currentAmbientBgAsset.resId,
-                                    reduceMotion = effectiveReduceMotion,
-                                    isDarkTheme = isDarkTheme
-                                )
-                            }
+                            // Veri canvas: charcoal, breathing jade glow and film grain behind every screen.
+                            com.couplefit.ui.veri.VeriAmbientBackground(
+                                isDarkTheme = isDarkTheme,
+                                reduceMotion = effectiveReduceMotion,
+                                modifier = Modifier.fillMaxSize()
+                            )
 
                             // Main Routing Decision: Auth & Couple Linking Flow vs Dashboard
                             when (val step = authUiState.currentStep) {

@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
- * Background action callback invoked when the user taps the inline "Poke 👋"
+ * Background action callback invoked when the user taps the inline "Poke"
  * action button directly from the CoupleFit Home Screen Glance widget (FLOW-01).
  *
  * Runs without launching MainActivity or triggering cold start latency.
@@ -40,7 +40,7 @@ class PokeActionCallback : ActionCallback {
                     senderUid = "user_1",
                     senderName = "Partner",
                     recipientUid = "partner_1",
-                    message = "Poked you from Home Screen! 👋 Time to move!"
+                    message = "Poked you from Home Screen! Time to move!"
                 )
                 Timber.d("Successfully delivered widget poke nudge to partner")
             } catch (e: Exception) {

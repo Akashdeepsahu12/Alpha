@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { randomInt } from 'crypto';
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -9,16 +10,56 @@ const db = admin.firestore();
  */
 const INVITE_EXPIRATION_HOURS = 24;
 
+/** Redeem attempts allowed per user per window (people mistype; scripts guess). */
+const REDEEM_MAX_ATTEMPTS = 10;
+const REDEEM_WINDOW_MS = 60 * 60 * 1000;
+
 /**
- * Generates a random 6-digit numeric pairing code (100000..999999).
+ * Fixed-window counter stored at rateLimits/{key} (clients have no rules access to it).
+ * Throws `resource-exhausted` once `max` calls happened inside the current window.
  */
-function generateInviteCode(): string {
-  const DIGITS = '0123456789';
-  let result = Math.floor(1 + Math.random() * 9).toString();
-  for (let i = 1; i < 6; i++) {
-    result += DIGITS.charAt(Math.floor(Math.random() * DIGITS.length));
+export async function consumeRateLimit(key: string, max: number, windowMs: number, now = Date.now()): Promise<void> {
+  const ref = db.collection('rateLimits').doc(key);
+  const blockedFor = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const decision = nextRateWindow(snap.exists ? (snap.data() as RateWindow) : null, max, windowMs, now);
+    if (decision.blockedForMs > 0) return decision.blockedForMs;
+    tx.set(ref, decision.window);
+    return 0;
+  });
+  if (blockedFor > 0) {
+    const minutes = Math.max(1, Math.ceil(blockedFor / 60000));
+    throw new functions.https.HttpsError(
+      'resource-exhausted',
+      `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`
+    );
   }
-  return result;
+}
+
+export type RateWindow = { windowStart: number; count: number };
+
+/** Pure fixed-window decision, split out so it can be unit-tested without Firestore. */
+export function nextRateWindow(
+  current: RateWindow | null,
+  max: number,
+  windowMs: number,
+  now: number
+): { window: RateWindow; blockedForMs: number } {
+  if (!current || now - current.windowStart >= windowMs) {
+    return { window: { windowStart: now, count: 1 }, blockedForMs: 0 };
+  }
+  if (current.count >= max) {
+    return { window: current, blockedForMs: current.windowStart + windowMs - now };
+  }
+  return { window: { windowStart: current.windowStart, count: current.count + 1 }, blockedForMs: 0 };
+}
+
+/**
+ * Generates a 6-digit numeric pairing code (100000..999999) from a CSPRNG,
+ * since the code alone authorizes joining a couple.
+ */
+export function generateInviteCode(): string {
+  return randomInt(100000, 1000000).toString();
 }
 
 /**
@@ -45,7 +86,7 @@ export const createInvite = functions.https.onCall(async (data, context) => {
     const callerData = callerDoc.data();
     if (callerData?.partnerId && callerData?.coupleId) {
       const existingCouple = await db.collection('couples').doc(callerData.coupleId).get();
-      if (existingCouple.exists && existingCouple.data()?.members?.length === 2) {
+      if (existingCouple.exists && existingCouple.data()?.status === 'LINKED') {
         throw new functions.https.HttpsError(
           'failed-precondition',
           'You are already linked to an active couple. Unlink first before creating a new invite.'
@@ -79,7 +120,20 @@ export const createInvite = functions.https.onCall(async (data, context) => {
     const expiresAtMillis = now + INVITE_EXPIRATION_HOURS * 60 * 60 * 1000;
     const expiresAtTimestamp = admin.firestore.Timestamp.fromMillis(expiresAtMillis);
 
+    // Only the newest invite stays redeemable; older pending ones (and their empty couples) retire.
+    const stalePending = await db.collection('invites')
+      .where('createdBy', '==', callerUid)
+      .where('status', '==', 'PENDING')
+      .get();
+
     const batch = db.batch();
+    for (const stale of stalePending.docs) {
+      batch.update(stale.ref, { status: 'REPLACED', replacedAt: admin.firestore.FieldValue.serverTimestamp() });
+      const staleCoupleId = stale.data().coupleId;
+      if (staleCoupleId) {
+        batch.set(db.collection('couples').doc(staleCoupleId), { status: 'CANCELLED' }, { merge: true });
+      }
+    }
 
     // 3. Store invite record in invites/{code}
     const inviteRef = db.collection('invites').doc(code);
@@ -161,6 +215,12 @@ export const redeemInvite = functions.https.onCall(async (data, context) => {
   }
 
   const code = inputCode.trim().toUpperCase();
+  if (!/^\d{6}$/.test(code)) {
+    throw new functions.https.HttpsError('invalid-argument', 'Invite codes are 6 digits.');
+  }
+
+  // A 6-digit code is the only secret protecting a couple, so guessing must be expensive.
+  await consumeRateLimit(`redeem_${callerUid}`, REDEEM_MAX_ATTEMPTS, REDEEM_WINDOW_MS);
 
   return db.runTransaction(async (transaction) => {
     // 1. Fetch invite document
@@ -223,14 +283,41 @@ export const redeemInvite = functions.https.onCall(async (data, context) => {
       );
     }
 
-    // 7. Verify caller is not already linked to another active couple
+    if (coupleData.status !== 'INVITING') {
+      throw new functions.https.HttpsError('failed-precondition', 'This invite is no longer active.');
+    }
+
+    // 7. Neither side may already be linked to someone else
     const callerUserRef = db.collection('users').doc(callerUid);
-    const callerUserDoc = await transaction.get(callerUserRef);
+    const creatorUserRef = db.collection('users').doc(creatorUid);
+    const [callerUserDoc, creatorUserDoc] = await Promise.all([
+      transaction.get(callerUserRef),
+      transaction.get(creatorUserRef),
+    ]);
     if (callerUserDoc.exists && callerUserDoc.data()?.partnerId) {
       throw new functions.https.HttpsError(
         'failed-precondition',
         'You are already linked to another partner. Please unlink first.'
       );
+    }
+    if (creatorUserDoc.exists && creatorUserDoc.data()?.partnerId) {
+      throw new functions.https.HttpsError(
+        'failed-precondition',
+        'Your partner has already linked with someone else. Ask them for a new invite.'
+      );
+    }
+
+    // The redeemer may have an invite of their own waiting; it must not stay redeemable once
+    // they are linked (all reads happen before the first write in a transaction).
+    const callerPending = await transaction.get(
+      db.collection('invites').where('createdBy', '==', callerUid).where('status', '==', 'PENDING')
+    );
+    for (const stale of callerPending.docs) {
+      transaction.update(stale.ref, { status: 'REPLACED', replacedAt: admin.firestore.FieldValue.serverTimestamp() });
+      const staleCoupleId = stale.data().coupleId;
+      if (staleCoupleId && staleCoupleId !== coupleId) {
+        transaction.set(db.collection('couples').doc(staleCoupleId), { status: 'CANCELLED' }, { merge: true });
+      }
     }
 
     // 8. Atomic transaction execution:
@@ -250,7 +337,6 @@ export const redeemInvite = functions.https.onCall(async (data, context) => {
     });
 
     // Update both user profiles with coupleId and partnerId
-    const creatorUserRef = db.collection('users').doc(creatorUid);
     transaction.set(
       callerUserRef,
       {
@@ -263,12 +349,17 @@ export const redeemInvite = functions.https.onCall(async (data, context) => {
       { merge: true }
     );
 
-    transaction.update(creatorUserRef, {
-      coupleId: coupleId,
-      partnerId: callerUid,
-      status: 'LINKED',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+    transaction.set(
+      creatorUserRef,
+      {
+        uid: creatorUid,
+        coupleId: coupleId,
+        partnerId: callerUid,
+        status: 'LINKED',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
 
     return {
       success: true,
@@ -302,36 +393,37 @@ export const unlinkCouple = functions.https.onCall(async (data, context) => {
       return { success: true, message: 'User profile not found.' };
     }
 
-    const { coupleId, partnerId } = callerDoc.data()!;
+    const { coupleId } = callerDoc.data()!;
     if (!coupleId) {
       return { success: true, message: 'No active couple link found.' };
     }
 
-    // Clear caller
-    transaction.update(callerUserRef, {
+    const coupleRef = db.collection('couples').doc(coupleId);
+    const coupleDoc = await transaction.get(coupleRef);
+    const members: string[] = coupleDoc.exists ? coupleDoc.data()?.members || [] : [];
+    const isMember = members.includes(callerUid);
+    const partnerUid = isMember ? members.find((m) => m !== callerUid) : undefined;
+    const partnerRef = partnerUid ? db.collection('users').doc(partnerUid) : null;
+    const partnerDoc = partnerRef ? await transaction.get(partnerRef) : null;
+
+    const cleared = {
       coupleId: null,
       partnerId: null,
       status: 'UNLINKED',
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+    };
+    transaction.update(callerUserRef, cleared);
 
-    // Clear partner if linked
-    if (partnerId) {
-      const partnerUserRef = db.collection('users').doc(partnerId);
-      transaction.update(partnerUserRef, {
-        coupleId: null,
-        partnerId: null,
+    // Only touch the partner and couple when the caller really belongs to that couple.
+    if (isMember) {
+      if (partnerRef && partnerDoc?.exists && partnerDoc.data()?.coupleId === coupleId) {
+        transaction.update(partnerRef, cleared);
+      }
+      transaction.update(coupleRef, {
         status: 'UNLINKED',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        unlinkedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
     }
-
-    // Update couple doc
-    const coupleRef = db.collection('couples').doc(coupleId);
-    transaction.update(coupleRef, {
-      status: 'UNLINKED',
-      unlinkedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
 
     return { success: true, status: 'UNLINKED' };
   });
@@ -355,98 +447,68 @@ export const deleteUserData = functions.https.onCall(async (data, context) => {
   const callerUid = context.auth.uid;
   const userRef = db.collection('users').doc(callerUid);
   const userDoc = await userRef.get();
-  const userData = userDoc.data();
-  const coupleId = userData?.coupleId;
-  const partnerId = userData?.partnerId;
+  const coupleId: string | undefined = userDoc.data()?.coupleId;
+  const writer = db.bulkWriter();
 
-  // 1. Unlink partner if connected
   if (coupleId) {
     const coupleRef = db.collection('couples').doc(coupleId);
-    try {
-      await coupleRef.update({
+    const coupleDoc = await coupleRef.get();
+    const members: string[] = coupleDoc.data()?.members || [];
+
+    if (members.includes(callerUid)) {
+      writer.update(coupleRef, {
         members: admin.firestore.FieldValue.arrayRemove(callerUid),
         status: 'UNLINKED',
         unlinkedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
-    } catch (e) {
-      console.warn('Failed to update couple doc during deletion', e);
-    }
 
-    if (partnerId) {
-      try {
-        const partnerRef = db.collection('users').doc(partnerId);
-        await partnerRef.update({
-          partnerId: null,
-          coupleId: null,
-          status: 'UNLINKED',
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-
-        // Notify partner via FCM if available
+      const partnerUid = members.find((m) => m !== callerUid);
+      if (partnerUid) {
+        const partnerRef = db.collection('users').doc(partnerUid);
         const partnerDoc = await partnerRef.get();
-        const fcmToken = partnerDoc.data()?.fcmToken;
-        if (fcmToken) {
-          await admin.messaging().send({
-            token: fcmToken,
-            notification: {
-              title: 'Couple Link Ended',
-              body: 'Your partner has deleted their account and unlinked.',
-            },
+        if (partnerDoc.data()?.coupleId === coupleId) {
+          writer.update(partnerRef, {
+            partnerId: null,
+            coupleId: null,
+            status: 'UNLINKED',
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
           });
+          const fcmToken = partnerDoc.data()?.fcmToken;
+          if (fcmToken) {
+            try {
+              await admin.messaging().send({
+                token: fcmToken,
+                notification: {
+                  title: 'Couple link ended',
+                  body: 'Your partner deleted their account and unlinked.',
+                },
+              });
+            } catch (e) {
+              console.warn('Failed to notify partner during deletion', e);
+            }
+          }
         }
-      } catch (e) {
-        console.warn('Failed to update partner during deletion', e);
       }
-    }
 
-    // 2. Delete all daily docs written by caller in couples/{coupleId}/daily
-    try {
-      const dailySnapshot = await db
-        .collection('couples')
-        .doc(coupleId)
-        .collection('daily')
-        .where('userId', '==', callerUid)
-        .get();
-
-      const batch = db.batch();
-      dailySnapshot.docs.forEach((doc) => batch.delete(doc.ref));
-      await batch.commit();
-    } catch (e) {
-      console.warn('Failed to delete daily docs for user', e);
-    }
-
-    // 3. Delete any nudges sent by caller
-    try {
-      const nudgesSnapshot = await db
-        .collection('couples')
-        .doc(coupleId)
-        .collection('nudges')
-        .where('fromUid', '==', callerUid)
-        .get();
-
-      const batch = db.batch();
-      nudgesSnapshot.docs.forEach((doc) => batch.delete(doc.ref));
-      await batch.commit();
-    } catch (e) {
-      console.warn('Failed to delete user nudges', e);
     }
   }
 
-  // 4. Delete invites created by caller
-  try {
-    const invitesSnapshot = await db
-      .collection('invites')
-      .where('createdBy', '==', callerUid)
-      .get();
-    const batch = db.batch();
-    invitesSnapshot.docs.forEach((doc) => batch.delete(doc.ref));
-    await batch.commit();
-  } catch (e) {
-    console.warn('Failed to delete user invites', e);
-  }
+  // Health aggregates and nudges the caller wrote into ANY couple space, including couples they
+  // left earlier (unlinking keeps those docs). Collection-group queries need the COLLECTION_GROUP
+  // field overrides declared in firestore.indexes.json.
+  const [dailySnap, nudgesSnap, invitesSnap] = await Promise.all([
+    db.collectionGroup('daily').where('userId', '==', callerUid).get(),
+    db.collectionGroup('nudges').where('senderUid', '==', callerUid).get(),
+    db.collection('invites').where('createdBy', '==', callerUid).get(),
+  ]);
+  dailySnap.docs.forEach((d) => writer.delete(d.ref));
+  nudgesSnap.docs.forEach((d) => writer.delete(d.ref));
+  invitesSnap.docs.forEach((d) => writer.delete(d.ref));
+  writer.delete(db.collection('rateLimits').doc(`redeem_${callerUid}`));
+  await writer.close();
 
-  // 5. Delete user document
-  await userRef.delete();
+  // Profile plus every subcollection under it (sharedView).
+  await db.recursiveDelete(userRef);
 
   return { success: true, message: 'All user data permanently deleted.' };
 });
@@ -489,12 +551,18 @@ export const onDailyAggregateUpdated = functions.firestore
       beforeActive !== afterActive ||
       beforeCalories !== afterCalories;
 
+    // This trigger writes notifiedMilestones back onto the same doc, which fires it again.
+    // Milestones and scoring only depend on metric changes, so that echo can stop here.
+    if (change.before.exists && !metricsChanged) return null;
+
     try {
       const coupleDoc = await db.collection('couples').doc(coupleId).get();
       if (!coupleDoc.exists) return null;
 
       const members: string[] = coupleDoc.data()?.members || [];
-      if (members.length < 2) return null;
+      if (members.length < 2 || coupleDoc.data()?.status !== 'LINKED') return null;
+      // Rules already restrict writers, but never notify a couple about a non-member's doc.
+      if (!members.includes(userUid) || !docId.startsWith(`${userUid}_`)) return null;
 
       const partnerUid = members.find((m) => m !== userUid);
 
@@ -621,7 +689,7 @@ export const onDailyAggregateUpdated = functions.firestore
                   notification: {
                     channelId: 'channel_milestones',
                     icon: 'ic_notification',
-                    color: '#00F0FF',
+                    color: '#A6CFB8',
                     sound: 'default',
                   },
                 },
@@ -650,50 +718,14 @@ export const onDailyAggregateUpdated = functions.firestore
       // -----------------------------------------------------------------------
       if (!metricsChanged) return null;
 
+      await evaluateCoupleChallenges(coupleId, members);
+
       // Read both members' daily docs for dateStr
-      const docUserA = await db.collection('couples').doc(coupleId)
-        .collection('daily').doc(`${members[0]}_${dateStr}`).get();
-      const docUserB = await db.collection('couples').doc(coupleId)
-        .collection('daily').doc(`${members[1]}_${dateStr}`).get();
-
-      const userASteps = Number(docUserA.data()?.steps || 0);
-      const userBSteps = Number(docUserB.data()?.steps || 0);
-      const combinedSteps = userASteps + userBSteps;
-
-      const challengesSnap = await db.collection('couples').doc(coupleId)
-        .collection('challenges').where('status', '==', 'ACTIVE').get();
-
-      if (!challengesSnap.empty) {
-        const batch = db.batch();
-        for (const challengeDoc of challengesSnap.docs) {
-          const challenge = challengeDoc.data();
-          const target = Number(challenge.targetValue || 10000);
-          let completed = false;
-          let winnerId: string | null = null;
-
-          if (challenge.type === 'TOTAL_STEPS') {
-            if (userASteps >= target || userBSteps >= target) {
-              completed = true;
-              winnerId = userASteps >= userBSteps ? members[0] : members[1];
-            }
-          }
-
-          const payload: Record<string, any> = {
-            [`progress.${members[0]}`]: userASteps,
-            [`progress.${members[1]}`]: userBSteps,
-            lastEvaluatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          };
-
-          if (completed) {
-            payload.status = 'COMPLETED';
-            payload.winnerUserId = winnerId;
-            payload.completedAt = admin.firestore.FieldValue.serverTimestamp();
-          }
-
-          batch.update(challengeDoc.ref, payload);
-        }
-        await batch.commit();
-      }
+      const [docUserA, docUserB] = await Promise.all([
+        db.collection('couples').doc(coupleId).collection('daily').doc(`${members[0]}_${dateStr}`).get(),
+        db.collection('couples').doc(coupleId).collection('daily').doc(`${members[1]}_${dateStr}`).get(),
+      ]);
+      const combinedSteps = Number(docUserA.data()?.steps || 0) + Number(docUserB.data()?.steps || 0);
 
       // Combined 20k Steps Milestone
       if (combinedSteps >= 20000) {
@@ -729,6 +761,12 @@ export const onDailyAggregateUpdated = functions.firestore
  */
 const NUDGE_COOLDOWN_SECONDS = 60;
 
+/** Seconds the sender still has to wait (0 = may send now). */
+export function nudgeCooldownRemaining(lastSentAtMs: number, nowMs: number): number {
+  const elapsed = (nowMs - lastSentAtMs) / 1000;
+  return elapsed >= NUDGE_COOLDOWN_SECONDS ? 0 : Math.ceil(NUDGE_COOLDOWN_SECONDS - elapsed);
+}
+
 export const onNudgeCreated = functions.firestore
   .document('couples/{coupleId}/nudges/{nudgeId}')
   .onCreate(async (snap, context) => {
@@ -744,45 +782,41 @@ export const onNudgeCreated = functions.firestore
     }
 
     try {
-      // 1. Enforce Server-Side Rate Limiting
-      // Find the most recent previously sent nudge by this sender in this couple
-      const recentNudgesSnap = await db.collection('couples').doc(coupleId)
-        .collection('nudges')
-        .where('senderUid', '==', senderUid)
-        .where('status', '==', 'SENT')
-        .orderBy('createdAt', 'desc')
-        .limit(1)
-        .get();
-
-      if (!recentNudgesSnap.empty) {
-        const lastNudge = recentNudgesSnap.docs[0].data();
-        const lastTime = lastNudge.createdAt?.toMillis
-          ? lastNudge.createdAt.toMillis()
-          : (lastNudge.timestamp || 0);
-        const now = Date.now();
-        const diffSeconds = (now - lastTime) / 1000;
-
-        if (diffSeconds < NUDGE_COOLDOWN_SECONDS) {
-          const waitRemaining = Math.ceil(NUDGE_COOLDOWN_SECONDS - diffSeconds);
-          console.warn(`[Nudge Rate Limit] Sender ${senderUid} throttled. Must wait ${waitRemaining}s.`);
-          await snap.ref.update({
-            status: 'RATE_LIMITED',
-            reason: `Please wait ${waitRemaining}s before sending another nudge.`,
-            processedAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
-          return null;
-        }
+      // 1. Only members of a linked couple can nudge, and only their partner.
+      const coupleDoc = await db.collection('couples').doc(coupleId).get();
+      const members: string[] = coupleDoc.data()?.members || [];
+      if (coupleDoc.data()?.status !== 'LINKED' || !members.includes(senderUid)) {
+        await snap.ref.update({
+          status: 'FAILED',
+          reason: 'Sender is not in a linked couple.',
+          processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        return null;
       }
 
-      // 2. Resolve recipient partner UID
-      let recipientUid = nudge.recipientUid;
-      if (!recipientUid) {
-        const coupleDoc = await db.collection('couples').doc(coupleId).get();
-        if (coupleDoc.exists) {
-          const members: string[] = coupleDoc.data()?.members || [];
-          recipientUid = members.find((m) => m !== senderUid);
-        }
+      // 2. Server-side cooldown. A per-sender state doc updated in a transaction makes two nudges
+      // created in the same instant race safely, and needs no composite index (the old
+      // senderUid+status+createdAt query failed outright without one, so no nudge was delivered).
+      const stateRef = db.collection('couples').doc(coupleId).collection('nudgeState').doc(senderUid);
+      const waitRemaining = await db.runTransaction(async (tx) => {
+        const state = await tx.get(stateRef);
+        const last: number = state.data()?.lastSentAt?.toMillis?.() ?? 0;
+        const wait = nudgeCooldownRemaining(last, Date.now());
+        if (wait === 0) tx.set(stateRef, { lastSentAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        return wait;
+      });
+      if (waitRemaining > 0) {
+        console.warn(`[Nudge Rate Limit] Sender ${senderUid} throttled. Must wait ${waitRemaining}s.`);
+        await snap.ref.update({
+          status: 'RATE_LIMITED',
+          reason: `Please wait ${waitRemaining}s before sending another nudge.`,
+          processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        return null;
       }
+
+      // 3. The recipient is always the other member, whatever the client claimed.
+      const recipientUid = members.find((m) => m !== senderUid);
 
       if (!recipientUid) {
         console.warn(`[Nudge] No recipient partner found for nudge ${nudgeId}`);
@@ -815,7 +849,7 @@ export const onNudgeCreated = functions.firestore
               notification: {
                 channelId: 'channel_nudges',
                 icon: 'ic_notification',
-                color: '#FF2D55',
+                color: '#DC308F',
                 sound: 'default',
               },
             },
@@ -848,9 +882,10 @@ export const onNudgeCreated = functions.firestore
     }
   });
 
-// Alias for backwards compatibility
-export const onCriticalAlertCreated = onNudgeCreated;
-export const onDailyAggregateWritten = onDailyAggregateUpdated;
+// NOTE: the old aliases `onCriticalAlertCreated` and `onDailyAggregateWritten` were removed.
+// Every exported name deploys as its own function, so each alias registered a second trigger on
+// the same documents and every nudge / milestone push was delivered twice. The next deploy will
+// offer to delete the two orphaned functions; accept it.
 
 /**
  * =========================================================================
@@ -859,151 +894,117 @@ export const onDailyAggregateWritten = onDailyAggregateUpdated;
  * (steps race, active-minutes streak), updates side-by-side progress, and declares winners.
  * =========================================================================
  */
+type DailyInfo = { date: string; steps: number; activeMinutes: number };
+
+/**
+ * Pure scoring for one challenge. STEPS_RACE and TOTAL_STEPS both mean cumulative steps inside
+ * the challenge window; ACTIVE_MINUTES_STREAK is the longest run of days with >= 30 active minutes.
+ */
+export function scoreChallenge(
+  ch: { type?: string; goal?: number; targetValue?: number; start?: string; startDate?: string; end?: string; endDate?: string },
+  members: [string, string],
+  daily: Array<DailyInfo & { uid: string }>,
+  todayStr: string
+): { progress: [number, number]; completed: boolean; winnerId: string | null } {
+  const type = ch.type || 'STEPS_RACE';
+  const goal = Number(ch.goal ?? ch.targetValue ?? (type === 'ACTIVE_MINUTES_STREAK' ? 7 : 50000));
+  const startDate = ch.start || ch.startDate || '';
+  const endDate = ch.end || ch.endDate || '';
+  const inWindow = daily.filter((d) => (!startDate || d.date >= startDate) && (!endDate || d.date <= endDate));
+
+  const score = (uid: string): number => {
+    const docs = inWindow.filter((d) => d.uid === uid).sort((a, b) => a.date.localeCompare(b.date));
+    if (type === 'ACTIVE_MINUTES_STREAK') {
+      let run = 0;
+      let best = 0;
+      for (const d of docs) {
+        run = d.activeMinutes >= 30 ? run + 1 : 0;
+        best = Math.max(best, run);
+      }
+      return best;
+    }
+    return docs.reduce((acc, d) => acc + d.steps, 0);
+  };
+
+  const progress: [number, number] = [score(members[0]), score(members[1])];
+  const completed = progress[0] >= goal || progress[1] >= goal || (!!endDate && todayStr > endDate);
+  let winnerId: string | null = null;
+  if (completed) {
+    winnerId = progress[0] > progress[1] ? members[0] : progress[1] > progress[0] ? members[1] : 'TIE';
+  }
+  return { progress, completed, winnerId };
+}
+
+/** Scores every ACTIVE challenge of one couple and notifies both members when one finishes. */
+export async function evaluateCoupleChallenges(coupleId: string, members: string[]): Promise<number> {
+  if (members.length < 2) return 0;
+  const pair: [string, string] = [members[0], members[1]];
+  const coupleRef = db.collection('couples').doc(coupleId);
+  const challengesSnap = await coupleRef.collection('challenges').where('status', '==', 'ACTIVE').get();
+  if (challengesSnap.empty) return 0;
+
+  // Read only the days some active challenge can count. Every challenge with a start date
+  // bounds the query; one without a start date needs the full history.
+  const starts = challengesSnap.docs.map((c) => (c.data().start || c.data().startDate || '') as string);
+  const earliest = starts.every((s) => s) ? starts.reduce((a, b) => (a < b ? a : b)) : '';
+  const dailyQuery = earliest
+    ? coupleRef.collection('daily').where('dateStr', '>=', earliest)
+    : coupleRef.collection('daily');
+  const dailySnap = await dailyQuery.get();
+  const daily = dailySnap.docs.map((d) => {
+    const data = d.data();
+    const parts = d.id.split('_');
+    return {
+      uid: data.userId || parts[0],
+      date: data.dateStr || parts.slice(1).join('_'),
+      steps: Number(data.steps || 0),
+      activeMinutes: Number(data.activeMinutes || 0),
+    };
+  });
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  for (const chDoc of challengesSnap.docs) {
+    const ch = chDoc.data();
+    const { progress, completed, winnerId } = scoreChallenge(ch, pair, daily, todayStr);
+    const update: Record<string, any> = {
+      [`progress.${pair[0]}`]: progress[0],
+      [`progress.${pair[1]}`]: progress[1],
+      lastEvaluatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
+    if (completed) {
+      update.status = 'COMPLETED';
+      update.winnerUserId = winnerId;
+      update.completedAt = admin.firestore.FieldValue.serverTimestamp();
+    }
+    await chDoc.ref.update(update);
+
+    if (completed) {
+      const label = ch.type === 'ACTIVE_MINUTES_STREAK' ? 'Active Streak' : 'Steps Race';
+      for (const uid of pair) {
+        try {
+          const fcmToken = (await db.collection('users').doc(uid).get()).data()?.fcmToken;
+          if (!fcmToken) continue;
+          const outcome = winnerId === uid ? 'You won' : winnerId === 'TIE' ? "It's a tie in" : 'Your partner won';
+          await admin.messaging().send({
+            token: fcmToken,
+            notification: { title: 'Challenge finished', body: `${outcome} the ${label} challenge.` },
+            android: { priority: 'high', notification: { channelId: 'channel_milestones', icon: 'ic_notification', color: '#A6CFB8' } },
+          });
+        } catch (e) {
+          console.error('Failed to notify challenge completion', e);
+        }
+      }
+    }
+  }
+  return challengesSnap.size;
+}
+
 export async function runChallengeEvaluation() {
   const couplesSnap = await db.collection('couples').where('status', '==', 'LINKED').get();
   let totalEvaluated = 0;
-
   for (const coupleDoc of couplesSnap.docs) {
-    const coupleId = coupleDoc.id;
-    const members: string[] = coupleDoc.data()?.members || [];
-    if (members.length < 2) continue;
-
-    const challengesSnap = await db.collection('couples').doc(coupleId)
-      .collection('challenges')
-      .where('status', '==', 'ACTIVE')
-      .get();
-
-    if (challengesSnap.empty) continue;
-
-    for (const chDoc of challengesSnap.docs) {
-      const ch = chDoc.data();
-      const type = ch.type || 'STEPS_RACE';
-      const goal = Number(ch.goal || ch.targetValue || 50000);
-      const startDate = ch.start || ch.startDate || '';
-      const endDate = ch.end || ch.endDate || '';
-
-      const dailySnap = await db.collection('couples').doc(coupleId)
-        .collection('daily').get();
-
-      const userADocs: Array<{ date: string; steps: number; activeMinutes: number }> = [];
-      const userBDocs: Array<{ date: string; steps: number; activeMinutes: number }> = [];
-
-      for (const d of dailySnap.docs) {
-        const docId = d.id;
-        const data = d.data();
-        const parts = docId.split('_');
-        const uid = data.userId || parts[0];
-        const dateStr = data.dateStr || parts.slice(1).join('_');
-
-        if (startDate && dateStr < startDate) continue;
-        if (endDate && dateStr > endDate) continue;
-
-        const info = {
-          date: dateStr,
-          steps: Number(data.steps || 0),
-          activeMinutes: Number(data.activeMinutes || 0),
-        };
-
-        if (uid === members[0]) userADocs.push(info);
-        if (uid === members[1]) userBDocs.push(info);
-      }
-
-      let memberAProgress = 0;
-      let memberBProgress = 0;
-
-      if (type === 'STEPS_RACE' || type === 'TOTAL_STEPS') {
-        memberAProgress = userADocs.reduce((acc, curr) => acc + curr.steps, 0);
-        memberBProgress = userBDocs.reduce((acc, curr) => acc + curr.steps, 0);
-      } else if (type === 'ACTIVE_MINUTES_STREAK') {
-        userADocs.sort((a, b) => a.date.localeCompare(b.date));
-        userBDocs.sort((a, b) => a.date.localeCompare(b.date));
-
-        let currentStreakA = 0;
-        let maxStreakA = 0;
-        for (const doc of userADocs) {
-          if (doc.activeMinutes >= 30) {
-            currentStreakA++;
-            if (currentStreakA > maxStreakA) maxStreakA = currentStreakA;
-          } else {
-            currentStreakA = 0;
-          }
-        }
-
-        let currentStreakB = 0;
-        let maxStreakB = 0;
-        for (const doc of userBDocs) {
-          if (doc.activeMinutes >= 30) {
-            currentStreakB++;
-            if (currentStreakB > maxStreakB) maxStreakB = currentStreakB;
-          } else {
-            currentStreakB = 0;
-          }
-        }
-
-        memberAProgress = maxStreakA;
-        memberBProgress = maxStreakB;
-      }
-
-      const todayStr = new Date().toISOString().split('T')[0];
-      const isPastEndDate = endDate ? todayStr > endDate : false;
-      const isGoalReached = memberAProgress >= goal || memberBProgress >= goal;
-      const shouldComplete = isGoalReached || isPastEndDate;
-
-      let winnerId: string | null = null;
-      if (shouldComplete) {
-        if (memberAProgress > memberBProgress) {
-          winnerId = members[0];
-        } else if (memberBProgress > memberAProgress) {
-          winnerId = members[1];
-        } else {
-          winnerId = 'TIE';
-        }
-      }
-
-      const updatePayload: Record<string, any> = {
-        [`progress.${members[0]}`]: memberAProgress,
-        [`progress.${members[1]}`]: memberBProgress,
-        lastEvaluatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      };
-
-      if (shouldComplete) {
-        updatePayload.status = 'COMPLETED';
-        updatePayload.winnerUserId = winnerId;
-        updatePayload.completedAt = admin.firestore.FieldValue.serverTimestamp();
-
-        for (const uid of members) {
-          try {
-            const userDoc = await db.collection('users').doc(uid).get();
-            const fcmToken = userDoc.data()?.fcmToken;
-            if (fcmToken) {
-              const winnerName = winnerId === uid ? 'You won' : (winnerId === 'TIE' ? 'It\'s a tie' : 'Your partner won');
-              await admin.messaging().send({
-                token: fcmToken,
-                notification: {
-                  title: '🏆 Challenge Finished!',
-                  body: `${winnerName} the ${type === 'STEPS_RACE' ? 'Steps Race' : 'Active Streak'} challenge!`,
-                },
-                android: {
-                  priority: 'high',
-                  notification: {
-                    channelId: 'channel_milestones',
-                    icon: 'ic_notification',
-                    color: '#00F0FF',
-                  },
-                },
-              });
-            }
-          } catch (e) {
-            console.error('Failed to notify challenge completion', e);
-          }
-        }
-      }
-
-      await chDoc.ref.update(updatePayload);
-      totalEvaluated++;
-    }
+    totalEvaluated += await evaluateCoupleChallenges(coupleDoc.id, coupleDoc.data()?.members || []);
   }
-
   return { success: true, evaluated: totalEvaluated };
 }
 
@@ -1013,7 +1014,18 @@ export const evaluateChallengesScheduled = functions.pubsub
     return await runChallengeEvaluation();
   });
 
+/** On-demand refresh of the caller's own couple only. */
 export const evaluateChallengesNow = functions.https.onCall(async (data, context) => {
-  return await runChallengeEvaluation();
+  if (!context.auth) {
+    throw new functions.https.HttpsError('unauthenticated', 'Sign in to refresh challenges.');
+  }
+  const coupleId = (await db.collection('users').doc(context.auth.uid).get()).data()?.coupleId;
+  if (!coupleId) return { success: true, evaluated: 0 };
+  const coupleDoc = await db.collection('couples').doc(coupleId).get();
+  const members: string[] = coupleDoc.data()?.members || [];
+  if (coupleDoc.data()?.status !== 'LINKED' || !members.includes(context.auth.uid)) {
+    throw new functions.https.HttpsError('permission-denied', 'You are not in a linked couple.');
+  }
+  return { success: true, evaluated: await evaluateCoupleChallenges(coupleId, members) };
 });
 

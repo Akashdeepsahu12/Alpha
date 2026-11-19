@@ -43,6 +43,7 @@ import com.couplefit.data.local.CoupleChallengeEntity
 import com.couplefit.ui.theme.AppSpacing
 import com.couplefit.ui.theme.SystemGreen
 import com.couplefit.ui.theme.SystemRed
+import com.couplefit.ui.veri.veriHaptic
 
 enum class ChallengeSubTab(
     val label: String,
@@ -122,11 +123,9 @@ fun ChallengesScreen(
                 },
                 actions = {
                     FilledTonalButton(
-                        onClick = {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            showCreateDialog = true
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        onClick = veriHaptic { showCreateDialog = true },
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(end = 12.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
@@ -134,7 +133,7 @@ fun ChallengesScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("New Challenge")
+                        Text("New")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -262,10 +261,10 @@ private fun ActiveDuelsSection(
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val quickFormats = remember {
         listOf(
-            QuickDuelFormat("50k Steps Race", "7-Day showdown", "🏃", "STEPS_RACE", 50_000L, "7 Days"),
-            QuickDuelFormat("Active Streak", "30 mins/day consistency", "🔥", "ACTIVE_MINUTES_STREAK", 7L, "7 Days"),
-            QuickDuelFormat("Weekend Sprint", "Fast 48-hour challenge", "⚡", "STEPS_RACE", 30_000L, "2 Days"),
-            QuickDuelFormat("Century Duel", "100k ultimate endurance", "🏆", "STEPS_RACE", 100_000L, "14 Days")
+            QuickDuelFormat("50k Steps Race", "7-Day showdown", "↗", "STEPS_RACE", 50_000L, "7 Days"),
+            QuickDuelFormat("Active Streak", "30 mins/day consistency", "▲", "ACTIVE_MINUTES_STREAK", 7L, "7 Days"),
+            QuickDuelFormat("Weekend Sprint", "Fast 48-hour challenge", "▲", "STEPS_RACE", 30_000L, "2 Days"),
+            QuickDuelFormat("Century Duel", "100k ultimate endurance", "★︎", "STEPS_RACE", 100_000L, "14 Days")
         )
     }
 
@@ -278,9 +277,9 @@ private fun ActiveDuelsSection(
     ) {
         item {
             Text(
-                text = "ACTIVE HEAD-TO-HEAD DUELS",
+                text = "Active head-to-head duels",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -301,27 +300,27 @@ private fun ActiveDuelsSection(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                     ) {
-                        Text(text = "🌱", fontSize = 36.sp)
+                        Text(text = "●", fontSize = 36.sp)
                         Text(
                             text = "No Active Duels Yet",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Start a 50k Steps Race or Active Streak below to challenge $partnerName! 🎯",
+                            text = "Start a 50k Steps Race or Active Streak below to challenge $partnerName!",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Button(
-                            onClick = {
+                            onClick = veriHaptic {
                                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 onStartFormat("STEPS_RACE", 50_000L)
                             },
                             shape = RoundedCornerShape(20.dp)
                         ) {
-                            Text("Start 50k Steps Race ⚡")
+                            Text("Start 50k Steps Race")
                         }
                     }
                 }
@@ -338,9 +337,9 @@ private fun ActiveDuelsSection(
         item {
             Spacer(modifier = Modifier.height(AppSpacing.xs))
             Text(
-                text = "AVAILABLE DUEL FORMATS",
+                text = "Available duel formats",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -392,14 +391,14 @@ private fun ActiveDuelsSection(
                     }
 
                     FilledTonalButton(
-                        onClick = {
+                        onClick = veriHaptic {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             onStartFormat(format.type, format.goal)
                         },
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Start ⚡", fontWeight = FontWeight.Bold)
+                        Text("Start", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -416,12 +415,12 @@ private fun TrophiesVaultSection(
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val allAchievements = remember {
         listOf(
-            TrophyAchievement("1", "🥇", "100k Steps", "Weekly total milestone", "STEPS", true),
-            TrophyAchievement("2", "🥈", "5-Day Sync", "Consecutive telemetry", "STREAKS", true),
-            TrophyAchievement("3", "🥉", "First 10k", "Single-day distance", "STEPS", true),
-            TrophyAchievement("4", "🔥", "Week Streak", "5 of 7 days logged", "STREAKS", false, 0.71f, "5 / 7 Days"),
-            TrophyAchievement("5", "⚡", "Speed Demon", "10k in <60 minutes", "SPEED", true),
-            TrophyAchievement("6", "❤️", "Sync Master", "99% couple synchrony", "STREAKS", true)
+            TrophyAchievement("1", "1", "100k Steps", "Weekly total milestone", "STEPS", true),
+            TrophyAchievement("2", "2", "5-Day Sync", "Consecutive telemetry", "STREAKS", true),
+            TrophyAchievement("3", "3", "First 10k", "Single-day distance", "STEPS", true),
+            TrophyAchievement("4", "▲", "Week Streak", "5 of 7 days logged", "STREAKS", false, 0.71f, "5 / 7 Days"),
+            TrophyAchievement("5", "▲", "Speed Demon", "10k in <60 minutes", "SPEED", true),
+            TrophyAchievement("6", "♥︎", "Sync Master", "99% couple synchrony", "STREAKS", true)
         )
     }
 
@@ -447,9 +446,9 @@ private fun TrophiesVaultSection(
     ) {
         item {
             Text(
-                text = "TROPHY & MILESTONE VAULT",
+                text = "Trophy & milestone vault",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -471,9 +470,9 @@ private fun TrophiesVaultSection(
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                 ) {
                     Text(
-                        text = "COUPLE HEAD-TO-HEAD RECORD",
+                        text = "Couple head-to-head record",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -526,7 +525,7 @@ private fun TrophiesVaultSection(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Current Streak: 3 🔥 Wins",
+                            text = "Current Streak: 3 Wins",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = SystemGreen
                         )
@@ -615,9 +614,9 @@ private fun TrophiesVaultSection(
         item {
             Spacer(modifier = Modifier.height(AppSpacing.xs))
             Text(
-                text = "PAST DUEL ARCHIVE",
+                text = "Past duel archive",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -758,7 +757,7 @@ private fun TrophyBadge(
             color = if (isUnlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
         Text(
-            text = if (isUnlocked) "Unlocked ✓" else progressText,
+            text = if (isUnlocked) "Unlocked" else progressText,
             style = MaterialTheme.typography.labelSmall,
             color = if (isUnlocked) SystemGreen else MaterialTheme.colorScheme.outline
         )

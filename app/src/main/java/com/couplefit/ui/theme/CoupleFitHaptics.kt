@@ -114,6 +114,30 @@ object CoupleFitHaptics {
         composeHaptic?.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
+    /** Crisp confirm on release; pairs with the light tick on press-down so a tap feels like a real key. */
+    fun performClick(context: Context?, composeHaptic: HapticFeedback? = null) =
+        predefined(context, 0 /* EFFECT_CLICK */, 14, 140, composeHaptic, HapticFeedbackType.LongPress)
+
+    /** Weighty thud when a full screen arrives (metric detail, device labs). */
+    fun performThud(context: Context?, composeHaptic: HapticFeedback? = null) =
+        predefined(context, 5 /* EFFECT_HEAVY_CLICK */, 28, 200, composeHaptic, HapticFeedbackType.LongPress)
+
+    private fun predefined(context: Context?, effect: Int, ms: Long, amp: Int, compose: HapticFeedback?, fallback: HapticFeedbackType) {
+        try {
+            val v = context?.let { getVibrator(it) }
+            if (v != null && v.hasVibrator()) {
+                v.vibrate(
+                    when {
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> VibrationEffect.createPredefined(effect)
+                        else -> VibrationEffect.createOneShot(ms, amp)
+                    }
+                )
+                return
+            }
+        } catch (_: Throwable) { }
+        compose?.performHapticFeedback(fallback)
+    }
+
     @Suppress("DEPRECATION")
     private fun getVibrator(context: Context): Vibrator? {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

@@ -28,10 +28,10 @@ import com.couplefit.ui.healthconnect.HealthConnectViewModel
 import com.couplefit.ui.theme.*
 
 enum class TelemetryMetric(val label: String, val unit: String, val color: Color, val glyph: String) {
-    STEPS("Steps", "steps", StepsAccent, "👟"),
-    HEART_RATE("Heart Rate", "bpm", VitalsAccent, "❤️"),
-    ACTIVE_MINUTES("Active Minutes", "min", ExerciseAccent, "⏱️"),
-    CALORIES("Caloric Burn", "kcal", SystemGreen, "🔥")
+    STEPS("Steps", "steps", StepsAccent, "↗"),
+    HEART_RATE("Heart Rate", "bpm", VitalsAccent, "♥︎"),
+    ACTIVE_MINUTES("Active Minutes", "min", ExerciseAccent, "●"),
+    CALORIES("Caloric Burn", "kcal", SystemGreen, "▲")
 }
 
 /**
@@ -251,7 +251,7 @@ fun DashboardAdaptiveScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "Couple Fitness Synchrony",
+                                    text = "Alpha · Together",
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                 )
                                 Text(

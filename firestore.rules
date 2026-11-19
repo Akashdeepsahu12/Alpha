@@ -1,111 +1,288 @@
 rules_version = '2';
+
+// Trust model (Spark plan, no Cloud Functions deployed)
+// -----------------------------------------------------
+// Pairing runs in the app inside one atomic transaction. Each write in that transaction is only
+// valid together with the others (getAfter / existsAfter), so a signed-in client can only:
+//   * open an invite plus an empty couple for itself,
+//   * redeem a pending, unexpired invite whose code it knows, which links exactly the invite's
+//     creator and the redeemer, and only if neither is already paired,
+//   * unlink itself, clear its partner's pointer back to it, and mark the couple UNLINKED.
+// Invite codes can be looked up one at a time but never listed. Milestones, challenge scores
+// and limiter state are never client-writable. If the Cloud Functions in functions/ are deployed
+// later (Blaze plan), they use the Admin SDK and are not bound by these rules.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
-    function isAuthenticated() {
+    function signedIn() {
       return request.auth != null;
     }
 
+    function me() {
+      return request.auth.uid;
+    }
+
     function isOwner(uid) {
-      return isAuthenticated() && request.auth.uid == uid;
+      return signedIn() && me() == uid;
     }
 
-    function getCouple(coupleId) {
-      return get(/databases/$(database)/documents/couples/$(coupleId));
+    function couplePath(coupleId) {
+      return /databases/$(database)/documents/couples/$(coupleId);
     }
 
-    function isCoupleMember(coupleId) {
-      return isAuthenticated() && (
-        (exists(/databases/$(database)/documents/couples/$(coupleId)) &&
-         (request.auth.uid in getCouple(coupleId).data.members ||
-          getCouple(coupleId).data.createdBy == request.auth.uid))
-      );
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
     }
 
-    // 1. User Profiles
+    function invitePath(code) {
+      return /databases/$(database)/documents/invites/$(code);
+    }
+
+    function couple(coupleId) {
+      return get(couplePath(coupleId)).data;
+    }
+
+    function coupleAfter(coupleId) {
+      return getAfter(couplePath(coupleId)).data;
+    }
+
+    function coupleExists(coupleId) {
+      return exists(couplePath(coupleId));
+    }
+
+    // Member of a couple in any state (the creator watches their own INVITING couple).
+    function isMember(coupleId) {
+      return signedIn() && coupleExists(coupleId) && me() in couple(coupleId).members;
+    }
+
+    // Member of a couple that is currently linked: the gate for every shared health surface.
+    function isLinkedMember(coupleId) {
+      return isMember(coupleId) && couple(coupleId).status == 'LINKED';
+    }
+
+    function userDoc(uid) {
+      return get(userPath(uid)).data;
+    }
+
+    // Not currently paired with anyone (a missing profile counts as unpaired).
+    function unpaired(uid) {
+      return !exists(userPath(uid)) || userDoc(uid).get('partnerId', null) == null;
+    }
+
+    // Two users are partners only when both profiles point at each other through a linked couple.
+    function arePartners(uid) {
+      return signedIn()
+        && exists(userPath(uid))
+        && exists(userPath(me()))
+        && userDoc(uid).get('partnerId', null) == me()
+        && userDoc(me()).get('partnerId', null) == uid
+        && userDoc(uid).get('coupleId', null) != null
+        && isLinkedMember(userDoc(uid).coupleId);
+    }
+
+    // An owner may write their own link fields only to values the couple backs once this
+    // request is applied. A partner pointer additionally needs that couple to be LINKED.
+    function linkFieldsValid(uid) {
+      let d = request.resource.data;
+      let coupleId = d.get('coupleId', null);
+      let partnerId = d.get('partnerId', null);
+      return (coupleId == null && partnerId == null)
+        || (coupleId is string
+            && existsAfter(couplePath(coupleId))
+            && uid in coupleAfter(coupleId).members
+            && (partnerId == null
+                || (partnerId != uid
+                    && partnerId in coupleAfter(coupleId).members
+                    && coupleAfter(coupleId).status == 'LINKED')));
+    }
+
+    function linkFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coupleId', 'partnerId', 'status']);
+    }
+
+    function onlyKeys(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // The redeemer points the invite creator at themselves, in the same transaction that
+    // redeems that creator's pending invite and links the couple.
+    function redeemerLinksCreator(uid) {
+      let d = request.resource.data;
+      let c = coupleAfter(d.coupleId);
+      return signedIn() && uid != me()
+        && onlyKeys(['partnerId', 'coupleId', 'status', 'updatedAt'])
+        && resource.data.get('partnerId', null) == null
+        && d.partnerId == me()
+        && d.status == 'LINKED'
+        && d.coupleId is string
+        && existsAfter(couplePath(d.coupleId))
+        && c.status == 'LINKED'
+        && c.members == [uid, me()]
+        && get(invitePath(c.inviteCode)).data.status == 'PENDING'
+        && getAfter(invitePath(c.inviteCode)).data.redeemedBy == me();
+    }
+
+    // Unlinking clears the partner's pointer back to the caller (and nothing else).
+    function partnerClearsLink(uid) {
+      let d = request.resource.data;
+      return signedIn() && uid != me()
+        && resource.data.get('partnerId', null) == me()
+        && onlyKeys(['partnerId', 'coupleId', 'status', 'updatedAt'])
+        && d.get('partnerId', null) == null
+        && d.get('coupleId', null) == null
+        && d.status == 'UNLINKED';
+    }
+
+    // 1. User profiles
     match /users/{uid} {
-      allow read: if isOwner(uid) || (isAuthenticated() && (
-        resource.data.partnerId == request.auth.uid ||
-        (resource.data.coupleId != null && isCoupleMember(resource.data.coupleId))
-      ));
-      allow create: if isOwner(uid);
-      allow update: if isOwner(uid) || (
-        // Allow authenticated partner to link during invite redemption or pairing
-        isAuthenticated() &&
-        request.resource.data.partnerId == request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['partnerId', 'coupleId', 'status', 'updatedAt'])
-      );
+      allow read: if isOwner(uid) || arePartners(uid);
+      allow create: if isOwner(uid) && linkFieldsValid(uid);
+      allow update: if (isOwner(uid) && (linkFieldsUnchanged() || linkFieldsValid(uid)))
+        || redeemerLinksCreator(uid)
+        || partnerClearsLink(uid);
       allow delete: if isOwner(uid);
+
+      // 1.1 Privacy-filtered daily aggregates shared with the partner
+      match /sharedView/{dateStr} {
+        allow read: if isOwner(uid) || arePartners(uid);
+        allow write: if isOwner(uid)
+          && (!('steps' in request.resource.data) || (request.resource.data.steps is number && request.resource.data.steps >= 0 && request.resource.data.steps < 250000));
+        allow delete: if isOwner(uid);
+      }
     }
 
-    // 2. Invites (Creation and Redemption fallback for client and Cloud Functions)
+    // 2. Invites: a 6-digit code is a capability. Whoever holds it may look it up; nobody can list
+    //    other people's codes.
     match /invites/{code} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && 
-        request.resource.data.createdBy == request.auth.uid &&
-        request.resource.data.code == code;
-      allow update: if isAuthenticated() && (
-        resource.data.createdBy == request.auth.uid ||
-        (resource.data.status == 'PENDING' && request.resource.data.status == 'REDEEMED' && request.resource.data.redeemedBy == request.auth.uid)
-      );
-      allow delete: if isAuthenticated() && resource.data.createdBy == request.auth.uid;
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.createdBy == me();
+
+      allow create: if signedIn()
+        && code.matches('^[1-9][0-9]{5}$')
+        && request.resource.data.keys().hasOnly(['code', 'coupleId', 'createdBy', 'createdAt', 'expiresAt', 'status'])
+        && request.resource.data.code == code
+        && request.resource.data.createdBy == me()
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.coupleId is string
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(25, 'h')
+        && existsAfter(couplePath(request.resource.data.coupleId))
+        && coupleAfter(request.resource.data.coupleId).createdBy == me()
+        && coupleAfter(request.resource.data.coupleId).inviteCode == code;
+
+      allow update: if signedIn() && (
+          // Redemption by someone else, together with the couple link.
+          (resource.data.status == 'PENDING'
+            && request.time < resource.data.expiresAt
+            && resource.data.createdBy != me()
+            && onlyKeys(['status', 'redeemedBy', 'redeemedAt'])
+            && request.resource.data.status == 'REDEEMED'
+            && request.resource.data.redeemedBy == me()
+            && coupleAfter(resource.data.coupleId).status == 'LINKED'
+            && coupleAfter(resource.data.coupleId).members == [resource.data.createdBy, me()])
+          // The creator retires an older pending invite when making a new one.
+          || (resource.data.createdBy == me()
+            && resource.data.status == 'PENDING'
+            && onlyKeys(['status', 'replacedAt'])
+            && request.resource.data.status == 'REPLACED'));
+
+      allow delete: if signedIn() && resource.data.createdBy == me();
     }
 
-    // 3. Couples
+    // 3. Couples: membership only changes through the invite protocol above.
     match /couples/{coupleId} {
-      allow read: if isCoupleMember(coupleId) || (isAuthenticated() && resource.data.status == 'INVITING');
-      allow create: if isAuthenticated() && 
-        (request.auth.uid in request.resource.data.members) &&
-        request.resource.data.createdBy == request.auth.uid;
-      allow update: if isAuthenticated() && (
-        isCoupleMember(coupleId) ||
-        // Allow a partner to join an open couple (strictly enforces max 2 members)
-        (resource.data.members.size() < 2 && (request.auth.uid in request.resource.data.members)) ||
-        (resource.data.status == 'INVITING' && request.resource.data.members.size() <= 2 && (request.auth.uid in request.resource.data.members))
-      );
-      allow delete: if isAuthenticated() && resource.data.createdBy == request.auth.uid;
+      allow read: if signedIn() && me() in resource.data.members;
 
-      // 3.1 Daily Aggregates: couples/{coupleId}/daily/{uid_date}
+      allow create: if signedIn()
+        && request.resource.data.members == [me()]
+        && request.resource.data.createdBy == me()
+        && request.resource.data.status == 'INVITING'
+        && request.resource.data.inviteCode is string
+        && existsAfter(invitePath(request.resource.data.inviteCode))
+        && getAfter(invitePath(request.resource.data.inviteCode)).data.coupleId == coupleId
+        && getAfter(invitePath(request.resource.data.inviteCode)).data.createdBy == me()
+        && unpaired(me());
+
+      allow update: if signedIn() && (
+          // Members merge their own display metadata.
+          (isMember(coupleId) && onlyKeys(['memberSyncDiagnostics', 'memberNames', 'memberBirthdays', 'updatedAt']))
+          // The redeemer joins: exactly [creator] -> [creator, redeemer], INVITING -> LINKED,
+          // only while redeeming this couple's pending invite in the same transaction.
+          || (resource.data.status == 'INVITING'
+            && resource.data.members == [resource.data.createdBy]
+            && resource.data.createdBy != me()
+            && onlyKeys(['members', 'status', 'linkedAt'])
+            && request.resource.data.members == [resource.data.createdBy, me()]
+            && request.resource.data.status == 'LINKED'
+            && get(invitePath(resource.data.inviteCode)).data.status == 'PENDING'
+            && getAfter(invitePath(resource.data.inviteCode)).data.status == 'REDEEMED'
+            && getAfter(invitePath(resource.data.inviteCode)).data.redeemedBy == me()
+            && getAfter(invitePath(resource.data.inviteCode)).data.coupleId == coupleId
+            && unpaired(me()))
+          // Either member ends a linked couple.
+          || (isMember(coupleId)
+            && resource.data.status == 'LINKED'
+            && onlyKeys(['status', 'unlinkedAt', 'updatedAt'])
+            && request.resource.data.status == 'UNLINKED')
+          // The creator withdraws an unredeemed couple.
+          || (resource.data.createdBy == me()
+            && resource.data.status == 'INVITING'
+            && onlyKeys(['status', 'updatedAt'])
+            && request.resource.data.status == 'CANCELLED'));
+
+      allow delete: if false;
+
+      // 3.1 Daily aggregates: couples/{coupleId}/daily/{uid}_{date}
       match /daily/{docId} {
-        allow read: if isCoupleMember(coupleId) || (
-          isAuthenticated() && (
-            docId.matches('^' + request.auth.uid + '_.*') ||
-            (resource.data.userId != null && exists(/databases/$(database)/documents/users/$(resource.data.userId)) &&
-             get(/databases/$(database)/documents/users/$(resource.data.userId)).data.partnerId == request.auth.uid)
-          )
-        );
-        allow create, update: if isAuthenticated() && 
-          docId.matches('^' + request.auth.uid + '_.*') &&
-          (!('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid) &&
-          (!('steps' in request.resource.data) || (request.resource.data.steps >= 0 && request.resource.data.steps < 250000));
-        allow delete: if isAuthenticated() && docId.matches('^' + request.auth.uid + '_.*');
+        allow read: if isLinkedMember(coupleId);
+        allow create, update: if isLinkedMember(coupleId)
+          && docId.matches('^' + me() + '_.+')
+          && request.resource.data.get('userId', me()) == me()
+          && (!('steps' in request.resource.data) || (request.resource.data.steps is number && request.resource.data.steps >= 0 && request.resource.data.steps < 250000))
+          // notifiedMilestones is written by the milestone trigger; clients must not reset it.
+          && (resource == null || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['notifiedMilestones']));
+        // Owners may always remove their own aggregates, also after unlinking (account deletion).
+        allow delete: if signedIn() && docId.matches('^' + me() + '_.+');
       }
 
-      // 3.2 Challenges: couples/{coupleId}/challenges/{id}
+      // 3.2 Challenges: members create; progress is computed from daily docs (in the app, or by
+      //     Cloud Functions when deployed) and never written by clients.
       match /challenges/{challengeId} {
-        allow read: if isCoupleMember(coupleId);
-        allow create: if isCoupleMember(coupleId) && 
-          request.resource.data.createdBy == request.auth.uid &&
-          request.resource.data.coupleId == coupleId;
-        allow update: if isCoupleMember(coupleId) &&
-          request.resource.data.coupleId == coupleId;
-        allow delete: if isCoupleMember(coupleId) && resource.data.createdBy == request.auth.uid;
+        allow read: if isLinkedMember(coupleId);
+        allow create: if isLinkedMember(coupleId)
+          && request.resource.data.createdBy == me()
+          && request.resource.data.coupleId == coupleId
+          && request.resource.data.status == 'ACTIVE'
+          && request.resource.data.type in ['STEPS_RACE', 'TOTAL_STEPS', 'ACTIVE_MINUTES_STREAK']
+          && request.resource.data.goal is number && request.resource.data.goal > 0 && request.resource.data.goal <= 10000000
+          && request.resource.data.get('winnerUserId', null) == null;
+        allow update: if false;
+        allow delete: if isLinkedMember(coupleId) && resource.data.createdBy == me();
       }
 
-      // 3.3 Milestones: couples/{coupleId}/milestones/{id}
+      // 3.3 Milestones: awarded server-side only.
       match /milestones/{milestoneId} {
-        allow read: if isCoupleMember(coupleId);
-        allow write: if isCoupleMember(coupleId);
+        allow read: if isLinkedMember(coupleId);
+        allow write: if false;
       }
 
-      // 3.4 Nudges: couples/{coupleId}/nudges/{id}
+      // 3.4 Nudges: created PENDING by the sender for their partner. Without Cloud Functions the
+      //     partner's app picks them up live and marks them SEEN.
       match /nudges/{nudgeId} {
-        allow read: if isCoupleMember(coupleId);
-        allow create: if isCoupleMember(coupleId) && 
-          request.resource.data.senderUid == request.auth.uid &&
-          request.resource.data.recipientUid != request.auth.uid;
-        allow update, delete: if isCoupleMember(coupleId) && resource.data.senderUid == request.auth.uid;
+        allow read: if isLinkedMember(coupleId);
+        allow create: if isLinkedMember(coupleId)
+          && request.resource.data.senderUid == me()
+          && request.resource.data.recipientUid != me()
+          && request.resource.data.recipientUid in couple(coupleId).members
+          && request.resource.data.status == 'PENDING'
+          && (!('message' in request.resource.data) || (request.resource.data.message is string && request.resource.data.message.size() <= 280));
+        allow update: if isLinkedMember(coupleId)
+          && resource.data.recipientUid == me()
+          && resource.data.status == 'PENDING'
+          && onlyKeys(['status', 'seenAt'])
+          && request.resource.data.status == 'SEEN';
+        allow delete: if signedIn() && resource.data.senderUid == me();
       }
     }
   }

@@ -4,36 +4,70 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.couplefit.data.model.AuthFlowStep
-import com.couplefit.data.remote.CoupleLinkManager
-import com.couplefit.ui.theme.*
+import com.couplefit.ui.theme.VeriPalette
+import com.couplefit.ui.veri.APP_DISPLAY_NAME
+import com.couplefit.ui.veri.AuraCard
+import com.couplefit.ui.veri.DotMatrixNumber
+import com.couplefit.ui.veri.PairingErrorCard
+import com.couplefit.ui.veri.VeriBackChip
+import com.couplefit.ui.veri.VeriBracket
+import com.couplefit.ui.veri.VeriLeadTitle
+import com.couplefit.ui.veri.VeriPillButton
+import com.couplefit.ui.veri.VeriRise
+import com.couplefit.ui.veri.VeriTextAction
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
+/** Shows the server-issued 6-digit code in Veri dot-matrix numerals and waits live for the partner. */
 @Composable
 fun InvitePartnerScreen(
     authViewModel: AuthViewModel,
@@ -44,466 +78,152 @@ fun InvitePartnerScreen(
     val context = LocalContext.current
     val uiState by authViewModel.uiState.collectAsState()
 
-    // Generate code automatically if not present in state or cache
     LaunchedEffect(Unit) {
-        if (uiState.activeInvite == null) {
-            authViewModel.generateInviteCode()
-        }
+        if (uiState.activeInvite == null) authViewModel.generateInviteCode()
     }
 
-    // Active invite resolution: only display genuinely generated invite
     val invite = uiState.activeInvite
     val inviteCode = invite?.inviteCode?.takeIf { it.isNotBlank() && it.length == 6 }
     val inviteUrl = invite?.inviteUrl ?: inviteCode?.let { "https://couplefit.app/invite/$it" } ?: ""
 
-    // Real-time link listener: automatically navigates to dashboard when partner redeems code
+    // Live link listener plus a periodic one-shot check in case the socket drops.
     val activeCoupleId = invite?.coupleId
-    val activeCode = inviteCode
-    LaunchedEffect(activeCoupleId, activeCode) {
-        if (!activeCoupleId.isNullOrBlank() || !activeCode.isNullOrBlank()) {
-            authViewModel.startListeningForPartnerLinking(
-                coupleId = activeCoupleId ?: "",
-                inviteCode = activeCode ?: ""
-            )
-            // Periodic backup query ensuring rapid transition even if socket drops
+    LaunchedEffect(activeCoupleId, inviteCode) {
+        if (!activeCoupleId.isNullOrBlank() || !inviteCode.isNullOrBlank()) {
+            authViewModel.startListeningForPartnerLinking(coupleId = activeCoupleId ?: "", inviteCode = inviteCode ?: "")
             while (isActive) {
                 delay(3500L)
-                authViewModel.checkManualPartnerLinkStatus(activeCoupleId, activeCode)
+                authViewModel.checkManualPartnerLinkStatus(activeCoupleId, inviteCode)
             }
         }
     }
 
-    val scrollState = rememberScrollState()
-
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        ExerciseAccent.copy(alpha = 0.08f),
-                        StepsAccent.copy(alpha = 0.12f)
-                    )
-                )
-            )
             .imePadding()
-            .verticalScroll(scrollState)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .widthIn(max = 480.dp)
-                .fillMaxWidth()
-        ) {
-            // Header icon
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(StepsAccent.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "🔗",
-                    fontSize = 36.sp
-                )
+        Column(modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
+            VeriBackChip(onClick = onNavigateBack)
+            Spacer(Modifier.height(28.dp))
+
+            VeriRise(index = 0, reduceMotion = false) {
+                Text("Invite your\npartner.", color = MaterialTheme.colorScheme.onBackground, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.5).sp)
+            }
+            Spacer(Modifier.height(14.dp))
+            VeriRise(index = 1, reduceMotion = false) {
+                VeriLeadTitle(lead = "One code, two people.", main = "Share it and $APP_DISPLAY_NAME links you the moment they enter it.", size = 16)
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(Modifier.height(28.dp))
 
-            Text(
-                text = "Invite Your Partner",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Share this 6-digit pairing code or invite link with your partner. The invite expires in 24 hours.",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                lineHeight = 20.sp,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // 6-Digit Code Display Card
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                border = BorderStroke(1.5.dp, StepsAccent.copy(alpha = 0.5f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+            VeriRise(index = 2, reduceMotion = false) {
+                AuraCard(
+                    fill = Brush.verticalGradient(listOf(VeriPalette.Jade, VeriPalette.Jade.copy(alpha = 0.85f))),
+                    modifier = Modifier.fillMaxWidth().height(230.dp)
                 ) {
-                    if (uiState.isLoading || inviteCode == null) {
-                        if (uiState.isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(36.dp),
-                                color = StepsAccent
+                    Text("Pairing code", color = VeriPalette.Paper, fontSize = 16.sp)
+                    Spacer(Modifier.weight(1f))
+                    when {
+                        inviteCode != null -> BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            // Six 5x7 glyphs span ~50 dot widths.
+                            DotMatrixNumber(
+                                value = inviteCode,
+                                dotSize = (maxWidth / 50f).coerceAtMost(8.dp),
+                                color = VeriPalette.Paper,
+                                contentDescription = "Pairing code ${inviteCode.toCharArray().joinToString(" ")}"
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = "Generating secure pairing code...",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            Text(
-                                text = "Code Generation Failed",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = SystemRed
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Button(
-                                onClick = { authViewModel.generateInviteCode() },
-                                colors = ButtonDefaults.buttonColors(containerColor = StepsAccent),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text("Retry Generating Code")
-                            }
                         }
+                        uiState.isLoading -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(22.dp), color = VeriPalette.Paper, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Text("Generating a secure code…", color = VeriPalette.Paper, fontSize = 15.sp)
+                        }
+                        else -> Text("Couldn't create a code.", color = VeriPalette.Paper, fontSize = 18.sp)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        VeriBracket("Single use", color = VeriPalette.Paper.copy(alpha = 0.8f))
+                        VeriBracket("Expires in 24h", color = VeriPalette.Paper.copy(alpha = 0.8f))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            if (inviteCode != null) WaitingPill()
+            Spacer(Modifier.height(20.dp))
+
+            VeriRise(index = 3, reduceMotion = false) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (inviteCode == null && !uiState.isLoading) {
+                        VeriPillButton(text = "Try again", filled = true, onClick = { authViewModel.generateInviteCode() }, modifier = Modifier.fillMaxWidth())
                     } else {
-                        // Display 6 responsive boxes for digits
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            inviteCode.forEach { char ->
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(54.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(StepsAccent.copy(alpha = 0.14f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = char.toString(),
-                                        fontSize = 26.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = StepsAccent
-                                    )
+                        VeriPillButton(
+                            text = "Share invite link",
+                            filled = true,
+                            icon = Icons.Filled.Share,
+                            enabled = inviteCode != null,
+                            onClick = {
+                                val shareText = "Let's move together on $APP_DISPLAY_NAME.\n\nTap to pair: $inviteUrl\n\nOr open $APP_DISPLAY_NAME and enter code $inviteCode"
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "$APP_DISPLAY_NAME invite")
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
                                 }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Explicit Plain text readout for clear accessibility
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Pairing Code: ",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = inviteCode,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                color = StepsAccent
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            TextButton(
-                                onClick = { authViewModel.regenerateInviteCode() },
-                                modifier = Modifier.height(36.dp)
-                            ) {
-                                Text("🔄 Generate New Code", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-
-                        Text(
-                            text = "⏱️ Expires in 24 hours",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                context.startActivity(Intent.createChooser(intent, "Share $APP_DISPLAY_NAME invite"))
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Live pulse indicator for real-time pairing
-                        val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-                        val pulseAlpha by infiniteTransition.animateFloat(
-                            initialValue = 0.35f,
-                            targetValue = 1f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(1000, easing = LinearEasing),
-                                repeatMode = RepeatMode.Reverse
-                            ),
-                            label = "pulseAlpha"
+                        VeriPillButton(
+                            text = "Copy code",
+                            icon = Icons.Filled.ContentCopy,
+                            enabled = inviteCode != null,
+                            onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("$APP_DISPLAY_NAME pairing code", inviteCode))
+                                Toast.makeText(context, "Code copied", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         )
-
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(StepsAccent.copy(alpha = 0.12f))
-                                .padding(horizontal = 14.dp, vertical = 7.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .clip(CircleShape)
-                                    .background(StepsAccent.copy(alpha = pulseAlpha))
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Waiting for partner to enter code...",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        TextButton(
-                            onClick = { authViewModel.checkManualPartnerLinkStatus(activeCoupleId, activeCode) },
-                            modifier = Modifier.height(34.dp)
-                        ) {
-                            Text(
-                                text = "Partner already entered? Tap here to sync",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Copy Code
-                OutlinedButton(
-                    onClick = {
-                        if (inviteCode != null) {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText("CoupleFit Pairing Code", inviteCode)
-                            clipboard.setPrimaryClip(clip)
-                            Toast.makeText(context, "Pairing code copied: $inviteCode", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    enabled = inviteCode != null,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                ) {
-                    Text("Copy Code", fontWeight = FontWeight.SemiBold)
-                }
-
-                // Share App Link
-                Button(
-                    onClick = {
-                        if (inviteCode != null) {
-                            val shareText = "❤️ Let's sync our fitness on CoupleFit!\n\n" +
-                                "Tap to pair directly:\n$inviteUrl\n\n" +
-                                "Or open CoupleFit and enter 6-digit code: $inviteCode"
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "CoupleFit Pairing Invite")
-                                putExtra(Intent.EXTRA_TEXT, shareText)
-                            }
-                            context.startActivity(Intent.createChooser(shareIntent, "Share CoupleFit Pairing Link"))
-                        }
-                    },
-                    enabled = inviteCode != null,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = StepsAccent),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                ) {
-                    Text("Share Link", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-                }
+            AnimatedVisibility(visible = uiState.errorMessage != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                uiState.errorMessage?.let { PairingErrorCard(error = it, modifier = Modifier.padding(top = 16.dp)) }
             }
 
-            // Diagnostic Setup Advice (if Cloud Firestore has not been activated)
-            AnimatedVisibility(
-                visible = uiState.errorMessage != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                uiState.errorMessage?.let { error ->
-                    val isDatabaseNotCreated = error.contains("Cloud Firestore API has not been used", ignoreCase = true) ||
-                            error.contains("is disabled", ignoreCase = true)
-
-                    val isRulesDenied = error.contains("PERMISSION_DENIED", ignoreCase = true) ||
-                            error.contains("insufficient permissions", ignoreCase = true) ||
-                            error.contains("Security Rules", ignoreCase = true)
-
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isDatabaseNotCreated || isRulesDenied) MaterialTheme.colorScheme.surfaceVariant else SystemRed.copy(alpha = 0.12f)
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isDatabaseNotCreated || isRulesDenied) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else SystemRed.copy(alpha = 0.3f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 16.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                text = when {
-                                    isRulesDenied -> "Firestore Security Rules Need 1-Click Update"
-                                    isDatabaseNotCreated -> "Cloud Firestore Setup"
-                                    else -> "Notice"
-                                },
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isDatabaseNotCreated || isRulesDenied) MaterialTheme.colorScheme.primary else SystemRed
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = when {
-                                    isRulesDenied -> {
-                                        "Your Cloud Firestore database is active! However, its Security Rules currently deny mobile writes (default production mode).\n\n" +
-                                        "To allow authenticated users to generate codes and pair:\n" +
-                                        "1. Tap 'Open Rules in Firebase Console' below\n" +
-                                        "2. In the Rules tab, paste:\n\n" +
-                                        "   allow read, write: if request.auth != null;\n\n" +
-                                        "3. Click 'Publish'\n" +
-                                        "4. Return here and tap 'Retry Generating Code'!"
-                                    }
-                                    isDatabaseNotCreated -> {
-                                        "Cloud Firestore has not been initialized yet in your Firebase project (couplefit-6053a).\n\n" +
-                                        "To connect both physical devices over the internet, Cloud Firestore must be created once in Firebase Console:\n\n" +
-                                        "1. Tap 'Open Firebase Console' below\n" +
-                                        "2. Click 'Create database'\n" +
-                                        "3. Select your region & choose 'Start in test mode'\n" +
-                                        "4. Click 'Create' (takes ~30 seconds)\n\n" +
-                                        "Once created, return to CoupleFit and tap 'Retry Generating Code'."
-                                    }
-                                    else -> error
-                                },
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall,
-                                lineHeight = 17.sp
-                            )
-                            if (isRulesDenied) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Button(
-                                    onClick = {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://console.firebase.google.com/project/couplefit-6053a/firestore/rules"))
-                                        context.startActivity(intent)
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(44.dp)
-                                ) {
-                                    Text("Open Rules in Firebase Console", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedButton(
-                                    onClick = {
-                                        val standardRule = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.auth != null;\n    }\n  }\n}"
-                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        val clip = ClipData.newPlainText("Firestore Rule", standardRule)
-                                        clipboard.setPrimaryClip(clip)
-                                        Toast.makeText(context, "Copied rule to clipboard! Paste in Rules tab & Publish.", Toast.LENGTH_LONG).show()
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(40.dp)
-                                ) {
-                                    Text("📋 Copy Rule to Clipboard", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                            } else if (isDatabaseNotCreated) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Button(
-                                    onClick = {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://console.firebase.google.com/project/couplefit-6053a/firestore"))
-                                        context.startActivity(intent)
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(44.dp)
-                                ) {
-                                    Text("Open Firebase Console", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                }
-                            }
-                        }
-                    }
+            Spacer(Modifier.height(12.dp))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (inviteCode != null) {
+                    VeriTextAction(lead = "Partner already entered it?", action = "Check now", onClick = { authViewModel.checkManualPartnerLinkStatus(activeCoupleId, inviteCode) })
+                    VeriTextAction(lead = "", action = "Generate a new code", onClick = { authViewModel.regenerateInviteCode() })
                 }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            TextButton(
-                onClick = onNavigateToEnterCode,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Did your partner send you a code? Enter Code",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            OutlinedButton(
-                onClick = { authViewModel.enterDemoDashboard() },
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-            ) {
-                Text(
-                    text = "🚀 Explore Demo Dashboard",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                VeriTextAction(lead = "Got a code instead?", action = "Enter code", onClick = onNavigateToEnterCode)
+                VeriTextAction(lead = "Just looking?", action = "Explore the demo", onClick = { authViewModel.enterDemoDashboard() })
             }
         }
+    }
+}
+
+/** Live status: a breathing Starship-lime dot while the listener waits for the partner. */
+@Composable
+private fun WaitingPill() {
+    val pulse by rememberInfiniteTransition(label = "wait").animateFloat(0.3f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "waitDot")
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Spacer(Modifier.size(8.dp).alpha(pulse).clip(CircleShape).background(VeriPalette.Lime))
+        Spacer(Modifier.width(10.dp))
+        Text("Waiting for your partner…", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
     }
 }

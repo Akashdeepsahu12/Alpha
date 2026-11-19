@@ -425,14 +425,13 @@ class AuthViewModel @Inject constructor(
     }
 
     /**
-     * Redeems a 6-digit invite pairing code or direct Couple ID (cpl_...).
+     * Redeems a 6-digit invite pairing code. Couples are only joined through the server-side
+     * `redeemInvite` function; raw couple IDs are not accepted.
      */
     fun redeemCode(code: String) {
-        val trimmed = code.trim()
-        val isCoupleId = trimmed.startsWith("cpl_")
-        val cleanCode = if (isCoupleId) trimmed else trimmed.filter { it.isDigit() }.take(6)
-        if (!isCoupleId && cleanCode.length != 6) {
-            _uiState.value = _uiState.value.copy(errorMessage = "Pairing code must be 6 digits or a Couple ID (cpl_...)")
+        val cleanCode = code.trim().filter { it.isDigit() }.take(6)
+        if (cleanCode.length != 6) {
+            _uiState.value = _uiState.value.copy(errorMessage = "Pairing code must be 6 digits")
             return
         }
 
