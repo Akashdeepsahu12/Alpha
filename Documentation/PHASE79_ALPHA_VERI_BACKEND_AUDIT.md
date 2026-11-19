@@ -90,3 +90,18 @@ One Firestore transaction per action; `firestore.rules` accept each write only a
    ```
 2. Install the new build on both phones. Older CoupleFit builds keep working with the new rules for invites, redeem and sync; their `cpl_…` direct-join and auto-convergence writes are now refused, by design.
 3. If you move to Blaze later: `firebase deploy --only functions` turns on server pairing, push nudges, milestones and server scoring with no app change.
+
+---
+
+## 6. Phase 80 addendum — Veri parity pass, live graph and full-screen metrics (2026-11-19)
+
+| ID | Change |
+| :--- | :--- |
+| `DIAL-01` | Removed the semicircle dials: the "% of goal" ring on *Together today* is now dot-matrix digits, and the old three-page pager on Today (with two 240° `MotionArcProgressGauge` horseshoes, Material chips, standings card and charts) is gone. |
+| `PAR-01` | Today's lower half rebuilt from Veri parts (`VeriTodayDetails`): *Who's ahead* drawn like Veri's *Time in range* card, cheer chips + cream "Cheer" pill, active challenge as a magenta field with On/Off pill, dot-matrix progress and tick ruler. |
+| `WEB-01` | Veri website card **02 · Live monitoring** on Today (`VeriLiveMonitorCard`): tick strip from today's heart-rate samples, newest sample as the lime centre tick, grow-in on the measured reveal curve, travelling scan highlight, pulsing now-tick. No samples → says so, stays flat. |
+| `FS-01` | Tap any Today metric (bento cards, live monitor, *Who's ahead*) → `VeriMetricDetailHost`: full-screen view in Veri's live-graph layout (← chip, M–S day chips, dot-matrix values for you and your partner, two-line 7-day graph that draws in, springs its lime marker, breathes a halo on the selected day, tap or drag with a haptic tick per day, week summary). Opens with scale + corner-radius + fade on a spring; closes in 300 ms. Data: `MetricHistoryViewModel` over Room (`health_daily_aggregates` + `partnerDaily`). Heart rate shows averages, highest and days recorded instead of "who led". |
+| `PAR-02` | Material primary is now Veri cream with ink text (no jade surface tint), so every filled button, selected chip and indicator matches; Challenges uses the new `VeriSegmented` control; Trends' switchers get the cream capsule; Settings buttons are full pills and the Danger zone is a hairline plate with a red dot and an outlined red pill. |
+| `UX-01` | Status-bar scrim in the shell so scrolled content fades under the clock instead of colliding with it. |
+
+**Verification**: `testDebugUnitTest` 159/159, `compileDebugAndroidTestKotlin` and `assembleDebug` green; on `alpha_api35`: Today (top, lower half, live monitor), Steps / Together / Heart-rate full views (day selection, marker move), Challenges, Trends, Couple Hub, Settings captured.

@@ -33,6 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -262,6 +268,75 @@ fun VeriNoticeCard(
             contentAlignment = Alignment.Center
         ) {
             Text(actionLabel, color = VeriPalette.Ink, fontSize = 14.sp)
+        }
+    }
+}
+
+/**
+ * Veri segmented control: a charcoal pill track with the cream capsule from the dock sliding to
+ * the selected option on a spring, stretching slightly while it travels. Haptic tick on change.
+ */
+@Composable
+fun VeriSegmented(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = false
+) {
+    val shape = RoundedCornerShape(percent = 50)
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, VeriPalette.Hairline, shape)
+            .padding(4.dp)
+    ) {
+        val segment = maxWidth / options.size.coerceAtLeast(1)
+        val index by androidx.compose.animation.core.animateFloatAsState(
+            selected.toFloat(),
+            if (reduceMotion) androidx.compose.animation.core.snap()
+            else androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 380f),
+            label = "segment"
+        )
+        val lag = if (reduceMotion) 0f else kotlin.math.abs(selected - index).coerceIn(0f, 1f)
+        Box(
+            Modifier
+                .width(segment)
+                .fillMaxHeight()
+                .graphicsLayer {
+                    translationX = (segment * index).toPx()
+                    scaleX = 1f + lag * 0.18f
+                    scaleY = 1f - lag * 0.08f
+                }
+                .clip(shape)
+                .background(VeriPalette.Paper)
+        )
+        Row(Modifier.fillMaxSize()) {
+            options.forEachIndexed { i, label ->
+                val isOn = i == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(shape)
+                        .veriPress(onClickLabel = label, reduceMotion = reduceMotion) { if (!isOn) onSelect(i) }
+                        .semantics {
+                            role = androidx.compose.ui.semantics.Role.Tab
+                            this.selected = isOn
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label,
+                        color = if (isOn) VeriPalette.Ink else MaterialTheme.colorScheme.onSurface,
+                        fontSize = 14.sp,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }

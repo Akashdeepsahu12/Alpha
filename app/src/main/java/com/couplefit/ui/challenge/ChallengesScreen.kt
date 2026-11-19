@@ -117,8 +117,8 @@ fun ChallengesScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Challenges & Duels",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                        text = "Challenges",
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Normal)
                     )
                 },
                 actions = {
@@ -147,63 +147,17 @@ fun ChallengesScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Local Sub-Navigation Control (LOC-NAV-02 & NAV-04): M3 SecondaryTabRow with Haptics
-            SecondaryTabRow(
-                selectedTabIndex = selectedTab.ordinal,
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ChallengeSubTab.entries.forEach { tab ->
-                    val isSelected = selectedTab == tab
-                    Tab(
-                        selected = isSelected,
-                        onClick = {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            selectedTab = tab
-                        },
-                        text = {
-                            val activeChallengesCount = uiState.challenges.count { it.status == "ACTIVE" }
-                            val dynamicBadgeCount = when (tab) {
-                                ChallengeSubTab.ACTIVE_DUELS -> activeChallengesCount
-                                ChallengeSubTab.TROPHIES -> 6
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = tab.label,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                )
-                                if (dynamicBadgeCount > 0) {
-                                    Badge(
-                                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                    ) {
-                                        Text(text = "$dynamicBadgeCount")
-                                    }
-                                }
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        },
-                        modifier = Modifier.semantics {
-                            val activeChallengesCount = uiState.challenges.count { it.status == "ACTIVE" }
-                            val dynamicBadgeCount = when (tab) {
-                                ChallengeSubTab.ACTIVE_DUELS -> activeChallengesCount
-                                ChallengeSubTab.TROPHIES -> 6
-                            }
-                            contentDescription = "${tab.label} tab, $dynamicBadgeCount items"
-                        }
-                    )
-                }
-            }
+            // Veri segmented control in place of the Material tab row (cream capsule, haptic tick).
+            val activeCount = uiState.challenges.count { it.status == "ACTIVE" }
+            com.couplefit.ui.veri.VeriSegmented(
+                options = listOf(
+                    if (activeCount > 0) "Active · $activeCount" else "Active",
+                    "Trophies"
+                ),
+                selected = selectedTab.ordinal,
+                onSelect = { selectedTab = ChallengeSubTab.entries[it] },
+                modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm)
+            )
 
             // Smooth animated content transition between sub-navigation surfaces
             AnimatedContent(

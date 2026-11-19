@@ -330,11 +330,8 @@ fun <T> FluidSegmentedSwitcher(
                 .width(segmentWidth)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(19.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .border(
-                    BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                    RoundedCornerShape(19.dp)
-                )
+                // Veri: the cream capsule from the dock marks the selected segment.
+                .background(com.couplefit.ui.theme.VeriPalette.Paper)
         )
 
         // Clickable interactive segments
@@ -363,7 +360,12 @@ fun <T> FluidSegmentedSwitcher(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    itemContent(item, isSelected)
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.material3.LocalContentColor provides
+                            if (isSelected) com.couplefit.ui.theme.VeriPalette.Ink else MaterialTheme.colorScheme.onSurface
+                    ) {
+                        itemContent(item, isSelected)
+                    }
                 }
             }
         }

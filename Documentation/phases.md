@@ -1844,3 +1844,8 @@ Execute a holistic, cohesive redesign of CoupleFit's visual hierarchy, surfaces,
   2. Motion measured from the Veri reels (reanimate record → spec → fit) and applied through `VeriMotion`.
   3. Backend audit: 18 findings; Spark-safe in-app pairing/unlink/deletion protocol enforced by transaction-aware rules; in-app challenge scoring and nudge delivery; Cloud Functions hardened for a future Blaze deploy.
 - **Release Tag**: `v3.0.0-alpha-veri`
+
+## Phase 80: Veri Parity Pass — Dials Removed, Website Live Graph, Full-Screen Metrics (`DIAL-01`, `PAR-01`, `PAR-02`, `WEB-01`, `FS-01`, `UX-01`) 📈
+- **Target Specifications**: Owner request ("remove the semicircle dial, make the frontend exact same"; "add the animated graph in the veri app website in the homepage, full view screen when i tap on any metrics with the graph of me and my partner, use animation"), [`PHASE79_ALPHA_VERI_BACKEND_AUDIT.md`](PHASE79_ALPHA_VERI_BACKEND_AUDIT.md) §6, [`Fixinglist.md`](Fixinglist.md) §103
+- **Status**: Implemented & verified on emulator
+- **Release Tag**: `v3.1.0-alpha-veri-parity`

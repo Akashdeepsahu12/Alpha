@@ -18,11 +18,13 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 // Veri: neutral greys only, so no Material purple tint leaks into sheets, chips or cards.
+// Primary is Veri's cream "paper" pill with ink text (its "Start tracking" control); colour
+// (jade, magenta, ocean, lime) is reserved for data, as in the Veri study.
 private val DarkColorScheme = darkColorScheme(
-    primary = VeriPalette.Jade,
+    primary = VeriPalette.Paper,
     onPrimary = VeriPalette.Ink,
-    primaryContainer = Color(0xFF26302B),
-    onPrimaryContainer = VeriPalette.Jade,
+    primaryContainer = VeriPalette.SurfaceHigh,
+    onPrimaryContainer = VeriPalette.Paper,
     secondary = VeriPalette.Magenta,
     onSecondary = Color.White,
     secondaryContainer = VeriPalette.SurfaceHigh,  // tonal buttons/chips read as Veri charcoal pills
@@ -37,7 +39,7 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = VeriPalette.Paper,
     surfaceVariant = VeriPalette.SurfaceHigh,
     onSurfaceVariant = VeriPalette.Muted,
-    surfaceTint = VeriPalette.Jade,
+    surfaceTint = Color.Transparent,
     surfaceContainerLowest = Color(0xFF101010),
     surfaceContainerLow = Color(0xFF1A1A1A),
     surfaceContainer = VeriPalette.Surface,

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,6 +99,23 @@ fun CoupleFitNavigationSuite(
             Box(modifier = Modifier.fillMaxSize()) {
                 content(PaddingValues(bottom = 96.dp))
             }
+
+            // Status-bar scrim: scrolled content fades out under the clock instead of colliding with it.
+            val statusTop = androidx.compose.foundation.layout.WindowInsets.statusBars
+                .asPaddingValues().calculateTopPadding()
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(statusTop + 18.dp)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to VeriPalette.Canvas.copy(alpha = 0.94f),
+                            0.6f to VeriPalette.Canvas.copy(alpha = 0.7f),
+                            1f to Color.Transparent
+                        )
+                    )
+            )
 
             Box(
                 modifier = Modifier

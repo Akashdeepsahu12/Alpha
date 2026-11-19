@@ -5073,3 +5073,21 @@ The user instructed: *"Can you apply this to bottom bar https://docs.expo.dev/ve
 | **`VERI-01`** | 🟢 **UI** | Today lacked Veri's live-graph head; HC banners were Material alert cards. | `VeriLiveHero` (You/Us/Partner chips, dot-matrix count, wave) and `VeriNoticeCard`; themed-icon vector restored. | 🟢 Done |
 
 **Verification**: `testDebugUnitTest` 159/159; `compileDebugAndroidTestKotlin` green; `assembleDebug` green; Firestore emulator rules suite 25/25; functions mocha 17/17; screenshots on `alpha_api35` emulator. ARTEMIS not available on this machine. Rules and indexes **deployed to `couplefit-6053a` on 2026-11-19** (released; live indexes verified with `firestore:indexes`).
+
+---
+
+## 103. Phase 80: Veri Parity Pass — Dials Removed, Website Live Graph, Full-Screen Metrics (`DIAL-01`, `PAR-01`, `PAR-02`, `WEB-01`, `FS-01`, `UX-01`) 📈
+
+> **Details**: [`PHASE79_ALPHA_VERI_BACKEND_AUDIT.md`](PHASE79_ALPHA_VERI_BACKEND_AUDIT.md) §6
+> **Target Code**: `ui/veri/{VeriTodayDetails,VeriLiveMonitor,VeriMetricDetail,MetricHistoryViewModel,CouplePulseGrid,VeriKit}.kt`, `ui/dashboard/DashboardScreen.kt` (1,602 → ~690 lines), `ui/theme/Theme.kt`, `ui/challenge/ChallengesScreen.kt`, `ui/trends/HealthTrendsScreen.kt`, `ui/settings/SettingsScreen.kt`, `ui/navigation/CoupleFitNavigationSuite.kt`
+
+| ID | Category | Description & Root Cause | Correction / Action | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **`DIAL-01`** | 🔵 **Owner request** | Semicircle dials: lime ring on *Together today*; 240° horseshoe gauges in the Today pager. | Dot-matrix "% of goal"; pager removed. | 🟢 Done |
+| **`PAR-01`** | 🟢 **UI** | Today below the bento was pre-Veri (Material chips, iosGlass cards, charts). | `VeriTodayDetails` (Who's ahead, cheers, challenge field). | 🟢 Done |
+| **`WEB-01`** | 🟢 **UI / Motion** | Veri website's animated graph missing from the app home. | `VeriLiveMonitorCard` from real heart-rate samples. | 🟢 Done |
+| **`FS-01`** | 🟢 **UI / Motion** | Metric cards had no detail view; taps only replayed a count-up. | Full-screen two-person 7-day view with draw-in, scrub haptics, spring open/close. | 🟢 Done |
+| **`PAR-02`** | 🟢 **UI** | Jade Material primary, tab row, 12 dp buttons, red danger block. | Cream primary, `VeriSegmented`, pills, quiet danger plate. | 🟢 Done |
+| **`UX-01`** | 🟡 **Polish** | Scrolled content collided with the status-bar clock. | Gradient scrim in the shell. | 🟢 Done |
+
+**Verification**: 159/159 unit tests, androidTest compile, assembleDebug, emulator screenshots of every tab and the full views.

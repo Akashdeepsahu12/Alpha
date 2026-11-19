@@ -187,7 +187,7 @@ fun SettingsScreen(
                             exit = fadeOut(tween(150))
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(percent = 50),
                                 color = SystemGreen.copy(alpha = 0.2f),
                                 border = BorderStroke(1.dp, SystemGreen.copy(alpha = 0.5f))
                             ) {
@@ -778,7 +778,7 @@ internal fun PartnershipHubContent(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(percent = 50),
                     color = (if (isPartnerLinked) SystemGreen else SystemOrange).copy(alpha = 0.2f)
                 ) {
                     Text(
@@ -830,7 +830,7 @@ internal fun PartnershipHubContent(
             Button(
                 onClick = veriHaptic { showPairDialog = true },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(percent = 50)
             ) {
                 Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -883,7 +883,7 @@ internal fun PartnershipHubContent(
             OutlinedButton(
                 onClick = veriHaptic(onSignOutClicked),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(percent = 50)
             ) {
                 Icon(Icons.Default.ExitToApp, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -892,38 +892,40 @@ internal fun PartnershipHubContent(
         }
     }
 
-    // Danger Zone
+    // Danger Zone: a Veri plate like every other card; red stays on the dot and the action.
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, com.couplefit.ui.theme.VeriPalette.Hairline)
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
         ) {
-            Text(
-                "Danger zone",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    "Danger zone",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Text(
                 "Disconnecting unlinks your accounts and halts all shared metrics.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Button(
+            OutlinedButton(
                 onClick = veriHaptic(onUnlinkClicked),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(percent = 50)
             ) {
-                Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                val unlinkLabel = if (partnerName.isNotBlank() && partnerName != "Partner") "Unlink $partnerName (2-Step Verification)" else "Unlink Partner (2-Step Verification)"
-                Text(unlinkLabel, fontWeight = FontWeight.Bold)
+                val unlinkLabel = if (partnerName.isNotBlank() && partnerName != "Partner") "Unlink $partnerName" else "Unlink partner"
+                Text(unlinkLabel)
             }
         }
     }
@@ -987,7 +989,7 @@ internal fun HealthSyncHubContent(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(percent = 50),
                     color = (if (hasPermissions) SystemGreen else SystemOrange).copy(alpha = 0.2f)
                 ) {
                     Text(
@@ -1006,7 +1008,7 @@ internal fun HealthSyncHubContent(
                     onManagePermissions()
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(percent = 50)
             ) {
                 Text("Manage Health Permissions (10 Metrics)")
             }
@@ -1019,7 +1021,7 @@ internal fun HealthSyncHubContent(
                         com.couplefit.util.HealthSyncIntentHelper.openPrimaryFeederApp(context)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(percent = 50)
                 ) {
                     Text("Open $detectedFeeder (Sync Steps to Health Connect)")
                 }
@@ -1064,7 +1066,7 @@ internal fun HealthSyncHubContent(
                         containerColor = if (isIgnoringBattery) SystemGreen.copy(alpha = 0.2f) else MaterialTheme.colorScheme.primaryContainer,
                         contentColor = if (isIgnoringBattery) SystemGreen else MaterialTheme.colorScheme.onPrimaryContainer
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(percent = 50)
                 ) {
                     Text(if (isIgnoringBattery) "Granted" else "Request", fontSize = 12.sp)
                 }
@@ -1374,7 +1376,7 @@ internal fun PrivacyHubContent(
                 onClick = veriHaptic(onDeleteAccountClicked),
                 colors = ButtonDefaults.buttonColors(containerColor = SystemRed),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(percent = 50)
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(8.dp))

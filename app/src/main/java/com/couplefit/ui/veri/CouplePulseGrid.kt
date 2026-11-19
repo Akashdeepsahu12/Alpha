@@ -129,7 +129,18 @@ fun CouplePulseGrid(
                             Text(" steps", style = UnitStyle, modifier = Modifier.padding(bottom = 6.dp))
                         }
                     }
-                    RingGauge(togetherProgress, replay[0], reduceMotion)
+                    // No dial: the share of the joint goal is set as dot-matrix digits, Veri-style.
+                    Column(horizontalAlignment = Alignment.End) {
+                        DotMatrixNumber(
+                            value = (togetherProgress * 100).toInt().coerceIn(0, 100).toString(),
+                            dotSize = 4.dp,
+                            color = Color.White,
+                            contentDescription = "${(togetherProgress * 100).toInt()} percent of today's joint goal",
+                            reduceMotion = reduceMotion
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text("% of goal", style = UnitStyle)
+                    }
                 }
             }
         }
@@ -242,30 +253,9 @@ private fun LivePill(label: String, isSyncing: Boolean, reduceMotion: Boolean, o
     }
 }
 
-@Composable
-private fun RingGauge(progress: Float, replayKey: Int, reduceMotion: Boolean) {
-    var shown by remember { mutableStateOf(if (reduceMotion) progress else 0f) }
-    androidx.compose.runtime.LaunchedEffect(progress, replayKey) {
-        if (reduceMotion) { shown = progress; return@LaunchedEffect }
-        shown = 0f; delay(300); shown = progress
-    }
-    val sweep by animateFloatAsState(shown, tween(1200, easing = FastOutSlowInEasing), label = "ring")
-    Box(Modifier.size(70.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(64.dp)) {
-            drawCircle(Color.White.copy(alpha = 0.2f), style = Stroke(1.5.dp.toPx()))
-            drawArc(VeriPalette.Lime, -90f, 360f * sweep, false, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
-        }
-        Text(
-            "${(progress * 100).toInt()}%",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Light),
-            color = Color.White, textAlign = TextAlign.Center
-        )
-    }
-}
-
 /** Gradient bar with a lime triangle that slides to [progress] (Veri "time in range"). */
 @Composable
-private fun MarkerBar(progress: Float, replayKey: Int, reduceMotion: Boolean) {
+internal fun MarkerBar(progress: Float, replayKey: Int, reduceMotion: Boolean) {
     var shown by remember { mutableStateOf(if (reduceMotion) progress else 0f) }
     androidx.compose.runtime.LaunchedEffect(progress, replayKey) {
         if (reduceMotion) { shown = progress; return@LaunchedEffect }
@@ -310,7 +300,7 @@ private fun BlinkDots(reduceMotion: Boolean) {
 
 /** Short tick ruler with a lime needle sliding to [fraction] (Veri "vitamin D"). */
 @Composable
-private fun MiniRuler(fraction: Float, replayKey: Int, reduceMotion: Boolean) {
+internal fun MiniRuler(fraction: Float, replayKey: Int, reduceMotion: Boolean) {
     var shown by remember { mutableStateOf(if (reduceMotion) fraction else 0f) }
     androidx.compose.runtime.LaunchedEffect(fraction, replayKey) {
         if (reduceMotion) { shown = fraction; return@LaunchedEffect }
