@@ -8,8 +8,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 @HiltWorker
 class HealthConnectSyncWorker @AssistedInject constructor(

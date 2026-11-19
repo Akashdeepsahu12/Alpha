@@ -7,9 +7,6 @@ import java.util.Date
 interface HealthRepository {
     fun getMyDailySnapshot(date: Date): Flow<HealthSnapshot?>
     fun getPartnerDailySnapshot(partnerId: String, date: Date): Flow<HealthSnapshot?>
-    
-    suspend fun syncWithPartner()
-    suspend fun syncWithPartner(partnerId: String, date: Date, prefs: com.couplefit.data.model.SharingPreferences)
 }
 
 

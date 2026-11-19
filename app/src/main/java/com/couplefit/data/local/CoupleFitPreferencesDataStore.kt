@@ -44,11 +44,6 @@ class CoupleFitPreferencesDataStore @Inject constructor(
     private val firestore: FirebaseFirestore
 ) {
     companion object {
-        val KEY_DARK_THEME = booleanPreferencesKey("is_dark_theme")
-        val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
-        val KEY_LIQUID_GLASS = booleanPreferencesKey("liquid_glass_enabled")
-        val KEY_BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
-
         // Per-Metric Sharing Toggles (Phase 3)
         val KEY_SHARE_STEPS = booleanPreferencesKey("share_steps")
         val KEY_SHARE_WORKOUTS = booleanPreferencesKey("share_workouts")
@@ -79,44 +74,9 @@ class CoupleFitPreferencesDataStore @Inject constructor(
         val KEY_SAMSUNG_HEALTH_BRIDGE_ENABLED = booleanPreferencesKey("samsung_health_bridge_enabled")
     }
 
-    val isLinkedConfirmationShown: Flow<Boolean> = context.coupleFitDataStore.data.map { preferences ->
-        preferences[KEY_LINKED_CONFIRMATION_SHOWN] ?: false
-    }
-
     suspend fun setLinkedConfirmationShown(shown: Boolean) {
         context.coupleFitDataStore.edit { preferences ->
             preferences[KEY_LINKED_CONFIRMATION_SHOWN] = shown
-        }
-    }
-
-    // App Preferences
-    val isDarkTheme: Flow<Boolean?> = context.coupleFitDataStore.data.map { preferences ->
-        preferences[KEY_DARK_THEME]
-    }
-
-    suspend fun setDarkTheme(enabled: Boolean) {
-        context.coupleFitDataStore.edit { preferences ->
-            preferences[KEY_DARK_THEME] = enabled
-        }
-    }
-
-    val isReduceMotion: Flow<Boolean> = context.coupleFitDataStore.data.map { preferences ->
-        preferences[KEY_REDUCE_MOTION] ?: false
-    }
-
-    suspend fun setReduceMotion(enabled: Boolean) {
-        context.coupleFitDataStore.edit { preferences ->
-            preferences[KEY_REDUCE_MOTION] = enabled
-        }
-    }
-
-    val isLiquidGlassEnabled: Flow<Boolean> = context.coupleFitDataStore.data.map { preferences ->
-        preferences[KEY_LIQUID_GLASS] ?: true
-    }
-
-    suspend fun setLiquidGlassEnabled(enabled: Boolean) {
-        context.coupleFitDataStore.edit { preferences ->
-            preferences[KEY_LIQUID_GLASS] = enabled
         }
     }
 
@@ -262,14 +222,6 @@ class CoupleFitPreferencesDataStore @Inject constructor(
     }
 
     // FCM Device Token Handling (Phase 4)
-    val fcmTokenFlow: Flow<String?> = context.coupleFitDataStore.data.map { preferences ->
-        preferences[KEY_FCM_TOKEN]
-    }
-
-    suspend fun getFcmToken(): String? {
-        return fcmTokenFlow.first()
-    }
-
     suspend fun saveFcmToken(token: String) {
         context.coupleFitDataStore.edit { preferences ->
             preferences[KEY_FCM_TOKEN] = token
@@ -313,7 +265,6 @@ class CoupleFitPreferencesDataStore @Inject constructor(
         it[KEY_SAMSUNG_HEALTH_BRIDGE_ENABLED] ?: false
     }
 
-    suspend fun getUserName(): String? = userNameFlow.first()
     suspend fun saveUserName(name: String) {
         context.coupleFitDataStore.edit { it[KEY_USER_NAME] = name }
     }
@@ -334,7 +285,6 @@ class CoupleFitPreferencesDataStore @Inject constructor(
         }
     }
 
-    suspend fun getPartnerName(): String? = partnerNameFlow.first()
     suspend fun savePartnerName(name: String) {
         context.coupleFitDataStore.edit { it[KEY_PARTNER_NAME] = name }
     }

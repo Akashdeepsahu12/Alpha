@@ -29,11 +29,6 @@ interface PartnerRepository {
     suspend fun syncPartnerDailyFromRemote(coupleId: String, partnerUid: String, dateStr: String): Result<PartnerDailyEntity?>
 
     /**
-     * Directly inserts/updates partner daily entity in Room.
-     */
-    suspend fun savePartnerDaily(entity: PartnerDailyEntity)
-
-    /**
      * Exposes combine(myFlow, partnerFlow) from Room for side-by-side dashboard UI.
      */
     fun getCombinedDashboardFlow(partnerId: String, dateStr: String): Flow<com.couplefit.domain.model.CombinedDailyDashboard>

@@ -2,7 +2,6 @@ package com.couplefit.data.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import java.time.Instant
 
 @Entity(tableName = "health_metrics")
 data class HealthMetricEntity(

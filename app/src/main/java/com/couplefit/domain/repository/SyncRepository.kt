@@ -1,8 +1,5 @@
 package com.couplefit.domain.repository
 
-import com.couplefit.data.local.HealthDailyAggregateEntity
-import kotlinx.coroutines.flow.Flow
-
 sealed class SyncResult {
     data class Success(val uploadedMetrics: Map<String, Any>) : SyncResult()
     object Throttled : SyncResult()
@@ -32,7 +29,4 @@ interface SyncRepository {
         myUid: String,
         dateStr: String
     ): SyncResult
-
-    fun getMyDailyAggregateFlow(dateStr: String): Flow<HealthDailyAggregateEntity?>
-    suspend fun getMyDailyAggregate(dateStr: String): HealthDailyAggregateEntity?
 }

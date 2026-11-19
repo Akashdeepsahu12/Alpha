@@ -5091,3 +5091,16 @@ The user instructed: *"Can you apply this to bottom bar https://docs.expo.dev/ve
 | **`UX-01`** | 🟡 **Polish** | Scrolled content collided with the status-bar clock. | Gradient scrim in the shell. | 🟢 Done |
 
 **Verification**: 159/159 unit tests, androidTest compile, assembleDebug, emulator screenshots of every tab and the full views.
+
+---
+
+## 104. Dead Code Removal — Non-UI Layer (`DEAD-01`)
+
+> **Full report**: [`DEAD_CODE_REMOVAL.md`](DEAD_CODE_REMOVAL.md)
+> **Target Code**: `data/{model,local,healthconnect,remote,repository}/*`, `domain/repository/*`, `di/FirebaseModule.kt`, `util/{RemoteConfigManager,NotificationHelper}.kt`; deleted `service/NotificationSystem.kt`, `domain/usecase/GetCoupleDailySnapshotsUseCase.kt`
+
+| ID | Category | Description & Root Cause | Correction / Action | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **`DEAD-01`** | 🟡 **Dead Code** | Unused declarations in the data/domain/di/util layers, each with 0 references in main/test/androidTest/manifest: a never-injected `NotificationSystem` and use case, 16 legacy model types, unused DataStore accessors and keys, 4 Health Connect helpers (one importing `ui.components`), a Room `@Transaction` wrapper, uncalled Remote Config getters, three never-injected Firebase providers, and the `syncWithPartner` → `syncDailyAggregate` / `observePartnerDailyAggregate` legacy sync chain. | Deleted in two gated passes (A1 leaves, A2 cascade): 19 files, 564 deletions, 0 insertions. Nothing restored. Kept on purpose: test-only symbols, all UI-layer dead code, and `HealthConnectSyncWorker` (upgraded installs still have the periodic work `HealthConnectPeriodicSync` enqueued; ship `cancelUniqueWork` before deleting it). | 🟢 Done |
+
+**Verification**: `testDebugUnitTest` 159/159 (0 failures, same as baseline); `compileDebugAndroidTestKotlin` and `assembleDebug` green; leftover grep across 37 symbols returns 0 hits; no UI, test, resource, Gradle or Functions file touched. Emulator smoke on `alpha_api35`: welcome, demo Today, Challenges, Trends, Couple Hub and Settings opened with no crash or process restart (0 FATAL lines in logcat); screenshots in `assets/dead-code-removal-smoke*.png`. Review: two-axis code review (standards + spec) found no runtime-affecting removal.

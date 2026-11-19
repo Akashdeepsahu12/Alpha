@@ -11,7 +11,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.couplefit.MainActivity
-import com.couplefit.R
 import timber.log.Timber
 
 object NotificationHelper {
@@ -21,9 +20,6 @@ object NotificationHelper {
 
     const val CHANNEL_MILESTONES_ID = "channel_milestones"
     const val CHANNEL_MILESTONES_NAME = "Milestones & Celebrations"
-
-    private const val NOTIFICATION_ID_NUDGE = 1001
-    private const val NOTIFICATION_ID_MILESTONE = 2001
 
     /**
      * Initializes notification channels for nudges and milestones on Android 8.0+ (API 26+).

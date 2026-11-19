@@ -61,25 +61,4 @@ class RemoteConfigManager @Inject constructor(
 
     val activeMinutesStreakGoal: Long
         get() = remoteConfig.getLong(KEY_ACTIVE_MINUTES_GOAL)
-
-    val dailyStepGoal: Long
-        get() = remoteConfig.getLong(KEY_DAILY_STEP_GOAL)
-
-    val dailyActiveMinutesGoal: Long
-        get() = remoteConfig.getLong(KEY_DAILY_ACTIVE_MINUTES_GOAL)
-
-    val dailyCaloriesGoal: Long
-        get() = remoteConfig.getLong(KEY_DAILY_CALORIES_GOAL)
-
-    val isChallengesEnabled: Boolean
-        get() = remoteConfig.getBoolean(KEY_FEATURE_CHALLENGES)
-
-    val isGlanceWidgetEnabled: Boolean
-        get() = remoteConfig.getBoolean(KEY_FEATURE_GLANCE_WIDGET)
-
-    val isNudgesEnabled: Boolean
-        get() = remoteConfig.getBoolean(KEY_FEATURE_NUDGES)
-
-    val nudgeCooldownSeconds: Long
-        get() = remoteConfig.getLong(KEY_NUDGE_COOLDOWN_SECONDS)
 }

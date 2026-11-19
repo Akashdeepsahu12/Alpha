@@ -27,21 +27,6 @@ object FirebaseModule {
 
     @Provides
     @Singleton
-    fun provideFirebaseAnalytics(@dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context): com.google.firebase.analytics.FirebaseAnalytics =
-        com.google.firebase.analytics.FirebaseAnalytics.getInstance(context)
-
-    @Provides
-    @Singleton
-    fun provideFirebaseCrashlytics(): com.google.firebase.crashlytics.FirebaseCrashlytics =
-        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-
-    @Provides
-    @Singleton
-    fun provideFirebasePerformance(): com.google.firebase.perf.FirebasePerformance =
-        com.google.firebase.perf.FirebasePerformance.getInstance()
-
-    @Provides
-    @Singleton
     fun provideFirebaseRemoteConfig(): com.google.firebase.remoteconfig.FirebaseRemoteConfig =
         com.google.firebase.remoteconfig.FirebaseRemoteConfig.getInstance()
 }

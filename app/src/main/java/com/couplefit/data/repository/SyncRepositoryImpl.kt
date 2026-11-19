@@ -2,7 +2,6 @@ package com.couplefit.data.repository
 
 import android.content.Context
 import com.couplefit.data.local.CoupleFitPreferencesDataStore
-import com.couplefit.data.local.HealthDailyAggregateEntity
 import com.couplefit.data.local.HealthDao
 import com.couplefit.domain.repository.SyncRepository
 import com.couplefit.domain.repository.SyncResult
@@ -10,7 +9,6 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -111,13 +109,5 @@ class SyncRepositoryImpl @Inject constructor(
     ): SyncResult {
         Timber.d("Executing foreground sync for couple: $coupleId, user: $myUid, date: $dateStr")
         return uploadMyDailyAggregate(coupleId, myUid, dateStr, force = true)
-    }
-
-    override fun getMyDailyAggregateFlow(dateStr: String): Flow<HealthDailyAggregateEntity?> {
-        return healthDao.getDailyAggregateFlow(dateStr)
-    }
-
-    override suspend fun getMyDailyAggregate(dateStr: String): HealthDailyAggregateEntity? {
-        return healthDao.getDailyAggregate(dateStr)
     }
 }

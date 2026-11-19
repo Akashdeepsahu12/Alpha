@@ -8,11 +8,9 @@ import com.couplefit.data.remote.FirebaseAuthManager
 import com.couplefit.domain.model.resolvePartnerDisplayName
 import com.couplefit.domain.repository.IncomingNudge
 import com.couplefit.domain.repository.PartnerRepository
-import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -25,7 +23,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -61,10 +58,6 @@ class PartnerRepositoryImpl @Inject constructor(
 
     override suspend fun getLatestPartnerDaily(partnerId: String): PartnerDailyEntity? {
         return healthDao.getLatestPartnerDaily(partnerId)
-    }
-
-    override suspend fun savePartnerDaily(entity: PartnerDailyEntity) {
-        healthDao.insertPartnerDaily(entity)
     }
 
     override suspend fun clearPartnerDaily(partnerId: String) {

@@ -1,7 +1,5 @@
 package com.couplefit.data.model
 
-import java.util.Date
-
 /**
  * Authentication and Session Models
  */

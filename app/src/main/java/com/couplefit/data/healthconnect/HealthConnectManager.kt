@@ -20,7 +20,6 @@ import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
-import com.couplefit.ui.components.ChartDataPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -134,21 +133,6 @@ class HealthConnectManager @Inject constructor(@ApplicationContext private val c
         }
     }
 
-    /**
-     * Checks if essential read permissions (such as steps or heart rate) are granted.
-     */
-    suspend fun hasReadPermissions(): Boolean {
-        val client = getClient() ?: return false
-        return try {
-            val granted = client.permissionController.getGrantedPermissions()
-            granted.contains(HealthPermission.getReadPermission(StepsRecord::class)) ||
-            granted.contains(HealthPermission.getReadPermission(HeartRateRecord::class))
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to check read permissions", e)
-            false
-        }
-    }
-
     suspend fun getGrantedPermissions(): Set<String> {
         val client = getClient() ?: return emptySet()
         return try {
@@ -157,32 +141,6 @@ class HealthConnectManager @Inject constructor(@ApplicationContext private val c
             Log.e(TAG, "Failed to get granted permissions", e)
             emptySet()
         }
-    }
-
-    suspend fun readSteps(startTime: Instant, endTime: Instant): List<StepsRecord> {
-        val client = getClient() ?: return emptyList()
-        val steps = mutableListOf<StepsRecord>()
-        try {
-            var pageToken: String? = null
-            do {
-                val request = ReadRecordsRequest(
-                    recordType = StepsRecord::class,
-                    timeRangeFilter = TimeRangeFilter.between(startTime, endTime),
-                    pageToken = pageToken
-                )
-                val response = client.readRecords(request)
-                if (response.records.isEmpty()) break
-                steps.addAll(response.records)
-                pageToken = response.pageToken
-            } while (!pageToken.isNullOrBlank())
-        } catch (e: SecurityException) {
-            Log.e(TAG, "SecurityException reading steps", e)
-        } catch (e: RemoteException) {
-            Log.e(TAG, "RemoteException reading steps", e)
-        } catch (e: Exception) {
-            Log.e(TAG, "Exception reading steps", e)
-        }
-        return steps
     }
 
     suspend fun readHeartRatePointsRaw(startTime: Instant, endTime: Instant): List<androidx.health.connect.client.records.HeartRateRecord.Sample> {
@@ -231,14 +189,6 @@ class HealthConnectManager @Inject constructor(@ApplicationContext private val c
         return records
     }
 
-    suspend fun readHeartRatePoints(startTime: Instant, endTime: Instant): List<ChartDataPoint> {
-        val samples = readHeartRatePointsRaw(startTime, endTime)
-        val formatter = DateTimeFormatter.ofPattern("h a").withZone(ZoneId.systemDefault())
-        return samples.map { sample ->
-            ChartDataPoint(formatter.format(sample.time), sample.beatsPerMinute.toFloat())
-        }
-    }
-    
     suspend fun getAggregatedData(startTime: Instant, endTime: Instant): AggregatedHealthData {
         val client = getClient() ?: return AggregatedHealthData(0, 0.0, 0L)
         try {
@@ -427,36 +377,6 @@ class HealthConnectManager @Inject constructor(@ApplicationContext private val c
         } catch (e: Exception) {
             Log.e(TAG, "Error in syncViaChangesApi", e)
             return Result.failure(e)
-        }
-    }
-
-
-    suspend fun diagnoseHealthConnect(timeRangeDays: Long = 7) {
-        val client = getClient()
-        if (client == null) {
-            Log.d(TAG, "Diagnostic: Health Connect is NOT available.")
-            return
-        }
-        
-        Log.d(TAG, "Diagnostic: Health Connect is available.")
-        
-        val granted = getGrantedPermissions()
-        Log.d(TAG, "Diagnostic: Granted Permissions: $granted")
-        
-        val endTime = Instant.now()
-        val startTime = endTime.minus(timeRangeDays, ChronoUnit.DAYS)
-        
-        Log.d(TAG, "Diagnostic: Querying from $startTime to $endTime (UTC)")
-        
-        val steps = readSteps(startTime, endTime)
-        Log.d(TAG, "Diagnostic: Found ${steps.size} step records.")
-        
-        if (steps.isEmpty()) {
-            Log.w(TAG, "Diagnostic: No step records found. Please use the Health Connect Toolbox app to insert mock data and verify sync.")
-        } else {
-            steps.take(5).forEach { record ->
-                Log.d(TAG, "Diagnostic: Step record - count: ${record.count}, start: ${record.startTime}, source: ${record.metadata.dataOrigin.packageName}")
-            }
         }
     }
 

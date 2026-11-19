@@ -4,7 +4,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -111,11 +110,5 @@ interface HealthDao {
 
     @Query("DELETE FROM coupleChallenges WHERE coupleId = :coupleId")
     suspend fun deleteCoupleChallenges(coupleId: String)
-
-    // Using transaction for safe remote and local sync
-    @Transaction
-    suspend fun updateLocalAfterRemoteSync(syncedIds: List<String>) {
-        markAsSynced(syncedIds)
-    }
 }
 
