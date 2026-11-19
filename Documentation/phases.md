@@ -1838,7 +1838,7 @@ Execute a holistic, cohesive redesign of CoupleFit's visual hierarchy, surfaces,
 
 ## Phase 79: Alpha — Veri Redesign, Measured Motion & Spark Backend Audit (`BE-01`…`BE-18`, `MOT-01`, `VERI-01`) 🧭
 - **Target Specifications**: User request (Veri Behance design, rename to "alpha", haptics and motion via reanimate, connect and audit the backend), [`PHASE79_ALPHA_VERI_BACKEND_AUDIT.md`](PHASE79_ALPHA_VERI_BACKEND_AUDIT.md), [`Fixinglist.md`](Fixinglist.md) §102
-- **Status**: Implemented & verified locally; Firestore rules deployment pending (owner)
+- **Status**: Implemented & verified; Firestore rules and indexes deployed to `couplefit-6053a` on 2026-11-19
 - **Key Deliverables**:
   1. Veri visual system across auth, Today, nav dock; new `VeriLiveHero` and `VeriNoticeCard`; Alpha branding and themed icon.
   2. Motion measured from the Veri reels (reanimate record → spec → fit) and applied through `VeriMotion`.

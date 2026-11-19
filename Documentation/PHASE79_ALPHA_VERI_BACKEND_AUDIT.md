@@ -78,11 +78,12 @@ One Firestore transaction per action; `firestore.rules` accept each write only a
 | Functions unit tests (`mocha`) | 🟢 17 / 17 |
 | Emulator (`alpha_api35`, Pixel 7, API 35) | 🟢 Sign-in, Today (mid-entrance defocus frame + settled), hero chips Y/2/P, Challenges, Trends, Couple Hub, Settings captured |
 | ARTEMIS | ⚪ Not run: the ARTEMIS harness lives on the previous machine (`C:\Project\artemis`), not on this one. Verification used `adb` screenshots and the UI tree instead. |
-| Live pairing against production | ⚪ Not run: guest sign-in writes to the real project, and production still runs the old rules until they are deployed. |
+| Production deploy (2026-11-19) | 🟢 `firebase deploy --only firestore:rules,firestore:indexes --project couplefit-6053a`: rules compiled and released; `firestore:indexes` lists exactly the repo's 2 composite indexes and 2 collection-group overrides |
+| Live pairing against production | ⚪ Not run: guest sign-in creates real accounts and data in the project. |
 
 ## 5. Owner actions
 
-1. Deploy rules and indexes (Spark allows this):
+1. ✅ Done 2026-11-19 — rules and indexes deployed. To redeploy after changes:
    ```
    npx firebase-tools@13.35.1 login
    npx firebase-tools@13.35.1 deploy --only firestore:rules,firestore:indexes --project couplefit-6053a
