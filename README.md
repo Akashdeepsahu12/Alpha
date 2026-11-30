@@ -1,258 +1,295 @@
-# CoupleFit 🏃‍♂️❤️🏃‍♀️
+<div align="center">
 
-**CoupleFit** is a modern, privacy-first, offline-first Android application designed for couples to track fitness, close activity rings, conquer challenges, and celebrate health milestones together in real time.
+<img src=".github/readme/hero.svg" alt="Alpha: two people, one pulse. Steps, heart rate and active minutes, shared live with your partner." width="100%"/>
 
-Built with **Jetpack Compose**, **Health Connect**, **Room (SSOT)**, **Jetpack Glance Widgets**, and **Firebase** (Auth, Firestore, Cloud Functions, FCM, Crashlytics, Analytics, Performance Monitoring, Remote Config).
+<a href="https://github.com/Akashdeepsahu12/Alpha">
+  <img src="https://readme-typing-svg.demolab.com?font=Inter&weight=500&size=22&duration=2600&pause=900&color=E3F23C&center=true&vCenter=true&width=640&lines=Close+your+day+together.;Steps%2C+heart+rate+and+active+minutes%2C+shared+live.;Pair+by+code%2C+QR+or+NFC+tap.;Offline-first.+Read-only+health+access." alt="Animated tagline: Close your day together. Steps, heart rate and active minutes, shared live. Pair by code, QR or NFC tap. Offline-first, read-only health access."/>
+</a>
 
----
+<br/><br/>
 
-## 📱 Features
+<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.1.apk">
+  <img src=".github/readme/download.svg" alt="Download the Alpha APK, version 2.0.1, for Android 10 and newer" width="380"/>
+</a>
 
-- **Dual Activity Rings (Apple Fitness / iOS 17 Style)**: Side-by-side rings for Steps, Active Minutes, and Calories Burned for both you and your partner.
-- **Biometric Telemetry**: Real-time sync of Heart Rate (Bézier curves) and Oxygen Saturation ($SpO_2$) alongside daily aggregate vitals.
-- **Seamless 6-Digit Pairing & Deep Links**:
-  - Generate a secure 6-digit invite code (`100000..999999`) or share verified Android App Links (`https://couplefit.app/invite/{code}` & `couplefit://invite`).
-  - One-tap clipboard pasting, automatic code redemption, and instant demo mode for testing.
-- **Zero-Trust Cloud Architecture**: Server-authoritative Cloud Functions enforce couple membership (strictly max 2 members), invite code expiration (24h), rate limits, and milestone scoring.
-- **Couple Challenges**:
-  - Compete in Steps Races or Active Minute Streaks.
-  - Server-side hourly cron evaluation automatically computes scores and declares winners.
-- **Real-Time Nudges & Milestone Celebrations**:
-  - High-priority FCM push notifications when your partner cheers you on (rate-limited to 1 per 5 mins).
-  - Milestone triggers celebrate 10k steps, closed rings, and streaks once per day with zero duplicates.
-- **Jetpack Glance Home-Screen Widget**:
-  - Live home-screen widget displaying dual activity rings.
-  - **Zero-Network Contract**: Reads strictly from the local Room database; updated automatically by background sync workers.
-- **Comprehensive Privacy Controls**:
-  - Per-metric sharing toggles (Steps, Workouts, Calories, Heart Rate, SpO2).
-  - Full GDPR/CCPA data deletion (`deleteUserData`) and unlinking flows.
-  - Local database secured by Android hardware-backed File-Based Encryption (FBE).
+<br/>
 
----
+![Version](https://img.shields.io/badge/version-2.0.1-E3F23C?style=flat-square&labelColor=121413)
+![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3F6152?style=flat-square&logo=android&logoColor=white&labelColor=121413)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-E0409A?style=flat-square&logo=kotlin&logoColor=white&labelColor=121413)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-3F6152?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=121413)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20·%20Firestore%20·%20Functions-E0409A?style=flat-square&logo=firebase&logoColor=white&labelColor=121413)
+![License](https://img.shields.io/badge/license-MIT-EEEAE0?style=flat-square&labelColor=121413)
 
-## 🏗️ Architecture & Data Flow
+</div>
 
-CoupleFit adheres strictly to **Modern Android Architecture (Clean Architecture + MVVM + UDF)** with an **Offline-First Single Source of Truth (SSOT)**:
+<img src=".github/readme/divider.svg" alt="" width="100%"/>
 
+## What is Alpha?
+
+**Alpha** (project codename *CoupleFit*) is an Android fitness app built for two. You and your partner pair your phones once, and from then on each of you sees both of your days side by side: steps, active minutes, heart rate and calories, updating live.
+
+It isn't a leaderboard against strangers. It's a shared daily pulse. You can see how far you've walked *together*, who's ahead this week, and nudge your partner with a single swipe when they need a push.
+
+- **Two people, one number.** The home screen leads with your combined steps for the day, then breaks it down into *You* and *Partner*.
+- **Your health data stays yours.** Alpha only *reads* from Health Connect and never writes to it. You choose per metric what your partner can see.
+- **Works offline.** Everything you see comes from a local database first. The network only syncs it.
+
+<img src=".github/readme/divider.svg" alt="" width="100%"/>
+
+## Screens
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><img src=".github/readme/screen-today.jpg" width="200" alt="Today's Pulse screen showing 7,420 combined steps in a dot-matrix counter with You, 2 and Partner toggles"/></td>
+    <td align="center"><img src=".github/readme/screen-pulse.jpg" width="200" alt="Couple pulse grid of glass cards: together today, you, partner, heart rate, active minutes and a slide to cheer control"/></td>
+    <td align="center"><img src=".github/readme/screen-detail.jpg" width="200" alt="Active minutes detail with a seven-day graph comparing You and Partner, plus 7-day total, daily average and days ahead"/></td>
+    <td align="center"><img src=".github/readme/screen-pairing.jpg" width="200" alt="Enter the code screen with six dot-matrix digits, paste from clipboard, scan QR and upload QR from gallery"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Today's Pulse</b><br/><sub>Combined steps, live waveform</sub></td>
+    <td align="center"><b>Couple pulse</b><br/><sub>Glass metric cards, slide to cheer</sub></td>
+    <td align="center"><b>Metric detail</b><br/><sub>7-day you-vs-partner graph</sub></td>
+    <td align="center"><b>Pairing</b><br/><sub>Code, QR or NFC</sub></td>
+  </tr>
+</table>
+</div>
+
+<img src=".github/readme/divider.svg" alt="" width="100%"/>
+
+## Features
+
+### 🫀 Today: your shared pulse
+- **Together counter.** A large dot-matrix display of your combined steps. Toggle between **Y** (you), **2** (together) and **P** (partner).
+- **Live waveform.** An animated line under the counter traces both of your activity through the day.
+- **Couple pulse grid.** Liquid-glass cards for *Together today* (with % of goal), *You*, *Partner*, *Heart rate* (bpm) and *Active minutes*.
+- **Couple pace.** Compares today with yesterday on a single track, so you can see at a glance whether you're ahead.
+- **Slide to cheer.** Swipe to send your partner a push notification nudge. It's rate-limited server-side so nobody gets spammed.
+
+### 📈 Trends and metric detail
+- Tap any card to open a **full-screen detail** for that metric, with a day picker across the last week.
+- A **you-vs-partner graph** for the last 7 days, with *7-day total*, *daily average* and *days ahead* for each of you.
+- A plain-language summary at the bottom, e.g. *"This week Partner led on 1 of 7 days."*
+
+### 🏁 Challenges
+- Start a **steps race** or an **active-minute streak** with your partner.
+- Scores are computed **on the server** (`evaluateChallengesScheduled` runs hourly), so neither phone can fudge the result.
+
+### 💞 Couple Hub
+- Your partner's profile, birthday and personalization in one place.
+- Milestone celebrations (10k steps, closed goals, streaks), fired once per day with no duplicates.
+
+### 🔗 Pairing: code, QR or NFC
+
+<div align="center">
+<img src=".github/readme/pairing.svg" alt="Pairing flow: the inviter shares a 6-digit code by link, QR or NFC tap; the partner enters the code; the server checks it and both phones are paired" width="100%"/>
+</div>
+
+1. **The inviter** opens *Invite your partner* and gets a **6-digit code** (e.g. `709967`) with a matching **QR code**.
+2. They share it by **link**, **QR**, or by holding the two phones together for an **NFC tap**.
+3. **The partner** enters the six digits, pastes them from the clipboard, scans the QR, or picks a QR image from the gallery.
+4. A Cloud Function (`redeemInvite`) checks the code **on the server**. Codes expire after **24 hours**, and a couple is capped at **2 members**.
+
+### 🏠 Home-screen widget
+- A **Jetpack Glance** widget shows both of your rings on the home screen.
+- It reads **only** from the local database and never touches the network, so it's fast and battery-friendly.
+
+### 🔒 Privacy controls
+- **Read-only** Health Connect access. Alpha never writes health data.
+- **Per-metric sharing toggles.** Turn off steps, workouts, calories, heart rate or SpO₂ sharing individually.
+- **Unlink** at any time, and **delete all your data** with one action (`deleteUserData`, GDPR/CCPA-style).
+- Raw sensor waveforms and GPS routes never leave your device. Only daily aggregates sync.
+
+<img src=".github/readme/divider.svg" alt="" width="100%"/>
+
+## How it works
+
+<div align="center">
+<img src=".github/readme/architecture.svg" alt="Data flow: Health Connect and the step sensor feed Room, the local source of truth, which drives the Compose UI and the Glance widget; a sync worker uploads daily aggregates to Firestore, Cloud Functions score challenges and send FCM nudges to the partner" width="100%"/>
+</div>
+
+Alpha follows **Clean Architecture + MVVM** with **unidirectional data flow** and a strict **offline-first single source of truth**:
+
+| Step | What happens | Where in the code |
+| :-- | :-- | :-- |
+| **1. Ingest** | Steps, active minutes, calories, heart rate and SpO₂ are read incrementally through the Health Connect *Changes API*, plus the phone's own step sensor. | `data/healthconnect`, `data/sensor` |
+| **2. Store** | Everything lands in **Room** first. The UI and the widget observe Room `Flow`s, so screens never wait on the network. | `data/local`, `data/repository` |
+| **3. Sync** | WorkManager uploads *daily aggregates only* to Firestore (on app open and periodically), then refreshes the widget. | `service`, `widget` |
+| **4. Secure** | Firestore rules let you write **only your own** daily documents. Membership and invites can only be changed by Cloud Functions. | [`firestore.rules`](firestore.rules) |
+| **5. React** | Cloud Functions score challenges, fire milestone events and push **FCM** nudges to your partner. | [`functions/src/index.ts`](functions/src/index.ts) |
+
+<details>
+<summary><b>☁️ Cloud Functions reference</b></summary>
+<br/>
+
+| Function | Trigger | Purpose |
+| :-- | :-- | :-- |
+| `createInvite` | Callable | Mints a 6-digit invite code, valid for 24 h |
+| `redeemInvite` | Callable | Validates the code and links the two accounts (max 2 per couple) |
+| `unlinkCouple` | Callable | Dissolves the pairing for both partners |
+| `deleteUserData` | Callable | Erases all of a user's data |
+| `onDailyAggregateUpdated` | Firestore write | Detects milestones (10k steps, goals, streaks) once per day |
+| `onNudgeCreated` | Firestore write | Sends the partner an FCM push, rate-limited |
+| `evaluateChallengesScheduled` | Hourly cron | Scores active challenges and declares winners |
+| `evaluateChallengesNow` | Callable | On-demand challenge evaluation |
+
+</details>
+
+<details>
+<summary><b>🗂️ Project structure</b></summary>
+<br/>
+
+```text
+app/src/main/java/com/couplefit/
+├── data/
+│   ├── healthconnect/   Health Connect client and Changes API ingestion
+│   ├── sensor/          On-device step counter
+│   ├── local/           Room database, DAOs, entities (the source of truth)
+│   ├── remote/          Firestore and Functions clients
+│   ├── pairing/         Invite codes, QR generation and scanning, NFC invites
+│   └── repository/      Repositories combining local and remote
+├── domain/              Models and repository interfaces
+├── di/                  Hilt modules
+├── service/             WorkManager sync workers, FCM service
+├── widget/              Jetpack Glance home-screen widget
+└── ui/
+    ├── dashboard/       Today screen
+    ├── veri/            Couple pulse grid, live hero, metric detail, motion
+    ├── glass/           Liquid-glass rendering engine
+    ├── challenge/       Challenges
+    ├── trends/          Health trends
+    ├── hub/             Couple Hub
+    └── auth/ settings/ healthconnect/ navigation/ theme/ components/
+functions/src/index.ts   Cloud Functions (TypeScript)
+firestore.rules          Firestore security rules
 ```
-+-----------------------------------------------------------------------------------+
-|                                  CoupleFit Client                                 |
-|                                                                                   |
-|  +--------------------+        +---------------------+        +----------------+  |
-|  |   Health Connect   |  --->  |    Room Database    |  <---  | Jetpack Glance |  |
-|  |   (Changes API)    |        |   (Local SSOT DB)   |        |  (Home Widget) |  |
-|  +--------------------+        +----------+----------+        +----------------+  |
-|                                           |                                       |
-|                                           v                                       |
-|                              +------------------------+                           |
-|                              |      Sync Worker       |                           |
-|                              | (Foreground / 15-Min)  |                           |
-|                              +------------+-----------+                           |
-+-------------------------------------------|---------------------------------------+
-                                            | HTTPS / TLS 1.3
-                                            v
-+-----------------------------------------------------------------------------------+
-|                             Firebase Backend Services                             |
-|                                                                                   |
-|  +---------------------+        +--------------------+        +----------------+  |
-|  | Cloud Firestore     |  --->  | Cloud Functions    |  --->  | Firebase Cloud |  |
-|  | Security Rules      |        | Server Authority   |        | Messaging (FCM)|  |
-|  | (Owner-only writes) |        | (Scoring & Invites)|        | (Push Nudges)  |  |
-|  +---------------------+        +--------------------+        +----------------+  |
-+-----------------------------------------------------------------------------------+
+
+</details>
+
+<img src=".github/readme/divider.svg" alt="" width="100%"/>
+
+## Tech stack
+
+| Layer | Technology |
+| :-- | :-- |
+| Language | **Kotlin 2.0.21**, coroutines 1.9 and Flow, JVM 17 |
+| UI | **Jetpack Compose** (BOM 2024.10.00), Material 3, Navigation Compose 2.8, custom liquid-glass renderer |
+| Widget | **Jetpack Glance** 1.1.1 |
+| DI | **Hilt** 2.51.1 with KSP |
+| Local data | **Room** 2.6.1, DataStore 1.1.1 |
+| Health | **Health Connect** 1.1.0 (read-only) and the device step sensor |
+| Background | **WorkManager** 2.9.1 |
+| Pairing | **ZXing** 3.5.4 (QR), Android NFC |
+| Cloud | **Firebase** BOM 33.5.1: Auth, Firestore, Cloud Functions, FCM, App Check (Play Integrity), Crashlytics, Analytics, Performance, Remote Config |
+| Build | AGP 8.7.2, Gradle version catalog, R8 with Baseline Profiles |
+| SDK | `minSdk 29` · `targetSdk 35` · `compileSdk 35` |
+
+<img src=".github/readme/divider.svg" alt="" width="100%"/>
+
+## 📲 Install the APK
+
+<div align="center">
+<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.1.apk">
+  <img src=".github/readme/download.svg" alt="Download the Alpha APK, version 2.0.1" width="380"/>
+</a>
+</div>
+
+| | |
+| :-- | :-- |
+| **File** | [`release/Alpha-v2.0.1.apk`](release/Alpha-v2.0.1.apk) |
+| **Version** | 2.0.1 (version code 3) |
+| **Package** | `com.couplefit` |
+| **Size** | 36 MB |
+| **Requires** | Android 10 (API 29) or newer, plus [Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata) on Android 10–13 (it's built into Android 14+) |
+| **SHA-256** | `9a0b8cb15416222159628b52c8ad27bd4896905f79e5013c03a55e180b4bd945` |
+
+1. Download the APK on your Android phone using the button above.
+2. Open it. If Android asks, allow **Install unknown apps** for your browser or file manager.
+3. Launch **Alpha**, sign in, and grant Health Connect **read** access when prompted.
+4. Pair with your partner using a code, a QR scan or an NFC tap.
+
+> [!NOTE]
+> This is a sideload build signed with a development key, not a Play Store release. If you later install a build signed with a different key, uninstall this one first.
+
+<details>
+<summary><b>Verify the download (optional)</b></summary>
+<br/>
+
+```powershell
+Get-FileHash .\Alpha-v2.0.1.apk -Algorithm SHA256
 ```
-
-1. **Hardware Ingestion**: `HealthConnectManager` uses the Health Connect Changes API to incrementally ingest steps, active minutes, calories, heart rate, and $SpO_2$. Wear OS and phone step counts are deduplicated hardware-side.
-2. **Local Persistence (SSOT)**: Ingested metrics are committed into the Room database (`HealthDatabase`). The UI and Glance Widget observe Room `Flow` queries and never block on network requests.
-3. **Background Synchronization**: `HealthConnectSyncWorker` and `SyncWorker` upload user aggregates to Firestore at most once every 15 minutes (or on app foreground), and update the Glance widget.
-4. **Cloud Security Rules**: Enforce that users can only write to their own daily aggregate documents (`couples/{coupleId}/daily/{myUid_date}`). Client apps cannot write directly to couple membership arrays or invite states.
-
----
-
-## 🛠️ Tech Stack & Dependencies
-
-| Category | Technology | Version | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Language** | Kotlin | `2.1.0` | Primary language across client code and domain logic |
-| **Build Tooling** | AGP & Gradle | `8.7.3` / `8.11.1` | Android Gradle Plugin with Version Catalog (`libs.versions.toml`) |
-| **Compiler** | KSP & Compose Compiler | `2.1.0-1.0.29` | Kotlin Symbol Processing replacing kapt |
-| **SDK Levels** | Android SDK | `compileSdk 35` / `targetSdk 35` / `minSdk 29` | Android 15 ready, universal File-Based Encryption baseline |
-| **UI Toolkit** | Jetpack Compose | BOM `2024.12.01` | Declarative UI, Material 3, micro-animations, adaptive layouts |
-| **Home Widget** | Jetpack Glance | `1.1.1` | Native home-screen widget powered by Glance Material 3 |
-| **Dependency Injection**| Dagger Hilt | `2.53.1` | Compile-time dependency injection across ViewModels & Workers |
-| **Local Database** | Room Database | `2.6.1` (`room-ktx`) | Offline-first SQLite persistence with reactive Kotlin Flow |
-| **Health APIs** | Health Connect SDK | `1.1.0-alpha10` | Standardized health data access with incremental Changes API |
-| **Cloud Services** | Firebase BOM | `33.7.0` | Auth, Firestore, Cloud Functions, FCM, Crashlytics, Analytics, Perf |
-| **Preferences** | DataStore Preferences | `1.1.1` | Coroutine-based asynchronous key-value persistence |
-| **Background Tasks** | WorkManager | `2.10.0` | Periodic 15-minute telemetry sync and widget refresh |
-
----
-
-## 🚀 Getting Started & Setup
-
-### Prerequisites
-- **JDK 17** (e.g. OpenJDK 17 or Temurin 17)
-- **Android Studio** Ladybug (2024.2.1+) or newer
-- Android Device or Emulator running **Android 10+ (API 29+)** with Google Play Services and Health Connect installed
-
-### 1. Clone & Open
 ```bash
-git clone https://github.com/your-org/couplefit.git
-cd couplefit/CoupleFit
+sha256sum Alpha-v2.0.1.apk
+```
+The output should match the SHA-256 in the table above.
+
+</details>
+
+<img src=".github/readme/divider.svg" alt="" width="100%"/>
+
+## 🛠️ Build from source
+
+**Prerequisites:** JDK 17, Android Studio Ladybug (2024.2.1) or newer, and an Android 10+ device or emulator with Google Play Services and Health Connect.
+
+```bash
+git clone https://github.com/Akashdeepsahu12/Alpha.git
+cd Alpha
 ```
 
-### 2. Firebase Configuration
-1. Place your `google-services.json` inside the `app/` directory:
+**Firebase setup**
+1. Create a Firebase project and put your `google-services.json` in `app/`.
+2. Enable **Authentication**, **Cloud Firestore**, **Cloud Messaging** and **App Check**.
+3. Deploy the rules and functions:
+   ```bash
+   firebase deploy --only firestore:rules,firestore:indexes
+   cd functions && npm install && npm run deploy
    ```
-   CoupleFit/app/google-services.json
-   ```
-2. Enable the required Firebase services in [Firebase Console](https://console.firebase.google.com):
-   - **Authentication**: Enable Google Sign-In and Anonymous Authentication. Add your Web Client ID to `strings.xml` or `FirebaseAuthManager.DEFAULT_WEB_CLIENT_ID`.
-   - **Cloud Firestore**:
-     - Navigate to **Build > Firestore Database > Create database**.
-     - Choose your database location and select **Start in test mode** (or apply the project's [firestore.rules](firestore.rules)).
-   - **Cloud Messaging (FCM)**: Enable FCM for partner nudges.
-   - **Cloud Functions**: Deploy the backend functions:
-     ```bash
-     cd functions
-     npm install
-     npm run deploy
-     ```
 
-### 3. Build & Run
+**Build and test**
 ```bash
-# Run unit tests (all 63 automated tests)
-./gradlew testDebugUnitTest
-
-# Build debug APK
-./gradlew assembleDebug
-
-# Build release APK (R8 minified with Baseline Profiles)
-./gradlew assembleRelease
+./gradlew testDebugUnitTest            # unit tests (227 tests in 41 suites)
+./gradlew compileDebugAndroidTestKotlin
+./gradlew assembleDebug                # debug APK
+./gradlew assembleRelease              # R8-minified release APK with Baseline Profiles
 ```
+On Windows, use `.\gradlew.bat` instead of `./gradlew`.
 
----
+<details>
+<summary><b>🧪 What the tests cover</b></summary>
+<br/>
 
-## 👥 Partner Pairing Guide
+- **Security contracts:** zero-trust couple linking, the 2-member cap, invite expiry, and Firestore ownership rules.
+- **Data layer:** Room DAOs and migrations, partner-metric caching, sync behaviour.
+- **Privacy:** permission minimization (read-only health access, no write permissions).
+- **Pairing:** invite code parsing, QR payloads and NFC invites.
+- **UI:** Compose tests for dashboard states and metric cards.
 
-1. **Device A (Inviter)**:
-   - Signs in and navigates to **Invite Your Partner**.
-   - An easy-to-read **6-digit pairing code** (e.g., `709967`) is automatically generated.
-   - Tap **Copy Code** or **Share Link** (`https://couplefit.app/invite/709967`).
-2. **Device B (Partner)**:
-   - Taps the shared link or navigates to **Enter Invite Code**.
-   - Enters the 6 digits (or uses the **⚡ Use [Code]** quick-fill button).
-   - Taps **Connect with Partner** — both accounts are linked instantly!
-3. **Demo / Offline Mode**:
-   - If Cloud Firestore is not yet provisioned, you can tap **Test Demo Link** on either device to preview the paired celebration, dual dashboard rings, Glance widgets, and nudges immediately.
+</details>
 
----
+<details>
+<summary><b>✨ Motion and accessibility notes</b></summary>
+<br/>
 
-## 🧪 Testing & Verification
+- Dot-matrix counters and the spinning-digit reels animate only the digits that changed, on the GPU via `graphicsLayer`, with tabular numerals so widths never jitter.
+- All motion respects the system **Remove animations** setting (`ANIMATOR_DURATION_SCALE == 0`).
+- Animated numbers expose their full value to TalkBack once, instead of reading each reel.
+- Touch targets are at least 44×44 dp, and text meets WCAG 2.2 AA contrast.
+- The animated images in this README also honour `prefers-reduced-motion`.
 
-CoupleFit includes an automated test suite verifying security contracts, link managers, Room migrations, and Health Connect workflows:
+</details>
 
-```bash
-# Execute all unit tests
-./gradlew testDebugUnitTest
+<img src=".github/readme/divider.svg" alt="" width="100%"/>
 
-# Lint audit
-./gradlew lintDebug
-```
+## 📚 Documentation
 
-Key test suites:
-- `CoupleLinkingSecurityTest.kt`: Enforces zero-trust rules, 2-member couple caps, and invite expiration.
-- `SecurityContractTest.kt`: Validates Firestore ownership checks and docId prefix requirements.
-- `HealthDaoPartnerTest.kt`: Verifies Room caching of partner metrics and migrations.
-- `Phase6PrivacyAndReadinessTest.kt`: Confirms permission minimization (read-only steps, no `WRITE_STEPS`).
-- `DashboardComposeUiTest.kt`: UI test verifying dual-ring rendering and metric card states.
+Detailed design notes, phase plans and release notes live in [`Documentation/`](Documentation/). Start at the [index](Documentation/INDEX.md), or see the [v2.0.1 release notes](Documentation/RELEASE_NOTES_v2.0.1.md).
 
----
+## 📄 License
 
-## 📚 Project Documentation
+[MIT](LICENSE) © 2026 Akash Deep Sahu
 
-All comprehensive architectural and operational documentation has been organized into the [`Documentation/`](Documentation/) directory:
-
-- [**Documentation Hub & Index**](Documentation/INDEX.md)
-- [**Antigravity Skills Directory**](Documentation/skillscommand.md)
-- [**Implementation Phases & Milestones**](Documentation/phases.md)
-- [**Tech Stack & Architecture Review**](Documentation/techstackreview.md)
-- [**Release Notes v2.0.1**](Documentation/RELEASE_NOTES_v2.0.1.md)
-- [**Release Notes v2.0.0**](Documentation/RELEASE_NOTES_v2.0.0.md)
-- [**Transformation Changelog**](Documentation/CHANGELOG_TRANSFORMATION.md)
-
----
-
-## 🌀 Spinning Counter (Jetpack Compose Port)
-
-A faithful native Android Jetpack Compose port of the **"Spinning counter"** transition from [transitions.dev](https://transitions.dev/detail.html?t=spinning-counter).
-
-### What it is
-`SpinningCounter(value: Long, ...)` renders numbers as a row of per-digit reels. When `value` changes:
-- Only the individual digits that changed spin to their new values (up to three full revolutions plus landing).
-- Left-to-right stagger (`90ms`) provides an organic cascading transition.
-- Soft edge mask at the top and bottom of each reel cell via `BlendMode.DstIn`.
-- Vertical motion blur streak during spin on Android 12+ (API 31+) using `RenderEffect.createBlurEffect`.
-- Respects system accessibility reduced-motion preferences (`Settings.Global.ANIMATOR_DURATION_SCALE == 0f`).
-
-### Usage
-```kotlin
-import com.couplefit.ui.components.SpinningCounter
-import com.couplefit.ui.components.SpinConfig
-
-// Basic usage with theme defaults
-SpinningCounter(value = todaySteps)
-
-// Custom motion configuration
-SpinningCounter(
-    value = todaySteps,
-    style = MaterialTheme.typography.displayMedium,
-    config = SpinConfig(
-        durationMs = 1400,
-        cell = 48.dp,
-        cellWidth = 26.dp,
-        spinBlur = 3.dp,
-        staggerMs = 90,
-        spins = 3
-    ),
-    animateOnFirstComposition = false
-)
-```
-
-### Motion-Token Reference
-| `SpinConfig` field | Default | transitions.dev equivalent | Description |
-|---|---|---|---|
-| `durationMs` | `1400` | `--reel-dur` | Spin animation duration |
-| `cell` | `30.dp` | `--reel-cell` | Height of each single digit cell |
-| `cellWidth` | `null` (falls back to `cell`) | N/A | Optional custom width per digit |
-| `spinBlur` | `3.dp` | `--reel-spin-blur` | Vertical motion blur on spin |
-| `staggerMs` | `90` | `--reel-stagger` | Left-to-right delay between adjacent columns |
-| `spins` | `3` | `SPINS` | Full revolutions before landing |
-| `easing` | `CubicBezierEasing(0.16f, 1f, 0.3f, 1f)` | `--reel-ease` | Acceleration & settling curve |
-
-### Behavioral & Accessibility Notes
-- **First Composition**: Defaults to sit statically without spinning (`animateOnFirstComposition = false`).
-- **Selective Animation**: Only changed digits spin; static digits never restart.
-- **Static Separators**: Thousands separators (`,`), decimal points, and signs (`+`, `-`) are static and do not spin.
-- **Accessibility**: Exposes `contentDescription = value.toString()` on the root `Row` so screen readers (TalkBack) read the complete number once rather than speaking individual spinning reels.
-- **GPU-Friendly**: Animations are computed via `graphicsLayer { translationY = ... }` with no per-frame layout recalculation.
-- **Tabular Numerals**: `fontFeatureSettings = "tnum"` ensures monospace alignment across all reels preventing width jitter.
-
-### Divergences from the Web Recipe
-| Web | Android | Why |
-|---|---|---|
-| CSS `translateY` transition | `Animatable<Float>` + `graphicsLayer { translationY }` | Same visual, same interpolation |
-| `transition-delay` per column | `delay(i * staggerMs)` inside a `coroutineScope` | Same stagger semantics |
-| SVG `feGaussianBlur (0, Y)` | `RenderEffect.createBlurEffect(0, blurY, DECAL)` | Vertical-only blur, API 31+ |
-| `mask-image: linear-gradient(…)` | `drawWithContent { drawRect(brush, DstIn) }` | Edge fade |
-| CSS `cubic-bezier(.16,1,.3,1)` | `CubicBezierEasing(0.16f, 1f, 0.3f, 1f)` | Same curve |
-| `prefers-reduced-motion: reduce` | `Settings.Global.ANIMATOR_DURATION_SCALE == 0f` | Android-native signal |
-| `font-variant-numeric: tabular-nums` | `TextStyle(fontFeatureSettings = "tnum")` | Same result |
-| React re-render | Keyed per-column `Animatable` + `LaunchedEffect(targetDigit)` | Only changed digits spin |
-
----
-
-## 📄 License & Privacy
-
-- **Privacy Policy**: CoupleFit requests only the health permissions strictly required for the dashboard. Intraday raw sensor waveforms, GPS routes, and toggled-off metrics never leave your device.
-- Full technical documentation is available in [Documentation/phases.md](Documentation/phases.md) and [Documentation/techstackreview.md](Documentation/techstackreview.md).
+<div align="center">
+<br/>
+<sub>Made for two. 🫶</sub>
+</div>

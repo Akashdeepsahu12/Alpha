@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 96" width="460" height="96" role="img" aria-label="Download the APK, version 2.0.1">
+<title>Download APK</title>
+<defs>
+  <linearGradient id="sh" x1="0" x2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+    <stop offset=".5" stop-color="#fff" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <clipPath id="pill"><rect x="4" y="4" width="452" height="88" rx="44"/></clipPath>
+</defs>
+<style>
+  text{font-family:-apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif}
+  .sh{animation:sh 3.2s ease-in-out infinite}
+  @keyframes sh{0%{transform:translateX(-200px)}60%,100%{transform:translateX(500px)}}
+  .ar{animation:ar 1.4s cubic-bezier(.65,0,.35,1) infinite}
+  @keyframes ar{0%,100%{transform:translateY(-4px)}50%{transform:translateY(4px)}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+<rect x="4" y="4" width="452" height="88" rx="44" fill="#EEEAE0"/>
+<g clip-path="url(#pill)"><rect class="sh" x="0" y="0" width="140" height="96" fill="url(#sh)" transform="skewX(-20)"/></g>
+<circle cx="48" cy="48" r="32" fill="#121413"/>
+<g class="ar" stroke="#E3F23C" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path d="M48 33 V60 M37 50 L48 61 L59 50"/>
+</g>
+<path d="M36 67 H60" stroke="#EEEAE0" stroke-width="4" stroke-linecap="round"/>
+<text x="102" y="45" font-size="24" font-weight="600" fill="#121413">Download APK</text>
+<text x="102" y="70" font-size="16" fill="#555a57">Alpha v2.0.1 · Android 10+</text>
+</svg>
