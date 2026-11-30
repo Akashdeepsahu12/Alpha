@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.couplefit.domain.model.PLACEHOLDER_COUPLE_ID
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -59,6 +60,8 @@ class CoupleFitPreferencesDataStore @Inject constructor(
 
         // Last remote sync timestamp (15-min throttle)
         val KEY_LAST_SYNC_TIMESTAMP = longPreferencesKey("last_sync_timestamp")
+        // Day (yyyy-MM-dd) of that last sync: the throttle only applies within the same day
+        val KEY_LAST_SYNC_DATE = stringPreferencesKey("last_sync_date")
 
         // Tracks whether LinkedConfirmationScreen was already completed/seen
         val KEY_LINKED_CONFIRMATION_SHOWN = booleanPreferencesKey("linked_confirmation_shown")
@@ -181,7 +184,7 @@ class CoupleFitPreferencesDataStore @Inject constructor(
             )
             firestore.collection("users").document(uid)
                 .set(payload, SetOptions.merge())
-            if (!coupleId.isNullOrBlank() && coupleId != "couple_1") {
+            if (!coupleId.isNullOrBlank() && coupleId != PLACEHOLDER_COUPLE_ID) {
                 firestore.collection("couples").document(coupleId)
                     .set(mapOf("memberSyncDiagnostics" to mapOf(uid to diagnostics)), SetOptions.merge())
             }
@@ -215,9 +218,14 @@ class CoupleFitPreferencesDataStore @Inject constructor(
         return context.coupleFitDataStore.data.map { it[KEY_LAST_SYNC_TIMESTAMP] ?: 0L }.first()
     }
 
-    suspend fun updateLastSyncTimestamp(timestamp: Long = System.currentTimeMillis()) {
+    suspend fun getLastSyncDate(): String? {
+        return context.coupleFitDataStore.data.map { it[KEY_LAST_SYNC_DATE] }.first()
+    }
+
+    suspend fun recordLastSync(timestamp: Long, dateStr: String) {
         context.coupleFitDataStore.edit { preferences ->
             preferences[KEY_LAST_SYNC_TIMESTAMP] = timestamp
+            preferences[KEY_LAST_SYNC_DATE] = dateStr
         }
     }
 

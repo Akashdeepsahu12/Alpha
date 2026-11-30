@@ -5,6 +5,8 @@ import com.couplefit.data.local.CoupleFitPreferencesDataStore
 import com.couplefit.data.local.HealthDao
 import com.couplefit.data.local.PartnerDailyEntity
 import com.couplefit.data.remote.FirebaseAuthManager
+import com.couplefit.domain.model.PLACEHOLDER_COUPLE_ID
+import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
 import com.couplefit.domain.model.resolvePartnerDisplayName
 import com.couplefit.domain.repository.IncomingNudge
 import com.couplefit.domain.repository.PartnerRepository
@@ -13,7 +15,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -37,8 +39,6 @@ class PartnerRepositoryImpl @Inject constructor(
     private val auth: FirebaseAuth? = null,
     private val preferencesDataStore: CoupleFitPreferencesDataStore? = null
 ) : PartnerRepository {
-
-    private val repositoryScope = CoroutineScope(Dispatchers.IO)
 
     override fun getPartnerDailyFlow(partnerId: String, dateStr: String): Flow<PartnerDailyEntity?> {
         return healthDao.getPartnerDailyFlow(partnerId, dateStr)
@@ -70,7 +70,7 @@ class PartnerRepositoryImpl @Inject constructor(
         defaultSteps: Long
     ) = kotlinx.coroutines.withContext(Dispatchers.IO) {
         val existing = healthDao.getPartnerDaily(partnerId, dateStr)
-        val isDemoPartner = partnerId == "partner_1" || partnerId == "partner_demo" || partnerId.startsWith("demo_")
+        val isDemoPartner = partnerId == PLACEHOLDER_PARTNER_ID || partnerId == "partner_demo" || partnerId.startsWith("demo_")
         if ((existing == null || existing.steps == 0L) && isDemoPartner) {
             val docId = "${partnerId}_$dateStr"
             val activeMins = (defaultSteps / 150).coerceAtLeast(35L)
@@ -108,8 +108,8 @@ class PartnerRepositoryImpl @Inject constructor(
             steps = updatedSteps,
             activeMinutes = activeMins,
             calories = calories,
-            avgHr = if ((existing?.avgHr ?: 0.0) > 0.0) existing!!.avgHr else 72.0,
-            avgSpo2 = if ((existing?.avgSpo2 ?: 0.0) > 0.0) existing!!.avgSpo2 else 98.4,
+            avgHr = existing?.avgHr?.takeIf { it > 0.0 } ?: 72.0,
+            avgSpo2 = existing?.avgSpo2?.takeIf { it > 0.0 } ?: 98.4,
             lastUpdated = System.currentTimeMillis()
         )
         healthDao.insertPartnerDaily(entity)
@@ -216,7 +216,7 @@ class PartnerRepositoryImpl @Inject constructor(
         partnerUid: String,
         dateStr: String
     ): Result<PartnerDailyEntity?> = withContext(Dispatchers.IO) {
-        if (partnerUid.isBlank() || partnerUid == "partner_1") {
+        if (partnerUid.isBlank() || partnerUid == PLACEHOLDER_PARTNER_ID) {
             return@withContext Result.success(null)
         }
         try {
@@ -240,7 +240,7 @@ class PartnerRepositoryImpl @Inject constructor(
             // 1) partner's remote coupleId (if known)
             // 2) local coupleId (if provided)
             val candidateRooms = listOfNotNull(partnerRemoteCoupleId, coupleId)
-                .filter { it.isNotBlank() && it != "couple_1" }
+                .filter { it.isNotBlank() && it != PLACEHOLDER_COUPLE_ID }
                 .distinct()
 
             Timber.d("Syncing partner daily for $partnerUid on $dateStr across candidate rooms: $candidateRooms")
@@ -391,9 +391,17 @@ class PartnerRepositoryImpl @Inject constructor(
 
             if (snapshot != null && snapshot.exists()) {
                 val partnerDaily = parsePartnerDaily(docId, partnerUid, dateStr, snapshot.data)
-                repositoryScope.launch {
-                    healthDao.insertPartnerDaily(partnerDaily)
-                    Timber.d("Cached partner daily doc to Room via snapshot: $docId (steps: ${partnerDaily.steps})")
+                // Launched in this flow's scope so it stops with the listener. A failed Room write
+                // must not tear down the listener or crash the app: log it and wait for the next snapshot.
+                launch {
+                    try {
+                        healthDao.insertPartnerDaily(partnerDaily)
+                        Timber.d("Cached partner daily doc to Room via snapshot: $docId (steps: ${partnerDaily.steps})")
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.e(e, "Could not cache partner daily doc $docId to Room")
+                    }
                 }
             }
         }

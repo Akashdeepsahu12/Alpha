@@ -36,6 +36,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -219,6 +221,7 @@ fun PairingErrorCard(error: String, modifier: Modifier = Modifier) {
             .background(SystemRedDark.copy(alpha = 0.10f))
             .border(1.dp, SystemRedDark.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
             .padding(18.dp)
+            .semantics { liveRegion = LiveRegionMode.Assertive } // TalkBack announces the failure as it appears
     ) {
         Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))

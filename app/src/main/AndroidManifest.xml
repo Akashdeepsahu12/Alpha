@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
+    <!-- Partner pairing: NFC tap (HCE + reader mode) and the success torch pulse -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+
     <!-- Samsung Health Permissions (Example) -->
     <!-- These permissions are typically checked dynamically by the SDK, 
          but some might require declarations here depending on the version -->
@@ -123,6 +129,35 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/couplefit_widget_info" />
         </receiver>
+
+        <!-- NFC partner pairing: serves the invite code over HCE while the invite screen is started -->
+        <service
+            android:name=".service.PairingApduService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/apduservice" />
+        </service>
+
+        <!-- Shares the invite QR image from cache/shared/ only -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Install the Code Scanner module with the app instead of on first scan -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
 
         <!-- Disable default WorkManager initializer for Hilt on-demand initialization -->
         <provider

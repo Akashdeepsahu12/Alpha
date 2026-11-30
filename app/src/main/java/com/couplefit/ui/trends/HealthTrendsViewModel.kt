@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.couplefit.data.local.CoupleFitPreferencesDataStore
 import com.couplefit.data.local.HealthDao
 import com.couplefit.data.remote.FirebaseAuthManager
+import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -78,7 +79,7 @@ class HealthTrendsViewModel @Inject constructor(
     private fun observeTelemetryAggregates() {
         viewModelScope.launch {
             authManager.observeUserSession().collectLatest { session ->
-                val partnerId = session?.partnerId ?: "partner_1"
+                val partnerId = session?.partnerId ?: PLACEHOLDER_PARTNER_ID
                 loadAllHorizons(partnerId)
             }
         }

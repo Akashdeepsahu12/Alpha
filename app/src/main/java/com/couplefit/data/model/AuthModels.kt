@@ -36,3 +36,9 @@ sealed interface AuthFlowStep {
     data class LinkedConfirmation(val partnerId: String, val coupleId: String) : AuthFlowStep
     data object Dashboard : AuthFlowStep
 }
+
+/** One-shot pairing outcome drawn by the full-screen feedback overlay. */
+sealed interface PairingFeedback {
+    data class Success(val viaNfc: Boolean) : PairingFeedback
+    data class Failure(val message: String) : PairingFeedback
+}

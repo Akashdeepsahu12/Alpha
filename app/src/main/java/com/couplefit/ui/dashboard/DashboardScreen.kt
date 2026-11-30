@@ -466,6 +466,29 @@ fun DashboardScreen(
                 }
             )
 
+            // Couple pace: yesterday vs today on one track; the slide pill cheers the partner.
+            val paceToday = healthData.steps + healthData.partnerSteps
+            val pacePrevious = healthData.yesterdaySteps + healthData.yesterdayPartnerSteps
+            val pacePartner = healthData.partnerName.ifBlank { "Partner" }
+            com.couplefit.ui.veri.GlassCompareCard(
+                title = "Couple pace",
+                subtitle = shortSync,
+                previous = pacePrevious,
+                today = paceToday,
+                unit = "steps",
+                actionLabel = "Slide to cheer $pacePartner",
+                onAction = {
+                    healthConnectViewModel.sendNudgeToPartner(
+                        if (paceToday >= pacePrevious) "We're ahead of yesterday — keep going!"
+                        else "Let's catch yesterday's pace together"
+                    )
+                },
+                reduceMotion = reduceMotion,
+                modifier = Modifier
+                    .padding(horizontal = AppSpacing.md)
+                    .padding(bottom = AppSpacing.md)
+            )
+
             // Veri website card 02: live heart-rate tick strip; opens the heart-rate view.
             com.couplefit.ui.veri.VeriLiveMonitorCard(
                 heartRatePoints = healthData.heartRatePoints,

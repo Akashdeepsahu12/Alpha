@@ -43,8 +43,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -80,6 +78,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import com.couplefit.ui.glass.layerBackdrop
+import com.couplefit.ui.glass.rememberLayerBackdrop
 import com.couplefit.ui.theme.CoupleFitHaptics
 import com.couplefit.ui.theme.VeriPalette
 import kotlinx.coroutines.Job
@@ -173,21 +174,17 @@ fun VeriRise(
         }
     }
     Box(
-        modifier = modifier
-            .graphicsLayer {
-                val v = p.value
-                alpha = (v * 1.6f).coerceIn(0f, 1f)
-                translationY = (1f - v) * size.height * VeriMotion.REVEAL_RISE_FRACTION
-                val s = VeriMotion.REVEAL_START_SCALE + (1f - VeriMotion.REVEAL_START_SCALE) * v
-                scaleX = s; scaleY = s
-            }
-            // RenderEffect blur only exists on API 31+; older devices just fade and rise.
-            // Unbounded: the default Rectangle treatment clips to bounds even at 0dp, cutting glows and shadows into boxes.
-            .then(
-                if (Build.VERSION.SDK_INT >= 31 && p.value < 1f) {
-                    Modifier.blur(((1f - p.value) * VeriMotion.REVEAL_BLUR_DP).dp, BlurredEdgeTreatment.Unbounded)
-                } else Modifier
-            ),
+        modifier = modifier.graphicsLayer {
+            // Everything is read here, in the draw layer: the reveal never recomposes its content.
+            val v = p.value
+            alpha = (v * 1.6f).coerceIn(0f, 1f)
+            translationY = (1f - v) * size.height * VeriMotion.REVEAL_RISE_FRACTION
+            val s = VeriMotion.REVEAL_START_SCALE + (1f - VeriMotion.REVEAL_START_SCALE) * v
+            scaleX = s; scaleY = s
+            // Blur sized to the element and cleared by the time it is opaque; Decal edges fade out
+            // instead of smearing. Ignored below API 31, where the element just fades and rises.
+            renderEffect = VeriMotion.revealBlurEffect(VeriMotion.revealBlurPx(v, size.height, density))
+        },
         content = content
     )
 }
@@ -235,6 +232,7 @@ fun AuraCard(
     drift: Boolean = false,
     shape: Shape = VeriCardShape,
     reduceMotion: Boolean = false,
+    glassBackdrop: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val t = rememberInfiniteTransition(label = "aura")
@@ -244,16 +242,23 @@ fun AuraCard(
     val wander by if (reduceMotion || !drift) remember { mutableFloatStateOf(0f) } else t.animateFloat(
         0f, 1f, infiniteRepeatable(tween(3500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "drift"
     )
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .drawBehind {
-                drawRect(fill)
-                drawAuraCore(core, coreBounds, 1f + 0.12f * breathe, -0.02f * breathe, wander)
-            }
-            .padding(18.dp),
-        content = content
-    )
+    val paint: DrawScope.() -> Unit = {
+        drawRect(fill)
+        drawAuraCore(core, coreBounds, 1f + 0.12f * breathe, -0.02f * breathe, wander)
+    }
+    if (!glassBackdrop) {
+        Column(modifier = modifier.clip(shape).drawBehind(paint).padding(18.dp), content = content)
+        return
+    }
+    // Glass inside this card refracts the aura, so the aura is recorded on its own layer as a
+    // sibling under the content: a glass child must never sample a layer that contains itself.
+    val backdrop = rememberLayerBackdrop()
+    Box(modifier.clip(shape), propagateMinConstraints = true) {
+        Box(Modifier.matchParentSize().layerBackdrop(backdrop).drawBehind(paint))
+        CompositionLocalProvider(LocalVeriBackdrop provides backdrop) {
+            Column(Modifier.padding(18.dp), content = content)
+        }
+    }
 }
 
 private fun DrawScope.drawAuraCore(core: Color, b: FloatArray, scale: Float, lift: Float, wander: Float) {
@@ -526,56 +531,59 @@ fun SyncDial(
             }
     ) {
         Canvas(Modifier.matchParentSize()) {
-            val r = size.minDimension / 2f
-            val c = center
-            // static outer ticks
-            for (i in 0 until 72) rotate(i * 5f, c) {
-                drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y - r), Offset(c.x, c.y - r * 0.94f), 1.5.dp.toPx())
-            }
-            // lime progress ticks
-            val lit = (progress.value * 72).toInt()
-            for (i in 0 until lit) rotate(i * 5f, c) {
-                drawLine(VeriPalette.Lime, Offset(c.x, c.y - r * 0.93f), Offset(c.x, c.y - r * 0.86f), 2.2.dp.toPx(), StrokeCap.Round)
-            }
-            // crosshair ring + guide lines
-            drawCircle(Color.White.copy(alpha = 0.2f), r * 0.66f, c, style = Stroke(1.5.dp.toPx()))
-            rotate(105f, c) {
-                drawLine(
-                    Color.White.copy(alpha = 0.4f), c, Offset(c.x + r * 0.62f, c.y), 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
-                )
-            }
-            rotate(200f, c) { drawLine(Color.White.copy(alpha = 0.2f), c, Offset(c.x + r * 0.62f, c.y), 1.dp.toPx()) }
-            // radar sweep
-            rotate(angle, c) {
-                listOf(0f, 5f, 10f, 15f).forEachIndexed { i, a ->
-                    rotate(a, c) {
-                        drawLine(
-                            if (i == 2) VeriPalette.Lime else Color.White,
-                            Offset(c.x, c.y - r * 0.9f), Offset(c.x, c.y - r * 0.67f), 2.dp.toPx(), StrokeCap.Round
-                        )
-                    }
-                }
-            }
-            // sensor disc
-            val dr = r * 0.46f * discScale
-            drawCircle(
-                Brush.radialGradient(
-                    listOf((if (done) VeriPalette.Lime else Color.White).copy(alpha = 0.35f), Color.Transparent),
-                    center = c, radius = dr * 1.7f
-                ), dr * 1.7f, c
-            )
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(Color.White, Color(0xFFE3E6EC), Color(0xFFBFC4CF)),
-                    center = Offset(c.x - dr * 0.3f, c.y - dr * 0.4f), radius = dr * 1.4f
-                ), dr, c
-            )
-            drawCircle(Color.Black.copy(alpha = 0.12f), dr * 0.86f, c, style = Stroke(1.dp.toPx()))
-            drawCircle(Color(0xFF8F97A6), 7.dp.toPx(), c)
-            drawCircle(Color.White, 3.dp.toPx(), c)
+            drawSensorDial(angle, progress.value, discScale, if (done) VeriPalette.Lime else Color.White)
         }
     }
+}
+
+/** Veri sensor face: ticks, lime [progress] ticks, radar sweep at [angle], disc with a [glow] halo. */
+internal fun DrawScope.drawSensorDial(angle: Float, progress: Float, discScale: Float, glow: Color) {
+    val r = size.minDimension / 2f
+    val c = center
+    // static outer ticks
+    for (i in 0 until 72) rotate(i * 5f, c) {
+        drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y - r), Offset(c.x, c.y - r * 0.94f), 1.5.dp.toPx())
+    }
+    // lime progress ticks
+    val lit = (progress * 72).toInt()
+    for (i in 0 until lit) rotate(i * 5f, c) {
+        drawLine(VeriPalette.Lime, Offset(c.x, c.y - r * 0.93f), Offset(c.x, c.y - r * 0.86f), 2.2.dp.toPx(), StrokeCap.Round)
+    }
+    // crosshair ring + guide lines
+    drawCircle(Color.White.copy(alpha = 0.2f), r * 0.66f, c, style = Stroke(1.5.dp.toPx()))
+    rotate(105f, c) {
+        drawLine(
+            Color.White.copy(alpha = 0.4f), c, Offset(c.x + r * 0.62f, c.y), 1.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+        )
+    }
+    rotate(200f, c) { drawLine(Color.White.copy(alpha = 0.2f), c, Offset(c.x + r * 0.62f, c.y), 1.dp.toPx()) }
+    // radar sweep
+    rotate(angle, c) {
+        listOf(0f, 5f, 10f, 15f).forEachIndexed { i, a ->
+            rotate(a, c) {
+                drawLine(
+                    if (i == 2) VeriPalette.Lime else Color.White,
+                    Offset(c.x, c.y - r * 0.9f), Offset(c.x, c.y - r * 0.67f), 2.dp.toPx(), StrokeCap.Round
+                )
+            }
+        }
+    }
+    // sensor disc
+    val dr = r * 0.46f * discScale
+    drawCircle(
+        Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), Color.Transparent), center = c, radius = dr * 1.7f),
+        dr * 1.7f, c
+    )
+    drawCircle(
+        Brush.radialGradient(
+            listOf(Color.White, Color(0xFFE3E6EC), Color(0xFFBFC4CF)),
+            center = Offset(c.x - dr * 0.3f, c.y - dr * 0.4f), radius = dr * 1.4f
+        ), dr, c
+    )
+    drawCircle(Color.Black.copy(alpha = 0.12f), dr * 0.86f, c, style = Stroke(1.dp.toPx()))
+    drawCircle(Color(0xFF8F97A6), 7.dp.toPx(), c)
+    drawCircle(Color.White, 3.dp.toPx(), c)
 }
 
 enum class VeriSyncState { Idle, Syncing, Done }

@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.couplefit.data.model.AuthFlowStep
 import com.couplefit.data.model.InviteResult
+import com.couplefit.data.model.PairingFeedback
 import com.couplefit.data.model.UserSession
+import com.couplefit.data.pairing.NfcInvite
 import com.couplefit.data.remote.CoupleLinkManager
 import com.couplefit.data.remote.FirebaseAuthManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,8 +18,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 data class AuthUiState(
@@ -27,7 +32,10 @@ data class AuthUiState(
     val activeInvite: InviteResult? = null,
     val enteredCode: String = "",
     val errorMessage: String? = null,
-    val successMessage: String? = null
+    val successMessage: String? = null,
+    val pairingFeedback: PairingFeedback? = null,
+    /** The code came from a deep link and waits for the person's tap before it is redeemed. */
+    val codeNeedsConfirmation: Boolean = false
 )
 
 @HiltViewModel
@@ -50,6 +58,12 @@ class AuthViewModel @Inject constructor(
         )
     )
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    // Declared before init: on Main.immediate the session collector can complete a link inside init.
+    private val nfcRedeemInFlight = AtomicBoolean(false)
+    private val redeemInFlight = AtomicBoolean(false)
+    // A failed code must not be retried on every later session emission.
+    @Volatile private var lastRedeemAttemptCode: String? = null
 
     val userSession: StateFlow<UserSession?> = authManager.observeUserSession()
         .stateIn(
@@ -108,15 +122,18 @@ class AuthViewModel @Inject constructor(
                     viewModelScope.launch {
                         preferencesDataStore.setLinkedConfirmationShown(true)
                     }
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        currentStep = AuthFlowStep.Dashboard
-                    )
+                    completeLink(session.coupleId, session.partnerId, viaNfc = linkedOverNfc())
                 } else {
                     // Authenticated, but not yet linked to partner.
                     val pendingCode = _uiState.value.enteredCode
                     if (pendingCode.length == 6 && pendingCode.all { it.isDigit() }) {
-                        redeemCode(pendingCode)
+                        val state = _uiState.value
+                        if (!state.codeNeedsConfirmation && pendingCode != lastRedeemAttemptCode) {
+                            redeemCode(pendingCode)
+                        } else if (state.currentStep !is AuthFlowStep.EnterCode) {
+                            // A code waiting on a tap (or one that already failed) needs the code screen, not a dead end.
+                            _uiState.update { it.copy(isLoading = false, currentStep = AuthFlowStep.EnterCode) }
+                        }
                     } else if (_uiState.value.currentStep is AuthFlowStep.SignIn) {
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
@@ -140,11 +157,11 @@ class AuthViewModel @Inject constructor(
                     Timber.d("Signed in as ${session.email}")
                     val pendingCode = _uiState.value.enteredCode
                     if (pendingCode.length == 6 && pendingCode.all { it.isDigit() } && !session.isLinked) {
+                        // The session collector redeems the pending code; a second trigger here raced it.
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             userSession = session
                         )
-                        redeemCode(pendingCode)
                     } else {
                         val nextStep = if (session.isLinked) {
                             AuthFlowStep.Dashboard
@@ -191,11 +208,11 @@ class AuthViewModel @Inject constructor(
                     Timber.d("Signed in as Guest/Demo: ${session.uid}")
                     val pendingCode = _uiState.value.enteredCode
                     if (pendingCode.length == 6 && pendingCode.all { it.isDigit() } && !session.isLinked) {
+                        // The session collector redeems the pending code.
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             userSession = session
                         )
-                        redeemCode(pendingCode)
                     } else {
                         // For Guest/Demo mode, automatically link a demo partner so the user lands
                         // directly on the Dashboard and can immediately explore steps, charts, and rings.
@@ -333,7 +350,7 @@ class AuthViewModel @Inject constructor(
                 ?: authManager.getCurrentSession()?.uid
                 ?: ""
 
-            Timber.i("Starting real-time partner linking observation for couple: $coupleId, code: $inviteCode, uid: $currentUid")
+            Timber.i("Starting real-time partner linking observation for couple: $coupleId, uid: $currentUid")
 
             // Immediate one-shot check in case partner redeemed before listener was attached
             checkManualPartnerLinkStatus(coupleId, inviteCode)
@@ -355,25 +372,8 @@ class AuthViewModel @Inject constructor(
      * Completes partner link transition for both creator (Device A) and redeemer (Device B).
      */
     fun handlePartnerLinked(coupleId: String, partnerId: String) {
-        val currentUid = _uiState.value.userSession?.uid
-            ?: authManager.getCurrentSession()?.uid
-            ?: ""
-
         Timber.i("Partner successfully linked: partnerId=$partnerId, coupleId=$coupleId")
-        partnerLinkJob?.cancel()
-        partnerLinkJob = null
-
-        val currentSession = _uiState.value.userSession ?: authManager.getCurrentSession()
-        val updatedSession = currentSession?.copy(
-            coupleId = coupleId,
-            partnerId = partnerId
-        ) ?: UserSession(
-            uid = currentUid.ifBlank { "user_me" },
-            displayName = "Me",
-            email = "user@couplefit.app",
-            coupleId = coupleId,
-            partnerId = partnerId
-        )
+        val updatedSession = completeLink(coupleId, partnerId, viaNfc = linkedOverNfc()) ?: return
 
         // Self-persist link bidirectionally in users collection
         viewModelScope.launch {
@@ -383,15 +383,46 @@ class AuthViewModel @Inject constructor(
                 partnerId = partnerId
             )
         }
-
-        _uiState.value = _uiState.value.copy(
-            isLoading = false,
-            userSession = updatedSession,
-            currentStep = AuthFlowStep.Dashboard,
-            errorMessage = null,
-            successMessage = "Partner connected successfully!"
-        )
     }
+
+    /**
+     * The one place a link completes: step and feedback change in a single atomic write. The
+     * success animation plays only when the person was on a pairing screen, so app-start
+     * restores and repeat listener events stay silent.
+     */
+    private fun completeLink(coupleId: String, partnerId: String, viaNfc: Boolean): UserSession? {
+        // Without a signed-in user there is no uid to own the link; never invent one.
+        val known = _uiState.value.userSession ?: authManager.getCurrentSession() ?: run {
+            Timber.w("Link event without a session ignored")
+            return null
+        }
+        partnerLinkJob?.cancel()
+        partnerLinkJob = null
+
+        val linked = _uiState.updateAndGet { current ->
+            val session = (current.userSession ?: known).copy(coupleId = coupleId, partnerId = partnerId)
+            val pairing = current.currentStep is AuthFlowStep.InvitePartner || current.currentStep is AuthFlowStep.EnterCode
+            current.copy(
+                isLoading = false,
+                userSession = session,
+                activeInvite = null,
+                enteredCode = "",
+                codeNeedsConfirmation = false,
+                currentStep = AuthFlowStep.Dashboard,
+                errorMessage = null,
+                successMessage = if (pairing) "Partner connected successfully!" else current.successMessage,
+                pairingFeedback = if (pairing && current.pairingFeedback !is PairingFeedback.Success) {
+                    PairingFeedback.Success(viaNfc)
+                } else {
+                    current.pairingFeedback
+                }
+            )
+        }
+        return checkNotNull(linked.userSession)
+    }
+
+    /** True when this inviter served its code over NFC in the last minute, or this joiner is mid NFC redeem. */
+    private fun linkedOverNfc(): Boolean = NfcInvite.servedRecently() || nfcRedeemInFlight.get()
 
     /**
      * Performs a one-shot query to check if partner has linked,
@@ -435,45 +466,74 @@ class AuthViewModel @Inject constructor(
             return
         }
 
+        // Session emissions and typing can both fire while a redeem runs; the losing call would flash a failure.
+        if (!redeemInFlight.compareAndSet(false, true)) return
+        lastRedeemAttemptCode = cleanCode
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            val result = coupleLinkManager.redeemInvite(cleanCode)
-            result.onSuccess { redeemResult ->
-                val currentSession = _uiState.value.userSession ?: authManager.getCurrentSession()
-                val updatedSession = currentSession?.copy(
-                    coupleId = redeemResult.coupleId,
-                    partnerId = redeemResult.partnerId
-                ) ?: com.couplefit.data.model.UserSession(
-                    uid = "user_me",
-                    displayName = "Me",
-                    email = "user@couplefit.app",
-                    coupleId = redeemResult.coupleId,
-                    partnerId = redeemResult.partnerId
-                )
-
-                // Self-persist link bidirectionally in users collection
-                viewModelScope.launch {
-                    coupleLinkManager.persistPartnerLinkLocallyAndRemote(
-                        myUid = updatedSession.uid,
-                        coupleId = redeemResult.coupleId,
-                        partnerId = redeemResult.partnerId
-                    )
-                }
-
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    userSession = updatedSession,
-                    currentStep = AuthFlowStep.Dashboard,
-                    errorMessage = null,
-                    successMessage = "Successfully connected with partner!"
-                )
-            }.onFailure { error ->
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    errorMessage = error.localizedMessage ?: "Invalid or expired invite code."
-                )
+            try {
+                redeem(cleanCode, viaNfc = false)
+            } finally {
+                redeemInFlight.set(false)
             }
         }
+    }
+
+    /**
+     * Redeems a code read over NFC. Safe to call from the reader's binder thread; a second read
+     * while one redeem is running is dropped and returns false, so the caller closes that tag itself.
+     * [ack] runs on the main thread once an accepted redeem settles.
+     */
+    fun redeemFromNfc(code: String, ack: (Boolean) -> Unit): Boolean {
+        if (!nfcRedeemInFlight.compareAndSet(false, true)) return false
+        viewModelScope.launch {
+            var ok = false
+            try {
+                ok = redeem(code, viaNfc = true)
+            } finally {
+                nfcRedeemInFlight.set(false)
+                ack(ok)
+            }
+        }
+        return true
+    }
+
+    private suspend fun redeem(code: String, viaNfc: Boolean): Boolean {
+        _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+        val result = coupleLinkManager.redeemInvite(code)
+        result.onSuccess { redeemResult ->
+            val updatedSession = completeLink(redeemResult.coupleId, redeemResult.partnerId, viaNfc)
+                ?: return@onSuccess _uiState.update { it.copy(isLoading = false) }
+
+            // Self-persist link bidirectionally in users collection
+            viewModelScope.launch {
+                coupleLinkManager.persistPartnerLinkLocallyAndRemote(
+                    myUid = updatedSession.uid,
+                    coupleId = redeemResult.coupleId,
+                    partnerId = redeemResult.partnerId
+                )
+            }
+        }.onFailure { error ->
+            val message = error.localizedMessage ?: "Invalid or expired invite code."
+            _uiState.update {
+                it.copy(isLoading = false, errorMessage = message, pairingFeedback = it.pairingFeedback ?: PairingFeedback.Failure(message))
+            }
+        }
+        return result.isSuccess
+    }
+
+    /**
+     * A pairing attempt failed outside the redeem call (unreadable QR, NFC partner error). The
+     * flash is skipped while another feedback is still playing so flashes never stack.
+     */
+    fun reportPairingFailure(message: String) {
+        _uiState.update {
+            it.copy(errorMessage = message, pairingFeedback = it.pairingFeedback ?: PairingFeedback.Failure(message))
+        }
+    }
+
+    /** Clears the feedback only if it is still the exact instance the overlay finished showing. */
+    fun consumePairingFeedback(shown: PairingFeedback) {
+        _uiState.update { if (it.pairingFeedback === shown) it.copy(pairingFeedback = null) else it }
     }
 
     /**
@@ -483,20 +543,36 @@ class AuthViewModel @Inject constructor(
      */
     fun onDeepLinkInviteCodeReceived(code: String) {
         val cleanCode = code.trim().filter { it.isDigit() }.take(6)
-        if (cleanCode.length == 6) {
-            _uiState.value = _uiState.value.copy(
-                enteredCode = cleanCode,
-                currentStep = AuthFlowStep.EnterCode
-            )
-            // Auto redeem if already authenticated
-            if (userSession.value != null) {
-                redeemCode(cleanCode)
-            }
+        if (cleanCode.length != 6) return
+        // A replayed or foreign link must never touch a linked session.
+        if (_uiState.value.userSession?.isLinked == true) return
+        // Any app or web page can fire this link, so it only prefills; the person confirms (CWE-939).
+        _uiState.update {
+            it.copy(enteredCode = cleanCode, currentStep = AuthFlowStep.EnterCode, codeNeedsConfirmation = true)
         }
     }
 
+    /** The person tapped "Pair with code" for a linked, pasted or scanned code. Before sign-in, the session collector redeems it. */
+    fun confirmDeepLinkCode() {
+        val code = _uiState.value.enteredCode
+        if (userSession.value == null) {
+            // Signed out: keep the confirmed code and send the person to sign in; the session collector redeems it.
+            _uiState.update { it.copy(codeNeedsConfirmation = false, currentStep = AuthFlowStep.SignIn) }
+            return
+        }
+        _uiState.update { it.copy(codeNeedsConfirmation = false) }
+        if (code.length == 6) redeemCode(code)
+    }
+
     fun navigateToStep(step: AuthFlowStep) {
-        _uiState.value = _uiState.value.copy(currentStep = step, errorMessage = null)
+        _uiState.update {
+            // Leaving for Invite/Dashboard abandons an unconfirmed code; SignIn keeps it so it can be confirmed after sign-in.
+            if (it.codeNeedsConfirmation && step !is AuthFlowStep.EnterCode && step !is AuthFlowStep.SignIn) {
+                it.copy(currentStep = step, errorMessage = null, enteredCode = "", codeNeedsConfirmation = false)
+            } else {
+                it.copy(currentStep = step, errorMessage = null)
+            }
+        }
         if (step is AuthFlowStep.Dashboard) {
             viewModelScope.launch {
                 preferencesDataStore.setLinkedConfirmationShown(true)
@@ -512,11 +588,15 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun updateEnteredCode(code: String) {
+    /** [requireConfirm] marks digits that did not come from typing (paste, QR), which wait for a tap (CWE-939). */
+    fun updateEnteredCode(code: String, requireConfirm: Boolean = false) {
         val cleanCode = code.filter { it.isDigit() }.take(6)
-        _uiState.value = _uiState.value.copy(enteredCode = cleanCode)
+        // Editing an outside code keeps the confirm step; only emptying the field starts a fresh typed entry.
+        val state = _uiState.updateAndGet {
+            it.copy(enteredCode = cleanCode, codeNeedsConfirmation = cleanCode.isNotEmpty() && (requireConfirm || it.codeNeedsConfirmation))
+        }
         // Automatically attempt pairing when all 6 digits are typed and user is authenticated
-        if (cleanCode.length == 6 && userSession.value != null && !_uiState.value.isLoading) {
+        if (cleanCode.length == 6 && userSession.value != null && !state.isLoading && !state.codeNeedsConfirmation) {
             redeemCode(cleanCode)
         }
     }
@@ -542,8 +622,17 @@ class AuthViewModel @Inject constructor(
             preferencesDataStore.setLinkedConfirmationShown(false)
             val result = coupleLinkManager.unlinkCouple()
             result.onSuccess {
+                authManager.clearCachedLink()
+                // The old invite and couple belong to the ex-partner; InvitePartner must mint a new one.
+                partnerLinkJob?.cancel()
+                partnerLinkJob = null
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
+                    userSession = _uiState.value.userSession?.copy(coupleId = null, partnerId = null),
+                    activeInvite = null,
+                    // A leftover code would auto-redeem on the next session emission.
+                    enteredCode = "",
+                    codeNeedsConfirmation = false,
                     currentStep = AuthFlowStep.InvitePartner,
                     successMessage = "Successfully unlinked from partner."
                 )

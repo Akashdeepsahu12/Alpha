@@ -53,6 +53,15 @@ class CoupleLinkManager @Inject constructor(
 
         private val secureRandom = java.security.SecureRandom()
 
+        /**
+         * The partner in a couple doc, only while it is LINKED: an UNLINKED couple keeps both
+         * members. Both redeem paths write status and members in the same write.
+         */
+        internal fun linkedPartner(status: String?, members: Any?, myUid: String): String? {
+            if (status != "LINKED") return null
+            return (members as? List<*>)?.filterIsInstance<String>()?.firstOrNull { it != myUid && it.isNotBlank() }
+        }
+
         /** A bare NOT_FOUND (no server message) means the function itself is not deployed. */
         internal fun isUndeployed(error: Throwable): Boolean {
             val fx = error as? FirebaseFunctionsException ?: return false
@@ -495,7 +504,7 @@ class CoupleLinkManager @Inject constructor(
     /**
      * Real-time multi-source listener observing partner pairing status.
      * Continuously monitors:
-     * 1. couples/{coupleId}: status == "LINKED" or members.size >= 2
+     * 1. couples/{coupleId}: status == "LINKED"
      * 2. invites/{inviteCode}: status == "REDEEMED" and redeemedBy
      * 3. users/{myUid}: partnerId != null
      */
@@ -518,10 +527,8 @@ class CoupleLinkManager @Inject constructor(
                     return@addSnapshotListener
                 }
                 if (snapshot != null && snapshot.exists()) {
-                    val status = snapshot.getString("status")
-                    val members = (snapshot.get("members") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                    val partnerId = members.firstOrNull { it != myUid && it.isNotBlank() }
-                    if ((status == "LINKED" || members.size >= 2) && partnerId != null) {
+                    val partnerId = linkedPartner(snapshot.getString("status"), snapshot.get("members"), myUid)
+                    if (partnerId != null) {
                         Timber.d("Partner linked detected via couples/$coupleId: $partnerId")
                         trySend(Pair(coupleId, partnerId))
                     }
@@ -602,10 +609,8 @@ class CoupleLinkManager @Inject constructor(
             if (!coupleId.isNullOrBlank()) {
                 val coupleDoc = effectiveFirestore.collection("couples").document(coupleId).get().await()
                 if (coupleDoc.exists()) {
-                    val status = coupleDoc.getString("status")
-                    val members = (coupleDoc.get("members") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-                    val partnerId = members.firstOrNull { it != myUid && it.isNotBlank() }
-                    if ((status == "LINKED" || members.size >= 2) && partnerId != null) {
+                    val partnerId = linkedPartner(coupleDoc.getString("status"), coupleDoc.get("members"), myUid)
+                    if (partnerId != null) {
                         return Result.success(Pair(coupleId, partnerId))
                     }
                 }

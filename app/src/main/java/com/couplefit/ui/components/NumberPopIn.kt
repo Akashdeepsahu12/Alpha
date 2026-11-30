@@ -1,8 +1,5 @@
 package com.couplefit.ui.components
 
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.os.Build
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LocalTextStyle
@@ -11,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -22,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.couplefit.ui.veri.VeriMotion
 
 /**
  * Exact physical cubic-bezier easing curve from transitions.dev:
@@ -187,22 +184,15 @@ private fun SinglePopInChar(
         )
     }
 
-    val t = progress.value
-    val offsetY = (1f - t) * distancePx
-    val alphaVal = t.coerceIn(0f, 1f)
-    val currentBlur = ((1f - t) * blurPx).coerceAtLeast(0f)
-
     Box(
         modifier = Modifier.graphicsLayer {
-            this.translationY = offsetY
-            this.alpha = alphaVal
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && currentBlur > 0.3f) {
-                renderEffect = RenderEffect.createBlurEffect(
-                    currentBlur,
-                    currentBlur,
-                    Shader.TileMode.CLAMP
-                ).asComposeRenderEffect()
-            }
+            // Read in the layer, not in composition: each glyph animates without recomposing.
+            val t = progress.value
+            translationY = (1f - t) * distancePx
+            alpha = t.coerceIn(0f, 1f)
+            // Same rule as VeriRise: sharp by the time the glyph is opaque, Decal edges instead of CLAMP streaks.
+            val k = (1f - t / VeriMotion.REVEAL_SHARP_AT).coerceIn(0f, 1f)
+            renderEffect = VeriMotion.revealBlurEffect(blurPx * k * k)
         }
     ) {
         Text(

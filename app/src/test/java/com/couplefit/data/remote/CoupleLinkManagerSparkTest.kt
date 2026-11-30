@@ -47,6 +47,14 @@ class CoupleLinkManagerSparkTest {
     }
 
     @Test
+    fun `an UNLINKED couple with 2 members is not reported as linked`() {
+        val members = listOf("uid_me", "uid_partner")
+        assertEquals(null, CoupleLinkManager.linkedPartner("UNLINKED", members, "uid_me"))
+        assertEquals(null, CoupleLinkManager.linkedPartner(null, members, "uid_me"))
+        assertEquals("uid_partner", CoupleLinkManager.linkedPartner("LINKED", members, "uid_me"))
+    }
+
+    @Test
     fun `in-app refusals surface their own message even when wrapped`() {
         val refused = CoupleLinkManager.PairingRefused("This code has expired. Ask your partner for a new one.")
         assertEquals(refused.message, CoupleLinkManager.describePairingFailure(refused))

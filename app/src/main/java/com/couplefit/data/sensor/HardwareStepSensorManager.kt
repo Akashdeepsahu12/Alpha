@@ -6,6 +6,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.provider.Settings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -66,29 +67,63 @@ class HardwareStepSensorManager @Inject constructor(
         return computeDailyDeltaAndUpdateBaseline(
             todayKey = LocalDate.now().toString(),
             totalBootSteps = totalBootSteps,
+            bootCount = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1),
             prefs = prefs
         )
     }
 
     companion object {
+        /** [bootCount] is Settings.Global.BOOT_COUNT, or -1 when it can't be read. */
+        @Synchronized // overlapping syncs read and write the same baseline
         internal fun computeDailyDeltaAndUpdateBaseline(
             todayKey: String,
             totalBootSteps: Int,
+            bootCount: Int,
             prefs: SharedPreferences
         ): Int {
             val savedDate = prefs.getString("baseline_date", null)
             val savedBaseline = prefs.getInt("baseline_steps", -1)
+            val savedBootCount = prefs.getInt("boot_count", -1)
+            val lastDayTotal = prefs.getInt("last_day_total", 0)
 
-            // Reset baseline on new calendar day or if device rebooted (totalBootSteps < savedBaseline)
-            if (savedDate != todayKey || savedBaseline < 0 || totalBootSteps < savedBaseline) {
+            // New calendar day (or first ever read): start the day from zero.
+            if (savedDate != todayKey || savedBaseline < 0) {
                 prefs.edit()
                     .putString("baseline_date", todayKey)
                     .putInt("baseline_steps", totalBootSteps)
+                    .putInt("day_offset_steps", 0)
+                    .putInt("last_day_total", 0)
+                    .putInt("boot_count", bootCount)
                     .apply()
                 return 0
             }
 
-            return (totalBootSteps - savedBaseline).coerceAtLeast(0)
+            // The counter check alone misses a reboot whose new counter already exceeds the old baseline,
+            // so a changed boot count also counts; unlike wall-clock boot time it ignores manual clock
+            // changes. No stored or readable count (upgrade, -1) falls back to the counter check.
+            val rebooted = totalBootSteps < savedBaseline ||
+                (savedBootCount >= 0 && bootCount >= 0 && bootCount != savedBootCount)
+
+            // Same-day reboot: the counter restarted at boot, so every step since boot belongs to today
+            // and adds onto the total recorded before the reboot.
+            if (rebooted) {
+                val dayTotal = lastDayTotal + totalBootSteps
+                prefs.edit()
+                    .putInt("baseline_steps", 0)
+                    .putInt("day_offset_steps", lastDayTotal)
+                    .putInt("last_day_total", dayTotal)
+                    .putInt("boot_count", bootCount)
+                    .apply()
+                return dayTotal
+            }
+
+            // Today's total never goes down, even if a stored offset or baseline is stale.
+            val dayTotal = maxOf(lastDayTotal, prefs.getInt("day_offset_steps", 0) + (totalBootSteps - savedBaseline))
+            prefs.edit()
+                .putInt("last_day_total", dayTotal)
+                .putInt("boot_count", bootCount)
+                .apply()
+            return dayTotal
         }
     }
 }

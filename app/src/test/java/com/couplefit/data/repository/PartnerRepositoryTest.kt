@@ -179,6 +179,44 @@ class PartnerRepositoryTest {
     }
 
     @Test
+    fun `listenToPartnerDaily keeps caching snapshots after a failed Room write`() = runTest {
+        val coupleId = "couple_456"
+        val partnerUid = "partner_456"
+        val dateStr = "2026-10-21"
+        val docId = "${partnerUid}_$dateStr"
+
+        val mockCouplesCol = mockk<CollectionReference>(relaxed = true)
+        val mockCoupleDoc = mockk<DocumentReference>(relaxed = true)
+        val mockDailyCol = mockk<CollectionReference>(relaxed = true)
+        val mockDocRef = mockk<DocumentReference>(relaxed = true)
+        every { firestore.collection("couples") } returns mockCouplesCol
+        every { mockCouplesCol.document(coupleId) } returns mockCoupleDoc
+        every { mockCoupleDoc.collection("daily") } returns mockDailyCol
+        every { mockDailyCol.document(docId) } returns mockDocRef
+
+        val listenerSlot = slot<EventListener<DocumentSnapshot>>()
+        every { mockDocRef.addSnapshotListener(capture(listenerSlot)) } returns mockk(relaxed = true)
+        every { healthDao.getPartnerDailyFlow(partnerUid, dateStr) } returns flowOf(null)
+        // First write fails (e.g. disk full), the next one succeeds.
+        coEvery { healthDao.insertPartnerDaily(any()) } throws IllegalStateException("disk full") andThen Unit
+
+        val snapshot = mockk<DocumentSnapshot>()
+        every { snapshot.exists() } returns true
+        every { snapshot.data } returns mapOf("steps" to 8200L)
+
+        partnerRepository.listenToPartnerDaily(coupleId, partnerUid, dateStr).test {
+            awaitItem()
+            listenerSlot.captured.onEvent(snapshot, null)
+            coVerify(exactly = 1, timeout = 1000) { healthDao.insertPartnerDaily(any()) }
+
+            // The listener must still be alive: a later snapshot is written too.
+            listenerSlot.captured.onEvent(snapshot, null)
+            coVerify(exactly = 2, timeout = 1000) { healthDao.insertPartnerDaily(any()) }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `clearPartnerDaily invokes DAO deletion`() = runTest {
         val partnerId = "partner_to_clear"
         partnerRepository.clearPartnerDaily(partnerId)

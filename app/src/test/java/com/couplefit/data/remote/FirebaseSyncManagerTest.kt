@@ -1,6 +1,5 @@
 package com.couplefit.data.remote
 
-import com.couplefit.data.model.HealthSnapshot
 import com.couplefit.data.model.SharingPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,7 +7,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Date
 
 class FirebaseSyncManagerTest {
 
@@ -133,39 +131,5 @@ class FirebaseSyncManagerTest {
         assertFalse(payload.containsKey("calories"))
         assertFalse(payload.containsKey("averageHeartRate"))
         assertFalse(payload.containsKey("averageOxygenSaturation"))
-    }
-
-    @Test
-    fun `test syncHealthSnapshot honors SharingPreferences without throwing`() {
-        val snapshot = HealthSnapshot(
-            userId = "user123",
-            date = Date(),
-            steps = 5000,
-            distanceMeters = 4000.0,
-            activeCalories = 300.0,
-            activeMinutes = 30,
-            averageHeartRate = 71.0,
-            averageOxygenSaturation = 98.0
-        )
-
-        val strictPrefs = SharingPreferences(
-            userId = "user123",
-            partnerId = "partner456",
-            shareSteps = false,
-            shareWorkouts = false,
-            shareHR = false,
-            shareSpO2 = false
-        )
-        manager.syncHealthSnapshot(snapshot, strictPrefs)
-
-        val normalPrefs = SharingPreferences(
-            userId = "user123",
-            partnerId = "partner456",
-            shareSteps = true,
-            shareWorkouts = true,
-            shareHR = true,
-            shareSpO2 = true
-        )
-        manager.syncHealthSnapshot(snapshot, normalPrefs)
     }
 }

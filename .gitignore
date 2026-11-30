@@ -36,3 +36,7 @@ graphify-out/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# Agent hook logs (session transcripts) and bug-hunter scan output
+logs/
+.bug-hunter/

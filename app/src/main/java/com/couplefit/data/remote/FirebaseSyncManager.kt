@@ -1,27 +1,15 @@
 package com.couplefit.data.remote
 
-import android.util.Log
-import com.couplefit.data.model.HealthSnapshot
 import com.couplefit.data.model.SharingPreferences
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
-import java.text.SimpleDateFormat
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Privacy contract for the shared daily aggregate. It only builds payloads; the single upload
+ * path is SyncRepositoryImpl (couples/{coupleId}/daily/{uid}_{date}).
+ */
 @Singleton
-class FirebaseSyncManager(
-    private val firestore: FirebaseFirestore? = null
-) {
-    @Inject
-    constructor() : this(
-        try {
-            FirebaseFirestore.getInstance()
-        } catch (e: Exception) {
-            null
-        }
-    )
+class FirebaseSyncManager @Inject constructor() {
 
     /**
      * Builds a sanitized, aggregate-only Firestore payload.
@@ -67,56 +55,5 @@ class FirebaseSyncManager(
         }
 
         return payload
-    }
-
-    /**
-     * Backwards-compatible overload for HealthSnapshot
-     */
-    fun syncHealthSnapshot(snapshot: HealthSnapshot, prefs: SharingPreferences) {
-        val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(snapshot.date)
-        val payload = prepareDailyAggregatePayload(
-            userId = snapshot.userId,
-            dateStr = dateStr,
-            steps = snapshot.steps.toLong(),
-            activeMinutes = snapshot.activeMinutes.toLong(),
-            calories = snapshot.activeCalories.toLong(),
-            averageHeartRate = snapshot.averageHeartRate ?: 0.0,
-            averageOxygenSaturation = snapshot.averageOxygenSaturation ?: 0.0,
-            prefs = prefs
-        )
-
-        // Only push if there are shared metrics beyond the metadata
-        if (payload.keys.any { it !in setOf("userId", "dateStr", "updatedAt") }) {
-            uploadPayload(snapshot.userId, dateStr, payload)
-        }
-    }
-
-    private fun uploadPayload(userId: String, dateStr: String, payload: Map<String, Any>) {
-        val db = firestore ?: run {
-            try {
-                Log.w(TAG, "Firestore is not available (mock/testing environment)")
-            } catch (_: Exception) {}
-            return
-        }
-
-        db.collection("users")
-            .document(userId)
-            .collection("sharedView")
-            .document(dateStr)
-            .set(payload, SetOptions.merge())
-            .addOnSuccessListener {
-                try {
-                    Log.d(TAG, "Successfully synced daily aggregate to Firestore for date: $dateStr")
-                } catch (_: Exception) {}
-            }
-            .addOnFailureListener { e ->
-                try {
-                    Log.e(TAG, "Failed to sync daily aggregate to Firestore", e)
-                } catch (_: Exception) {}
-            }
-    }
-
-    companion object {
-        private const val TAG = "FirebaseSyncManager"
     }
 }

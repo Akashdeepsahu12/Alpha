@@ -22,6 +22,7 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
@@ -302,6 +303,12 @@ interface BackdropEffectScope : Density {
         }
     }
 
+    /** Lens shader to fill with uniforms. Nodes override this to reuse one instance instead of compiling per frame. */
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    fun lensShader(dispersion: Boolean): RuntimeShader = RuntimeShader(
+        if (dispersion) RoundedRectRefractionWithDispersionShaderString else RoundedRectRefractionShaderString
+    )
+
     fun lens(
         refractionHeight: Float,
         refractionAmount: Float,
@@ -316,12 +323,7 @@ interface BackdropEffectScope : Density {
             padding = (padding - refractionHeight).fastCoerceAtLeast(0f)
         }
 
-        val shaderString = if (chromaticAberration) {
-            RoundedRectRefractionWithDispersionShaderString
-        } else {
-            RoundedRectRefractionShaderString
-        }
-        val shader = RuntimeShader(shaderString)
+        val shader = lensShader(chromaticAberration)
         shader.setFloatUniform("size", size.width, size.height)
         shader.setFloatUniform("offset", 0f, 0f)
         val r = cornerRadius.coerceAtMost(minOf(size.width, size.height) / 2f) // pill by default
@@ -381,6 +383,8 @@ private class DrawBackdropNode(
 
     private var layoutCoordinates: LayoutCoordinates? by mutableStateOf(null)
     private var graphicsLayer: GraphicsLayer? = null
+    // Compiled once per node (AGSL-01): typed Any so the class loads on pre-33 devices.
+    private val lensShaders = arrayOfNulls<Any>(2)
 
     override fun ContentDrawScope.draw() {
         val coords = layoutCoordinates ?: run { drawContent(); return }
@@ -393,6 +397,12 @@ private class DrawBackdropNode(
             override val shape: Shape get() = shapeProvider()
             override var padding: Float = 0f
             override var renderEffect: android.graphics.RenderEffect? = null
+
+            @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
+            override fun lensShader(dispersion: Boolean): RuntimeShader {
+                val i = if (dispersion) 1 else 0
+                return (lensShaders[i] as RuntimeShader?) ?: super.lensShader(dispersion).also { lensShaders[i] = it }
+            }
         }
         scope.effects()
 
@@ -442,6 +452,8 @@ private class DrawBackdropNode(
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         if (coordinates.isAttached) {
             layoutCoordinates = coordinates
+            // Same coordinates object after a move, so the state write alone would not redraw at the new offset.
+            invalidateDraw()
         }
     }
 

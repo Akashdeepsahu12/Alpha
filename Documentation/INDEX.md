@@ -8,6 +8,8 @@ Welcome to the centralized documentation directory for the **CoupleFit** ecosyst
 
 | Document | Generation Command / Trigger | Category | Primary Focus & Associated Defect Logs |
 | :--- | :--- | :--- | :--- |
+| [**PLAN_PHASE_82_BUGHUNTER_DATA_PAIRING_FIXES.md**](PLAN_PHASE_82_BUGHUNTER_DATA_PAIRING_FIXES.md) | /bug-hunter --plan | **Roadmap & Milestones** | Phase 82 fix plan for the 7 Bug Hunter-confirmed data and pairing bugs: unlink cache, re-link, double redeem, deep-link consent, rotation replay, sharing revoke, reboot step loss (`PAIR-BH-01`…`05`, `SHARE-BH-01`, `STEP-BH-01`). |
+| [**PLAN_PHASE_81_QR_NFC_PAIRING.md**](PLAN_PHASE_81_QR_NFC_PAIRING.md) | /gsd-plan-phase | **Roadmap & Milestones** | Phase 81 milestone plan and verification record: QR, link and NFC tap partner pairing with torch and feedback overlays (`PAIR-QR-01`, `PAIR-NFC-01`, `PAIR-FX-01`, `TEST-DATE-01`). |
 | [**DEAD_CODE_REMOVAL.md**](DEAD_CODE_REMOVAL.md) | User Request / Dead Code Removal | **Code Quality & Cleanup** | Verified dead-code removal in the non-UI layer (data/domain/di/util): 19 files, 564 deletions, 2 files deleted; per-symbol evidence and impact, items kept on purpose, verification and rollback (`DEAD-01`). |
 | [**PHASE79_ALPHA_VERI_BACKEND_AUDIT.md**](PHASE79_ALPHA_VERI_BACKEND_AUDIT.md) | User Request / Backend Audit | **Verification & UAT** | Phase 79: Alpha rename, Veri redesign, reanimate-measured motion spec, Spark backend audit (`BE-01`…`BE-18`) with what happened / how / fix, verification gates and owner deploy steps. |
 | [**allcontext.md**](allcontext.md) | User Request / Master Ledger | **Context & Session History** | Complete session history dossier: All 144 turns, architectural decisions, code changes, verification runs, and git tags. |

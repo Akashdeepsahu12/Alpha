@@ -1849,3 +1849,52 @@ Execute a holistic, cohesive redesign of CoupleFit's visual hierarchy, surfaces,
 - **Target Specifications**: Owner request ("remove the semicircle dial, make the frontend exact same"; "add the animated graph in the veri app website in the homepage, full view screen when i tap on any metrics with the graph of me and my partner, use animation"), [`PHASE79_ALPHA_VERI_BACKEND_AUDIT.md`](PHASE79_ALPHA_VERI_BACKEND_AUDIT.md) §6, [`Fixinglist.md`](Fixinglist.md) §103
 - **Status**: Implemented & verified on emulator
 - **Release Tag**: `v3.1.0-alpha-veri-parity`
+
+## Phase 81: QR, Link & NFC Tap Partner Pairing (`PAIR-QR-01`, `PAIR-NFC-01`, `PAIR-FX-01`, `TEST-DATE-01`) 🤝📲
+- **Target Specifications**: Owner request ("pairing is code-only today"; add QR scan, share, gallery upload and NFC tap; torch blink and feedback animation on success and failure), [`PLAN_PHASE_81_QR_NFC_PAIRING.md`](PLAN_PHASE_81_QR_NFC_PAIRING.md), [`Fixinglist.md`](Fixinglist.md) §105
+- **Status**: Implemented; unit + instrumented verified; hardware NFC pending
+- **Key Deliverables**:
+  1. QR: invite card Code / QR toggle, share QR (PNG + link), Google Code Scanner, gallery upload with bounded ZXing decode; one strict parser (`InviteCodes.parse`) for every entry path.
+  2. NFC tap: HCE `PairingApduService` (served only while the invite screen is open, device unlock required) and the joiner's `TapToPairScreen` in reader mode.
+  3. Feedback: torch pulse on NFC pairings only, after Firestore confirms; jade success reveal and red failure flash; Veri `NfcDial` built on the shared `drawSensorDial`.
+- **Release Tag**: pending commit
+
+## Phase 82: Bug Hunter — Data & Pairing Correctness Fixes (`PAIR-BH-01`…`PAIR-BH-05`, `SHARE-BH-01`, `STEP-BH-01`) 🐞🔗
+- **Target Specifications**: Bug Hunter v3.2.1 scan of `app/src/main` (2026-11-24: 119/119 files, 33 Referee-confirmed bugs), [`PLAN_PHASE_82_BUGHUNTER_DATA_PAIRING_FIXES.md`](PLAN_PHASE_82_BUGHUNTER_DATA_PAIRING_FIXES.md), [`Fixinglist.md`](Fixinglist.md) PAIR-BH / SHARE-BH / STEP-BH rows
+- **Status**: Implemented and unit-tested (2026-11-25), not committed. `testDebugUnitTest` 220/220 green, `compileDebugAndroidTestKotlin` green. The Bug Hunter re-scan is still pending. `couplefit://` scheme kept (the confirm tap closes CWE-939).
+- **Review hardening (beyond the plan)**: Kotlin, security, a11y and code reviews found issues in the first pass, all fixed:
+  - Sharing toggles: the Settings switches (`updateShareX`) now revoke. The first pass wired the revoke into uncalled `setShareX` duplicates, which are deleted. The revoke runs `NonCancellable`, matches own docs by the `{uid}_` doc-id prefix (not the `userId` field), then forces an upload of today.
+  - Reboot detection uses `Settings.Global.BOOT_COUNT` (plus the counter-below-baseline fallback). After a reboot the baseline is 0, so steps since boot count. The day total never decreases, and the compute is `@Synchronized`.
+  - Pairing: pasted, QR-scanned or edited deep-link codes also need the confirm tap. Link, unlink and navigation clear `enteredCode` and the confirm flag. A failed code is not auto-retried. `completeLink` without a session no longer fabricates a `user_me` link. Unlink also clears `cached_partner_name` and `cached_partner_birthday`.
+  - EnterCode screen: one confirm button whose label is "Pair with code N" (WCAG 2.5.3), a polite live-region notice, an assertive live region on `PairingErrorCard`, and `filterTouchesWhenObscured` against tapjacking.
+- **Device check, emulator-5554 / `alpha_api35`, signed-out user (2026-11-25)**: evidence is in `logs/phase82/` (screenshots plus `uiautomator` hierarchy dumps).
+  - `adb shell am start -d couplefit://invite/123456` lands on EnterCode with the code filled in and the "Pair with code 123456" button. Nothing redeems (`01_deeplink.png`/`.xml`).
+  - The confirm node is clickable, `[63,1375][1017,1522]` (56dp). Its name is the visible label, with no overriding description.
+  - Rotating to landscape and back keeps EnterCode and the pending code, with no replay and no failure overlay (`02_rotated.png`, `03_rotated_back.png`).
+  - The device run found that a confirm tap while signed out did nothing visible (`04_after_confirm.png`). Fixed: `confirmDeepLinkCode` now goes to SignIn and keeps the confirmed code, and the session collector redeems it once after sign-in (`05_confirm_signed_out.png`, new test `confirmWhileSignedOut_goesToSignIn_thenRedeemsOnceAfterSignIn`, 221/221 green).
+  - Not device-checked: these need a signed-in or two-account setup, or a real reboot.
+    - unlink, then cold start
+    - unlink, then a fresh invite
+    - redeem once after sign-in
+    - HR revoke removing `avgHr` in Firestore
+    - steps unchanged after a reboot
+- **Known gaps (not done here)**:
+  - The partner's device keeps revoked values for past days in Room until it re-syncs; it only refreshes today and yesterday.
+  - A failed revoke is logged but not retried.
+  - The ex-partner's local Room data is not purged on unlink.
+  - NFC tap-to-pair redeems without a confirm step (by design: physical proximity).
+- **Key Deliverables**:
+  1. Wave A, pairing state (sequential, shared files): unlink clears the cache, no re-link to the ex-partner, one redeem per code, deep links need explicit confirm, rotation does not replay links.
+  2. Wave B, data: sharing revoke deletes already-shared fields; a same-day reboot never lowers today's steps (Bug Hunter safe-autofix canary).
+  3. Verification: `testDebugUnitTest` + `compileDebugAndroidTestKotlin` green, ARTEMIS device evidence per scenario, and a Bug Hunter re-scan of the touched files.
+- **Deferred**: the other 26 confirmed findings (collector leaks, misleading UI copy, widget staleness) go to a later phase.
+- **Release Tag**: pending
+
+## Phase 83: Aera / Hydroflask Liquid-Glass Kit (`GLASS-01`…`GLASS-05`, `DETAIL-CRASH-01`) 🫧
+- **Target Specifications**: Dribbble "Aera" and "Hydroflask" (RonDesignLab) patterns, rebuilt natively in Compose with the Veri palette; [`Fixinglist.md`](Fixinglist.md) section 106
+- **Status**: Implemented and verified on emulator-5554 (2026-11-26); not committed. `testDebugUnitTest` 224/224, `compileDebugAndroidTestKotlin` green.
+- **Key Deliverables**: `ui/veri/VeriGlass.kt` (painted `veriGlass`, `glassBubble`, `ParticleCluster`, `GlassSlidePill`, `GlassCompareCard`); glass squircle pulse tiles with a halftone orb; glass hero chips and day chips; a glass knob on the metric graph; the "Couple pace" compare card with slide-to-cheer on Today; and a fix for a pre-existing metric-detail crash (negative corner radius from spring overshoot).
+- **Not in scope**: there is no hydration or glucose data in the app, so the Hydroflask water stepper and quick-log presets and the Aera context bubble row for meal timing were not added. The backdrop-refraction engine stays unwired (painted glass instead).
+- **Release Tag**: pending
+- **Follow-up (2026-11-26, `GLASS-06`)**: real liquid glass per the liquidglassdesign.com token recipe. Glass inside the "Couple pace" card samples the card's aura with saturate ×1.6, an 8dp blur and the AGSL lens with dispersion (API 33+), with the painted edge ring and specular on top. The painted fallback is used elsewhere. The lens shader is compiled once per node (`AGSL-01` fixed for this path). Emulator GPU p50 is about +3–4 ms. 224/224 tests.
+- **Follow-up (2026-11-26, `BLUR-01`…`BLUR-04`)**: blur animation audit. Reveal blur is now sized to the element (12% of height, 4–16dp), fully clears by 70% of the reveal so nothing is opaque-but-smeared, runs in the draw layer (no per-frame recomposition) with Decal edges, and `NumberPopIn` shares the same rule. Glass frost scales with size (3–8dp). 227/227 tests; on-device recordings checked.

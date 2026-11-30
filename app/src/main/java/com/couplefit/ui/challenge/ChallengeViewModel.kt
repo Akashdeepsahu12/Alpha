@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.couplefit.data.local.CoupleChallengeEntity
 import com.couplefit.data.remote.FirebaseAuthManager
+import com.couplefit.domain.model.PLACEHOLDER_COUPLE_ID
+import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
 import com.couplefit.domain.repository.ChallengeRepository
 import com.couplefit.util.RemoteConfigManager
 import com.google.firebase.auth.FirebaseAuth
@@ -21,8 +23,8 @@ data class ChallengeUiState(
     val challenges: List<CoupleChallengeEntity> = emptyList(),
     val activeChallenge: CoupleChallengeEntity? = null,
     val partnerName: String = "Partner",
-    val coupleId: String = "couple_1",
-    val partnerUid: String = "partner_1",
+    val coupleId: String = PLACEHOLDER_COUPLE_ID,
+    val partnerUid: String = PLACEHOLDER_PARTNER_ID,
     val isLoading: Boolean = false,
     val userMessage: String? = null
 )
@@ -41,16 +43,16 @@ class ChallengeViewModel @Inject constructor(
 
     init {
         val initialSession = authManager.getCurrentSession()
-        val initCoupleId = initialSession?.coupleId?.ifBlank { "couple_1" } ?: "couple_1"
-        val initPartnerId = initialSession?.partnerId?.ifBlank { "partner_1" } ?: "partner_1"
+        val initCoupleId = initialSession?.coupleId?.ifBlank { PLACEHOLDER_COUPLE_ID } ?: PLACEHOLDER_COUPLE_ID
+        val initPartnerId = initialSession?.partnerId?.ifBlank { PLACEHOLDER_PARTNER_ID } ?: PLACEHOLDER_PARTNER_ID
         _uiState.value = _uiState.value.copy(coupleId = initCoupleId, partnerUid = initPartnerId)
         observeChallenges(initCoupleId, initPartnerId)
 
         viewModelScope.launch {
             authManager.observeUserSession().collectLatest { session ->
                 if (session != null) {
-                    val cId = session.coupleId?.ifBlank { "couple_1" } ?: "couple_1"
-                    val pId = session.partnerId?.ifBlank { "partner_1" } ?: "partner_1"
+                    val cId = session.coupleId?.ifBlank { PLACEHOLDER_COUPLE_ID } ?: PLACEHOLDER_COUPLE_ID
+                    val pId = session.partnerId?.ifBlank { PLACEHOLDER_PARTNER_ID } ?: PLACEHOLDER_PARTNER_ID
                     if (cId != _uiState.value.coupleId || pId != _uiState.value.partnerUid) {
                         _uiState.value = _uiState.value.copy(coupleId = cId, partnerUid = pId)
                         observeChallenges(cId, pId)

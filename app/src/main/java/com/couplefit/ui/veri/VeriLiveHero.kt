@@ -1,10 +1,10 @@
 package com.couplefit.ui.veri
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -114,20 +113,19 @@ private fun HeroChip(
     reduceMotion: Boolean,
     onClick: () -> Unit
 ) {
-    val bg by animateColorAsState(
-        if (isSelected) VeriPalette.Paper else Color.Transparent,
-        if (reduceMotion) snap() else tween(220), label = "chipBg"
-    )
     val fg by animateColorAsState(
         if (isSelected) VeriPalette.Ink else VeriPalette.Paper,
         if (reduceMotion) snap() else tween(220), label = "chipFg"
     )
+    val scale by animateFloatAsState(
+        if (isSelected) 1f else 0.92f,
+        if (reduceMotion) snap() else spring(dampingRatio = 0.55f, stiffness = 380f), label = "chipScale"
+    )
     Box(
         modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(bg)
-            .border(1.dp, if (isSelected) Color.Transparent else VeriPalette.Paper.copy(alpha = 0.28f), CircleShape)
+            .size(52.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .glassBubble(isSelected, CircleShape)
             .veriPress(onClickLabel = "Show $label", reduceMotion = reduceMotion, onClick = onClick)
             .semantics {
                 role = Role.Tab

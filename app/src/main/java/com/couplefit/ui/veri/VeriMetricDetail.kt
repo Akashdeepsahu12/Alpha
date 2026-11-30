@@ -149,7 +149,8 @@ fun VeriMetricDetailHost(
                     val s = 0.9f + 0.1f * p
                     scaleX = s; scaleY = s
                     translationY = (1f - p) * with(density) { 48.dp.toPx() }
-                    shape = RoundedCornerShape(with(density) { (30f * (1f - p)).dp })
+                    // The open spring overshoots past 1; a negative radius crashes the layer outline.
+                    shape = RoundedCornerShape((30f * (1f - p)).coerceAtLeast(0f).dp)
                     clip = true
                 }
         ) {
@@ -296,18 +297,22 @@ private fun DayChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bg by animateColorAsState(if (isSelected) VeriPalette.Paper else Color.Transparent, if (reduceMotion) snap() else tween(200), label = "dayBg")
     val fg by animateColorAsState(if (isSelected) VeriPalette.Ink else VeriPalette.Paper, if (reduceMotion) snap() else tween(200), label = "dayFg")
+    val scale by animateFloatAsState(
+        if (isSelected) 1f else 0.9f,
+        if (reduceMotion) snap() else spring(dampingRatio = 0.55f, stiffness = 380f),
+        label = "dayScale"
+    )
     Box(modifier.sizeIn(maxWidth = 44.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(CircleShape)
-                .background(bg)
-                .border(1.dp, if (isSelected) Color.Transparent else VeriPalette.Paper.copy(alpha = 0.28f), CircleShape)
+                // Hit area first: the idle scale below is visual only, so the target stays full size.
                 .veriPress(onClickLabel = "Show $label", reduceMotion = reduceMotion, onClick = onClick)
-                .semantics { role = Role.Tab; selected = isSelected },
+                .semantics { role = Role.Tab; selected = isSelected }
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .glassBubble(isSelected, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Text(letter, color = fg, fontSize = 13.sp)
@@ -417,6 +422,21 @@ private fun CoupleLineGraph(
                     drawCircle(tint.copy(alpha = 0.18f + 0.12f * halo), radius = (9f + 5f * halo).dp.toPx(), center = c)
                     drawCircle(tint, radius = 4.5.dp.toPx(), center = c)
                 }
+            }
+            // glass knob (Hydroflask) on your point, or your partner's when you have no data
+            (mine.getOrNull(selected) ?: theirs.getOrNull(selected))?.let { v ->
+                val c = Offset(x(selected), y(v))
+                val r = 11.dp.toPx()
+                drawCircle(Color.White.copy(alpha = 0.14f), radius = r, center = c)
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color.White.copy(alpha = 0.35f), Color.Transparent),
+                        center = c + Offset(-3.dp.toPx(), -4.dp.toPx()), radius = 9.dp.toPx()
+                    ),
+                    radius = r, center = c
+                )
+                drawCircle(Color.White.copy(alpha = 0.55f), radius = r, center = c, style = Stroke(1.2.dp.toPx()))
+                drawCircle(Color.White, radius = 3.dp.toPx(), center = c)
             }
         }
     }

@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -71,6 +73,8 @@ private val UnitStyle @Composable get() = MaterialTheme.typography.labelLarge.co
     fontSize = 14.sp, fontWeight = FontWeight.Normal, color = Color.White
 )
 
+private val PulseTileShape = RoundedCornerShape(40.dp)
+
 /**
  * Veri "health grid" bento for the couple: one wide combined card plus four colour fields.
  * Tapping a card replays its count-up with a haptic tick.
@@ -114,11 +118,13 @@ fun CouplePulseGrid(
             AuraCard(
                 fill = Brush.linearGradient(listOf(VeriPalette.Coral, VeriPalette.Rose)),
                 coreBounds = floatArrayOf(0.25f, 0.2f, 1.3f, 1.6f),
+                shape = PulseTileShape,
                 reduceMotion = reduceMotion,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 124.dp)
                     .veriPress("Open together steps", reduceMotion) { bump(0) }
+                    .veriGlass(PulseTileShape, tint = Color.Transparent)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -178,7 +184,12 @@ fun CouplePulseGrid(
                     core = Color(0xFF3247EA), coreBounds = floatArrayOf(0.45f, 0.1f, 1.2f, 0.9f), drift = true,
                     value = activeMinutes.toDouble(), unit = "min", replayKey = replay[4],
                     reduceMotion = reduceMotion, onTap = { bump(4) }
-                ) { Spacer(Modifier.height(16.dp)) }
+                ) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.weight(1f))
+                        ParticleCluster(Modifier.requiredSize(64.dp), reduceMotion = reduceMotion)
+                    }
+                }
             }
         }
     }
@@ -202,11 +213,12 @@ private fun MetricAura(
     middle: @Composable () -> Unit
 ) {
     AuraCard(
-        fill = fill, core = core, coreBounds = coreBounds, drift = drift, reduceMotion = reduceMotion,
+        fill = fill, core = core, coreBounds = coreBounds, drift = drift, shape = PulseTileShape, reduceMotion = reduceMotion,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 146.dp)
             .veriPress("Open $label", reduceMotion, onTap)
+            .veriGlass(PulseTileShape, tint = Color.Transparent)
     ) {
         Text(label, style = LabelStyle, maxLines = 1)
         Spacer(Modifier.height(14.dp))
@@ -389,7 +401,7 @@ fun VeriSyncSheet(
 }
 
 @Composable
-private fun PhoneOutline(reduceMotion: Boolean) {
+internal fun PhoneOutline(reduceMotion: Boolean) {
     val t = rememberInfiniteTransition(label = "cam")
     val ping by if (reduceMotion) remember { mutableStateOf(0f) } else t.animateFloat(
         0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "ping"

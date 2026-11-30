@@ -12,6 +12,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import com.couplefit.domain.model.PARTNER_FALLBACK_NAME
+import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
 
 data class CoupleHubUiState(
     val userName: String = "You",
@@ -97,7 +98,7 @@ class CoupleHubViewModel @Inject constructor(
     private fun calculateSharedGoalStreak() {
         viewModelScope.launch {
             val session = authManager.getCurrentSession()
-            val partnerId = session?.partnerId ?: "partner_1"
+            val partnerId = session?.partnerId ?: PLACEHOLDER_PARTNER_ID
             val today = LocalDate.now()
             val iso = DateTimeFormatter.ISO_LOCAL_DATE
             val startDate = today.minusDays(30).format(iso)

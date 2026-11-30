@@ -1,5 +1,9 @@
 <resources>
     <string name="app_name">Alpha</string>
+    <string name="nfc_pairing_service">Alpha partner pairing</string>
+    <string name="pair_with_code">Pair with code %1$s</string>
+    <string name="connect_with_partner">Connect with partner</string>
+    <string name="code_needs_confirmation">Code from your link, paste or scan. Check it, then tap to pair.</string>
     <!-- OAuth 2.0 Web Client ID from Firebase Console (Authentication > Sign-in method > Google) -->
     <string name="default_web_client_id">574898513514-3p2kef3mqbr6qmcgefb4dfmtfsd8ce0o.apps.googleusercontent.com</string>
 </resources>

@@ -99,7 +99,7 @@ class SecurityContractTest {
 
     @Test
     fun firebaseSyncPayload_neverContainsRawBiometricsOrPartnerIdDirectWrites() {
-        val syncManager = FirebaseSyncManager(firestore = null)
+        val syncManager = FirebaseSyncManager()
         val prefs = SharingPreferences(
             userId = "user_1",
             partnerId = "user_2",

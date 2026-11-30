@@ -1,5 +1,7 @@
 package com.couplefit.ui.dashboard
 
+import com.couplefit.domain.model.PLACEHOLDER_COUPLE_ID
+import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
 import com.couplefit.ui.components.ChartDataPoint
 import com.couplefit.ui.healthconnect.HealthDashboardUiState
 import java.time.Instant
@@ -36,8 +38,8 @@ data class TodayTabUiState(
     val partnerCalories: Long = 0L,
     val partnerLastUpdated: Long? = null,
     val partnerLastUpdatedLabel: String = "Awaiting sync",
-    val coupleId: String = "couple_1",
-    val partnerUid: String = "partner_1",
+    val coupleId: String = PLACEHOLDER_COUPLE_ID,
+    val partnerUid: String = PLACEHOLDER_PARTNER_ID,
     val bothRingsClosed: Boolean = false
 )
 
@@ -60,7 +62,7 @@ data class MyStatsUiState(
  * Tab 2: Partner Room SSOT Telemetry Cache.
  */
 data class PartnerStatsUiState(
-    val partnerId: String = "partner_1",
+    val partnerId: String = PLACEHOLDER_PARTNER_ID,
     val partnerName: String = "Partner",
     val steps: Long = 0L,
     val stepsProgress: Float = 0f,

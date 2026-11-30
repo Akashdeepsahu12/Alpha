@@ -13,12 +13,15 @@ import com.couplefit.data.healthconnect.AggregatedHealthData
 import com.couplefit.data.healthconnect.HealthConnectManager
 import com.couplefit.data.local.HealthDao
 import com.couplefit.data.sensor.HardwareStepSensorManager
+import com.couplefit.domain.model.PLACEHOLDER_COUPLE_ID
+import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
 import com.couplefit.ui.components.ChartDataPoint
 import com.couplefit.ui.dashboard.components.SyncBlockerType
 import com.couplefit.ui.dashboard.components.SyncDiagnosticUiModel
 import com.couplefit.util.HealthSyncIntentHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -53,7 +57,7 @@ data class HealthDashboardUiState(
     // Connected Couple Profile Names (CPX-06)
     val userName: String = "You",
     // Partner Health Telemetry (Single Source of Truth: Room partnerDaily table)
-    val partnerId: String = "partner_1",
+    val partnerId: String = PLACEHOLDER_PARTNER_ID,
     val partnerName: String = "Partner",
     val isPartnerLinked: Boolean = true,
     val partnerSteps: Long = 0L,
@@ -69,7 +73,7 @@ data class HealthDashboardUiState(
     val partnerLastUpdatedLabel: String = "Awaiting sync",
     val yesterdaySteps: Long = 0L,
     val yesterdayPartnerSteps: Long = 0L,
-    val coupleId: String = "couple_1",
+    val coupleId: String = PLACEHOLDER_COUPLE_ID,
     val myUid: String = "me",
     val nudgeSentMessage: String? = null,
     val syncDiagnostic: SyncDiagnosticUiModel = SyncDiagnosticUiModel(),
@@ -115,8 +119,8 @@ class HealthConnectViewModel @Inject constructor(
         // Pre-initialize session from synchronous cache to avoid starting with dummy couple_1/me
         val initialSession = authManager.getCurrentSession()
         if (initialSession != null) {
-            val cId = initialSession.coupleId ?: "couple_1"
-            val pId = initialSession.partnerId ?: "partner_1"
+            val cId = initialSession.coupleId ?: PLACEHOLDER_COUPLE_ID
+            val pId = initialSession.partnerId ?: PLACEHOLDER_PARTNER_ID
             val uid = initialSession.uid
             val isLinked = initialSession.isLinked
             _dashboardState.value = _dashboardState.value.copy(
@@ -150,9 +154,9 @@ class HealthConnectViewModel @Inject constructor(
                     )
 
                     // If linked with a real partner, purge any stale mock/dummy partner_1 row
-                    if (isLinked && partnerId != "partner_1") {
+                    if (isLinked && partnerId != PLACEHOLDER_PARTNER_ID) {
                         try {
-                            healthDao.deletePartnerDailyData("partner_1")
+                            healthDao.deletePartnerDailyData(PLACEHOLDER_PARTNER_ID)
                         } catch (e: Exception) {
                             Log.w("HealthConnectVM", "Error cleaning dummy partner data: ${e.message}")
                         }
@@ -163,10 +167,10 @@ class HealthConnectViewModel @Inject constructor(
                     startListeningToPartner(coupleId, partnerId)
 
                     // Trigger immediate bi-directional sync if linked
-                    if (coupleId.isNotBlank() && coupleId != "couple_1") {
+                    if (coupleId.isNotBlank() && coupleId != PLACEHOLDER_COUPLE_ID) {
                         val dateStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
                         syncRepository.uploadMyDailyAggregate(coupleId, myUid, dateStr, force = true)
-                        if (partnerId.isNotBlank() && partnerId != "partner_1") {
+                        if (partnerId.isNotBlank() && partnerId != PLACEHOLDER_PARTNER_ID) {
                             partnerRepository.syncPartnerDailyFromRemote(coupleId, partnerId, dateStr)
                         }
                     }
@@ -183,7 +187,7 @@ class HealthConnectViewModel @Inject constructor(
      */
     private fun startListeningForNudges(coupleId: String, myUid: String) {
         nudgeListeningJob?.cancel()
-        if (coupleId.isBlank() || coupleId == "couple_1" || myUid.isBlank() || myUid == "me") return
+        if (coupleId.isBlank() || coupleId == PLACEHOLDER_COUPLE_ID || myUid.isBlank() || myUid == "me") return
         nudgeListeningJob = viewModelScope.launch {
             partnerRepository.observeIncomingNudges(coupleId, myUid).collect { nudge ->
                 com.couplefit.ui.theme.CoupleFitHaptics.performHeartbeat(context)
@@ -206,11 +210,21 @@ class HealthConnectViewModel @Inject constructor(
         startListeningForNudges(coupleId, _dashboardState.value.myUid)
         partnerListeningJob?.cancel()
         partnerListeningJob = viewModelScope.launch {
-            val dateStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
-            // Seed initial realistic partner daily data into Room if empty (PTR-01)
-            partnerRepository.seedDemoPartnerDaily(partnerId, dateStr)
-            partnerRepository.listenToPartnerDaily(coupleId, partnerId, dateStr).collect {
-                // PartnerRepository writes incoming snapshots into Room partnerDaily table
+            // The listener is bound to one day's document. Timers pause while the device sleeps, so
+            // check the date every minute (no Firestore reads) and re-subscribe when the day changes.
+            while (true) {
+                val today = LocalDate.now()
+                val dateStr = today.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                // Seed initial realistic partner daily data into Room if empty (PTR-01)
+                partnerRepository.seedDemoPartnerDaily(partnerId, dateStr)
+                val listener = launch {
+                    partnerRepository.listenToPartnerDaily(coupleId, partnerId, dateStr).collect {
+                        // PartnerRepository writes incoming snapshots into Room partnerDaily table
+                    }
+                }
+                while (listener.isActive && LocalDate.now() == today) delay(60_000L)
+                if (!listener.isActive) break // the flow ended on its own: nothing left to follow
+                listener.cancel()
             }
         }
     }
@@ -569,9 +583,10 @@ class HealthConnectViewModel @Inject constructor(
                     val hw = hardwareStepSensorManager.readTodayHardwareSteps()
                     hwStepsValue = hw
                     if (hw > 0) {
-                        effectiveSteps = hw.toLong()
                         usedHwFallback = true
                         val existing = healthDao.getDailyAggregate(dateStr)
+                        // A hardware read must never lower today's stored (and uploaded) total.
+                        effectiveSteps = maxOf(existing?.totalSteps ?: 0L, hw.toLong())
                         val updated = (existing ?: com.couplefit.data.local.HealthDailyAggregateEntity(
                             dateStr = dateStr,
                             lastUpdatedTimestamp = now.toEpochMilli()
@@ -594,7 +609,7 @@ class HealthConnectViewModel @Inject constructor(
             val myUid = _dashboardState.value.myUid
             val partnerId = _dashboardState.value.partnerId
 
-            if (coupleId.isNotBlank() && coupleId != "couple_1") {
+            if (coupleId.isNotBlank() && coupleId != PLACEHOLDER_COUPLE_ID) {
                 val uploadResult = syncRepository.uploadMyDailyAggregate(coupleId, myUid, dateStr, force = force)
                 if (uploadResult is com.couplefit.domain.repository.SyncResult.Failure) {
                     Log.w("Sync", "Upload daily aggregate failure: ${uploadResult.error.message}")
@@ -602,7 +617,7 @@ class HealthConnectViewModel @Inject constructor(
             }
 
             // 3. Actively sync PARTNER daily aggregate from Firestore into Room (with auto-convergence across candidate rooms)
-            if (partnerId.isNotBlank() && partnerId != "partner_1") {
+            if (partnerId.isNotBlank() && partnerId != PLACEHOLDER_PARTNER_ID) {
                 try {
                     val partnerResult = partnerRepository.syncPartnerDailyFromRemote(coupleId, partnerId, dateStr)
                     partnerResult.onSuccess { partnerDaily ->
@@ -671,31 +686,14 @@ class HealthConnectViewModel @Inject constructor(
             val coupleId = _dashboardState.value.coupleId
             val myUid = _dashboardState.value.myUid
             val partnerId = _dashboardState.value.partnerId
-            if (coupleId.isNotBlank() && coupleId != "couple_1") {
+            if (coupleId.isNotBlank() && coupleId != PLACEHOLDER_COUPLE_ID) {
                 syncRepository.syncOnAppForeground(coupleId, myUid, dateStr)
-                if (partnerId.isNotBlank() && partnerId != "partner_1") {
+                if (partnerId.isNotBlank() && partnerId != PLACEHOLDER_PARTNER_ID) {
                     partnerRepository.syncPartnerDailyFromRemote(coupleId, partnerId, dateStr)
                 }
             }
             checkStatusAndFetchData(force = false)
         }
-    }
-
-    // Per-metric sharing toggle handlers (DataStore + Firestore mirroring)
-    fun setShareSteps(enabled: Boolean) {
-        viewModelScope.launch { preferencesDataStore.setShareSteps(enabled, _dashboardState.value.myUid) }
-    }
-    fun setShareWorkouts(enabled: Boolean) {
-        viewModelScope.launch { preferencesDataStore.setShareWorkouts(enabled, _dashboardState.value.myUid) }
-    }
-    fun setShareCalories(enabled: Boolean) {
-        viewModelScope.launch { preferencesDataStore.setShareCalories(enabled, _dashboardState.value.myUid) }
-    }
-    fun setShareHr(enabled: Boolean) {
-        viewModelScope.launch { preferencesDataStore.setShareHr(enabled, _dashboardState.value.myUid) }
-    }
-    fun setShareSpo2(enabled: Boolean) {
-        viewModelScope.launch { preferencesDataStore.setShareSpo2(enabled, _dashboardState.value.myUid) }
     }
 
     fun sendNudgeToPartner(message: String = "Time to get active and close your rings!") {
@@ -832,33 +830,66 @@ class HealthConnectViewModel @Inject constructor(
         healthConnectManager.openSettings(context)
     }
 
-    fun updateShareSteps(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesDataStore.setShareSteps(enabled, _dashboardState.value.myUid)
+    // Per-metric sharing toggles. Each returns the fields to remove from past days; calories stay
+    // shared while workouts are, mirroring the upload payload.
+    fun updateShareSteps(enabled: Boolean) = applySharingToggle { myUid ->
+        preferencesDataStore.setShareSteps(enabled, myUid)
+        if (enabled) emptyList() else listOf("steps")
+    }
+
+    fun updateShareWorkouts(enabled: Boolean) = applySharingToggle { myUid ->
+        preferencesDataStore.setShareWorkouts(enabled, myUid)
+        when {
+            enabled -> emptyList()
+            preferencesDataStore.getSharingPreferences().shareCalories -> listOf("activeMinutes")
+            else -> listOf("activeMinutes", "calories")
         }
     }
 
-    fun updateShareWorkouts(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesDataStore.setShareWorkouts(enabled, _dashboardState.value.myUid)
-        }
+    fun updateShareCalories(enabled: Boolean) = applySharingToggle { myUid ->
+        preferencesDataStore.setShareCalories(enabled, myUid)
+        if (enabled || preferencesDataStore.getSharingPreferences().shareWorkouts) emptyList() else listOf("calories")
     }
 
-    fun updateShareCalories(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesDataStore.setShareCalories(enabled, _dashboardState.value.myUid)
-        }
+    fun updateShareHr(enabled: Boolean) = applySharingToggle { myUid ->
+        preferencesDataStore.setShareHr(enabled, myUid)
+        if (enabled) emptyList() else listOf("avgHr")
     }
 
-    fun updateShareHr(enabled: Boolean) {
-        viewModelScope.launch {
-            preferencesDataStore.setShareHr(enabled, _dashboardState.value.myUid)
-        }
+    fun updateShareSpo2(enabled: Boolean) = applySharingToggle { myUid ->
+        preferencesDataStore.setShareSpo2(enabled, myUid)
+        if (enabled) emptyList() else listOf("avgSpo2")
     }
 
-    fun updateShareSpo2(enabled: Boolean) {
+    /**
+     * Saves a sharing toggle, removes newly unshared fields from past days, then force-uploads today
+     * so its doc matches the current prefs now instead of after the 15-minute throttle (and replaces
+     * any older upload still in flight). NonCancellable: leaving Settings clears viewModelScope, which
+     * must not abort the revoke halfway. Best effort: failures are logged, never surfaced.
+     */
+    private fun applySharingToggle(persist: suspend (myUid: String) -> List<String>) {
         viewModelScope.launch {
-            preferencesDataStore.setShareSpo2(enabled, _dashboardState.value.myUid)
+            withContext(NonCancellable) {
+                val state = _dashboardState.value
+                val fieldsToRevoke = persist(state.myUid)
+                if (state.coupleId.isBlank() || state.coupleId == PLACEHOLDER_COUPLE_ID) return@withContext
+                fieldsToRevoke.forEach { field ->
+                    try {
+                        syncRepository.revokeSharedMetric(state.coupleId, state.myUid, field)
+                    } catch (e: Exception) {
+                        Log.w("Sync", "Failed to revoke shared $field", e)
+                    }
+                }
+                try {
+                    val dateStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
+                    val result = syncRepository.uploadMyDailyAggregate(state.coupleId, state.myUid, dateStr, force = true)
+                    if (result is com.couplefit.domain.repository.SyncResult.Failure) {
+                        Log.w("Sync", "Upload after sharing change failed: ${result.error.message}")
+                    }
+                } catch (e: Exception) {
+                    Log.w("Sync", "Upload after sharing change failed", e)
+                }
+            }
         }
     }
 }

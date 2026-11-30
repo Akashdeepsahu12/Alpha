@@ -27,10 +27,14 @@ import com.couplefit.ui.components.AmbientVideoRegistry
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.couplefit.data.model.AuthFlowStep
+import com.couplefit.data.model.PairingFeedback
+import com.couplefit.data.pairing.InviteCodes
+import com.couplefit.data.pairing.blinkTorch
 import com.couplefit.ui.auth.AuthViewModel
 import com.couplefit.ui.auth.EnterCodeScreen
 import com.couplefit.ui.auth.InvitePartnerScreen
 import com.couplefit.ui.auth.LinkedConfirmationScreen
+import com.couplefit.ui.auth.PairingFeedbackOverlay
 import com.couplefit.ui.auth.SignInScreen
 import com.couplefit.ui.challenge.ChallengesScreen
 import com.couplefit.ui.components.NoInternetDialog
@@ -67,7 +71,8 @@ class MainActivity : ComponentActivity() {
                 android.graphics.Color.TRANSPARENT
             )
         )
-        handleDeepLink(intent)
+        // A recreation (rotation, theme change) re-delivers the original intent; its link was already consumed.
+        if (savedInstanceState == null) handleDeepLink(intent)
 
         val prefs = getSharedPreferences("couplefit_prefs", Context.MODE_PRIVATE)
 
@@ -126,6 +131,12 @@ class MainActivity : ComponentActivity() {
                     authViewModel.onDeepLinkInviteCodeReceived(code)
                     pendingInviteCode = null
                 }
+            }
+
+            // One torch pulse per NFC pairing; each feedback instance is a fresh key.
+            val pairingFeedback = authUiState.pairingFeedback
+            LaunchedEffect(pairingFeedback) {
+                if (pairingFeedback is PairingFeedback.Success && pairingFeedback.viaNfc) blinkTorch(applicationContext)
             }
 
             if (isSettingsOpen) {
@@ -194,7 +205,8 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onNavigateBack = {
                                         authViewModel.navigateToStep(AuthFlowStep.SignIn)
-                                    }
+                                    },
+                                    reduceMotion = effectiveReduceMotion
                                 )
                             }
                             is AuthFlowStep.EnterCode -> {
@@ -205,7 +217,8 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onNavigateBack = {
                                         authViewModel.navigateToStep(AuthFlowStep.SignIn)
-                                    }
+                                    },
+                                    reduceMotion = effectiveReduceMotion
                                 )
                             }
                             is AuthFlowStep.LinkedConfirmation -> {
@@ -325,6 +338,11 @@ class MainActivity : ComponentActivity() {
                         isVisible = showOfflineDialog,
                         onDismiss = { networkViewModel.dismissOfflineDialog() }
                     )
+
+                    // Last child, outside the reveal container: a theme snapshot never captures or clips the outcome.
+                    PairingFeedbackOverlay(authUiState.pairingFeedback, effectiveReduceMotion) {
+                        authViewModel.consumePairingFeedback(it)
+                    }
                 }
             }
         }
@@ -332,26 +350,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleDeepLink(intent)
     }
 
     private fun handleDeepLink(intent: Intent) {
         val data = intent.data ?: return
-        timber.log.Timber.d("Incoming deep link data: $data")
-
-        val codeFromQuery = data.getQueryParameter("code")
-        val codeFromPath = data.lastPathSegment
-        val candidate = codeFromQuery ?: codeFromPath
-        val sixDigitRegex = Regex("""\b\d{6}\b""")
-
-        val extractedCode = if (!candidate.isNullOrBlank() && candidate.all { it.isDigit() } && candidate.length == 6) {
-            candidate
-        } else {
-            sixDigitRegex.find(data.toString())?.value
-        }
+        intent.data = null
+        // The invite code is a live credential: never log it or the link that carries it.
+        val extractedCode = InviteCodes.parse(data.toString())
 
         if (!extractedCode.isNullOrBlank()) {
-            timber.log.Timber.i("Successfully extracted pairing code: $extractedCode")
+            timber.log.Timber.i("Pairing code received from deep link")
             pendingInviteCode = extractedCode
         }
     }

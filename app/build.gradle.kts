@@ -146,6 +146,10 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
 
+    // Partner pairing: QR generation/gallery decode (ZXing) + Play services code scanner
+    implementation(libs.zxing.core)
+    implementation(libs.play.services.code.scanner)
+
     // Health Connect (Stable 1.1.0)
     implementation(libs.health.connect.client)
 

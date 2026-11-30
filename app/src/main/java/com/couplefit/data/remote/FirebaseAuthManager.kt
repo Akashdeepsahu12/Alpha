@@ -9,6 +9,7 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.couplefit.data.model.UserSession
+import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
@@ -168,6 +169,25 @@ class FirebaseAuthManager @Inject constructor(
             } catch (e: Exception) {
                 trimmed
             }
+        }
+
+        /**
+         * Picks the couple and partner ids for a users/{uid} snapshot. A server snapshot or an
+         * UNLINKED status is the truth, nulls included; cached ids only fill gaps in a
+         * cache-sourced snapshot (cold start offline).
+         */
+        fun resolveLinkFields(
+            remoteCouple: String?,
+            remotePartner: String?,
+            remoteStatus: String?,
+            fromCache: Boolean,
+            cachedCouple: String?,
+            cachedPartner: String?
+        ): Pair<String?, String?> {
+            val couple = remoteCouple?.takeIf { it.isNotBlank() }
+            val partner = remotePartner?.takeIf { it.isNotBlank() }
+            if (remoteStatus == "UNLINKED" || !fromCache) return couple to partner
+            return (couple ?: cachedCouple) to (partner ?: cachedPartner)
         }
     }
 
@@ -443,10 +463,14 @@ class FirebaseAuthManager @Inject constructor(
                         if (snapshot != null) {
                             val remoteCoupleId = snapshot.getString("coupleId")
                             val remotePartnerId = snapshot.getString("partnerId")
-                            val cachedCoupleId = sessionPrefs.getString("cached_couple_id", null)
-                            val cachedPartnerId = sessionPrefs.getString("cached_partner_id", null)
-                            val effectiveCoupleId = remoteCoupleId?.takeIf { it.isNotBlank() } ?: cachedCoupleId
-                            val effectivePartnerId = remotePartnerId?.takeIf { it.isNotBlank() } ?: cachedPartnerId
+                            val (effectiveCoupleId, effectivePartnerId) = resolveLinkFields(
+                                remoteCouple = remoteCoupleId,
+                                remotePartner = remotePartnerId,
+                                remoteStatus = snapshot.getString("status"),
+                                fromCache = snapshot.metadata.isFromCache,
+                                cachedCouple = sessionPrefs.getString("cached_couple_id", null),
+                                cachedPartner = sessionPrefs.getString("cached_partner_id", null)
+                            )
                             val displayName = snapshot.getString("displayName") ?: firebaseUser.displayName ?: ""
                             val partnerName = snapshot.getString("partnerName")
                             val userBday = snapshot.getString("birthday")
@@ -459,8 +483,8 @@ class FirebaseAuthManager @Inject constructor(
 
                             // Persist latest state into local cache
                             sessionPrefs.edit().apply {
-                                putString("cached_couple_id", effectiveCoupleId)
-                                putString("cached_partner_id", effectivePartnerId)
+                                if (effectiveCoupleId == null) remove("cached_couple_id") else putString("cached_couple_id", effectiveCoupleId)
+                                if (effectivePartnerId == null) remove("cached_partner_id") else putString("cached_partner_id", effectivePartnerId)
                                 putString("cached_display_name", displayName)
                                 if (!partnerName.isNullOrBlank()) putString("cached_partner_name", partnerName)
                                 if (!userBday.isNullOrBlank()) putString("cached_user_birthday", userBday)
@@ -507,7 +531,7 @@ class FirebaseAuthManager @Inject constructor(
                             }
 
                             // If partnerId exists, resolve partner's authenticated profile, displayName and birthday
-                            if (!effectivePartnerId.isNullOrBlank() && effectivePartnerId != "partner_1") {
+                            if (!effectivePartnerId.isNullOrBlank() && effectivePartnerId != PLACEHOLDER_PARTNER_ID) {
                                 fun applyResolvedPartnerName(resolvedName: String) {
                                     if (resolvedName.isNotBlank() && resolvedName != "Partner") {
                                         sessionPrefs.edit().putString("cached_partner_name", resolvedName).apply()
@@ -665,6 +689,15 @@ class FirebaseAuthManager @Inject constructor(
             coupleId = sessionPrefs.getString("cached_couple_id", null),
             partnerId = sessionPrefs.getString("cached_partner_id", null)
         )
+    }
+
+    /** Drops the cached link so getCurrentSession() reads unlinked before the snapshot lands. */
+    fun clearCachedLink() {
+        // The ex-partner's name and birthday go too, so they never show on the next link.
+        sessionPrefs.edit()
+            .remove("cached_couple_id").remove("cached_partner_id")
+            .remove("cached_partner_name").remove("cached_partner_birthday")
+            .apply()
     }
 
     fun signOut() {

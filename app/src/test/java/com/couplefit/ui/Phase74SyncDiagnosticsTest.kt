@@ -76,26 +76,21 @@ class Phase74SyncDiagnosticsTest {
 
     // --- Baseline Delta Calculation Tests ---
 
+    private val boot1 = 41 // Settings.Global.BOOT_COUNT values
+    private val boot2 = boot1 + 1 // a later boot the same day
+
+    private fun compute(day: String, steps: Int, bootCount: Int, prefs: SharedPreferences) =
+        HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(day, steps, bootCount, prefs)
+
     @Test
     fun testComputeDailyDeltaAndUpdateBaseline_sameDayAccumulation() {
         val fakePrefs = FakeSharedPreferences()
         val today = "2026-11-14"
 
         // First read of the day initializes baseline to 10000
-        val firstDelta = HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(
-            todayKey = today,
-            totalBootSteps = 10000,
-            prefs = fakePrefs
-        )
-        assertEquals(0, firstDelta)
-
+        assertEquals(0, compute(today, 10000, boot1, fakePrefs))
         // Second read: total boot steps increased to 12500 -> delta is 2500
-        val secondDelta = HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(
-            todayKey = today,
-            totalBootSteps = 12500,
-            prefs = fakePrefs
-        )
-        assertEquals(2500, secondDelta)
+        assertEquals(2500, compute(today, 12500, boot1, fakePrefs))
     }
 
     @Test
@@ -104,37 +99,107 @@ class Phase74SyncDiagnosticsTest {
         val day1 = "2026-11-13"
         val day2 = "2026-11-14"
 
-        // Day 1 setup
-        HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(day1, 5000, fakePrefs)
-        val day1Delta = HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(day1, 7500, fakePrefs)
-        assertEquals(2500, day1Delta)
+        compute(day1, 5000, boot1, fakePrefs)
+        assertEquals(2500, compute(day1, 7500, boot1, fakePrefs))
 
-        // Day 2 arrives: totalBootSteps is 8000, but new date should reset baseline to 8000 and return 0
-        val day2InitialDelta = HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(day2, 8000, fakePrefs)
-        assertEquals(0, day2InitialDelta)
-
-        // Day 2 later: totalBootSteps is 9400 -> delta is 1400
-        val day2LaterDelta = HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(day2, 9400, fakePrefs)
-        assertEquals(1400, day2LaterDelta)
+        // Day 2 arrives: the new date resets the baseline to 8000 and returns 0
+        assertEquals(0, compute(day2, 8000, boot1, fakePrefs))
+        assertEquals(1400, compute(day2, 9400, boot1, fakePrefs))
     }
 
     @Test
-    fun testComputeDailyDeltaAndUpdateBaseline_deviceRebootResetsBaseline() {
+    fun testComputeDailyDeltaAndUpdateBaseline_sameDayRebootCountsStepsSinceBoot() {
         val fakePrefs = FakeSharedPreferences()
         val today = "2026-11-14"
 
-        // Before reboot: baseline 15000, current 18000
-        HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(today, 15000, fakePrefs)
-        val deltaBeforeReboot = HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(today, 18000, fakePrefs)
-        assertEquals(3000, deltaBeforeReboot)
+        compute(today, 15000, boot1, fakePrefs)
+        assertEquals(3000, compute(today, 18000, boot1, fakePrefs))
 
-        // Device reboots: boot step counter starts fresh at 500 (< savedBaseline 15000)
-        val deltaAfterReboot = HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(today, 500, fakePrefs)
-        assertEquals(0, deltaAfterReboot)
+        // Reboot: counter restarts and already shows 500 steps since boot, which belong to today
+        assertEquals(3500, compute(today, 500, boot2, fakePrefs))
+    }
 
-        // Subsequent steps after reboot: 1200 -> delta is 700
-        val subsequentDelta = HardwareStepSensorManager.computeDailyDeltaAndUpdateBaseline(today, 1200, fakePrefs)
-        assertEquals(700, subsequentDelta)
+    @Test
+    fun testComputeDailyDeltaAndUpdateBaseline_rebootDetectedByBootCountWhenCounterExceedsBaseline() {
+        val fakePrefs = FakeSharedPreferences()
+        val today = "2026-11-14"
+
+        compute(today, 1000, boot1, fakePrefs)
+        assertEquals(500, compute(today, 1500, boot1, fakePrefs))
+
+        // Reboot whose new counter (2000) is above the old baseline (1000): must add on, not shrink to 1000
+        assertEquals(2500, compute(today, 2000, boot2, fakePrefs))
+        assertEquals(2600, compute(today, 2100, boot2, fakePrefs))
+    }
+
+    @Test
+    fun testComputeDailyDeltaAndUpdateBaseline_sameBootCountIsNotAReboot() {
+        val fakePrefs = FakeSharedPreferences()
+        val today = "2026-11-14"
+
+        compute(today, 1000, boot1, fakePrefs)
+        // Same boot count (e.g. after a manual clock change): plain delta, no double count
+        assertEquals(500, compute(today, 1500, boot1, fakePrefs))
+        assertEquals(900, compute(today, 1900, boot1, fakePrefs))
+    }
+
+    @Test
+    fun testComputeDailyDeltaAndUpdateBaseline_unavailableBootCountFallsBackToCounterCheck() {
+        val fakePrefs = FakeSharedPreferences()
+        val today = "2026-11-14"
+
+        compute(today, 1000, boot1, fakePrefs)
+        // -1 = BOOT_COUNT unreadable: a higher counter is a plain delta, not a reboot
+        assertEquals(1000, compute(today, 2000, -1, fakePrefs))
+        // A counter below the baseline is still a reboot
+        assertEquals(1300, compute(today, 300, -1, fakePrefs))
+    }
+
+    @Test
+    fun testComputeDailyDeltaAndUpdateBaseline_rebootThenMoreWalkingAddsOn() {
+        val fakePrefs = FakeSharedPreferences()
+        val today = "2026-11-14"
+        val boot3 = boot2 + 1
+
+        compute(today, 15000, boot1, fakePrefs)
+        compute(today, 18000, boot1, fakePrefs)
+        assertEquals(3500, compute(today, 500, boot2, fakePrefs))
+
+        // 700 more steps after reboot add onto the running total
+        assertEquals(4200, compute(today, 1200, boot2, fakePrefs))
+
+        // A second reboot the same day still keeps the running total
+        assertEquals(4300, compute(today, 100, boot3, fakePrefs))
+        assertEquals(4400, compute(today, 200, boot3, fakePrefs))
+    }
+
+    @Test
+    fun testComputeDailyDeltaAndUpdateBaseline_newDayAfterRebootResetsOffset() {
+        val fakePrefs = FakeSharedPreferences()
+        val day1 = "2026-11-13"
+        val day2 = "2026-11-14"
+
+        compute(day1, 15000, boot1, fakePrefs)
+        compute(day1, 18000, boot1, fakePrefs)
+        compute(day1, 500, boot2, fakePrefs) // reboot, offset 3000
+
+        // New day: offset from yesterday must not leak in
+        assertEquals(0, compute(day2, 600, boot2, fakePrefs))
+        assertEquals(400, compute(day2, 1000, boot2, fakePrefs))
+    }
+
+    @Test
+    fun testComputeDailyDeltaAndUpdateBaseline_upgradeWithoutStoredTotalsDoesNotLoseOrLower() {
+        val today = "2026-11-14"
+        // Prefs written by the old version: baseline only, no last_day_total / boot_count
+        val fakePrefs = FakeSharedPreferences()
+        fakePrefs.edit().putString("baseline_date", today).putInt("baseline_steps", 10000).apply()
+
+        // Missing stored boot count is not treated as a reboot: the plain delta is kept
+        assertEquals(2000, compute(today, 12000, boot1, fakePrefs))
+        // A lower stale read never lowers today's total
+        fakePrefs.edit().putInt("baseline_steps", 11500).apply()
+        assertEquals(2000, compute(today, 12000, boot1, fakePrefs))
     }
 
     // --- Slice 3 & 4: Diagnostic Blocker Determination Tests (DIAG-01 & DIAG-02) ---

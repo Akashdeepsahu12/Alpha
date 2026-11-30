@@ -29,4 +29,11 @@ interface SyncRepository {
         myUid: String,
         dateStr: String
     ): SyncResult
+
+    /**
+     * Removes [field] from every daily aggregate this user uploaded to couples/{coupleId}/daily,
+     * so a metric whose sharing was turned off is no longer visible to the partner for past days.
+     * Throws on failure.
+     */
+    suspend fun revokeSharedMetric(coupleId: String, myUid: String, field: String)
 }

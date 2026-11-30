@@ -9,6 +9,8 @@ import com.couplefit.data.healthconnect.HealthConnectManager
 import com.couplefit.data.local.CoupleFitPreferencesDataStore
 import com.couplefit.data.local.HealthDao
 import com.couplefit.data.remote.FirebaseAuthManager
+import com.couplefit.domain.model.PLACEHOLDER_COUPLE_ID
+import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
 import com.couplefit.domain.repository.PartnerRepository
 import com.couplefit.domain.repository.SyncRepository
 import dagger.assisted.Assisted
@@ -54,13 +56,13 @@ class SyncWorker @AssistedInject constructor(
             val dateStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
 
             // 3. If coupled with a real partner, execute bidirectional Firestore sync
-            if (session != null && !coupleId.isNullOrBlank() && coupleId != "couple_1" && !myUid.isNullOrBlank()) {
+            if (session != null && !coupleId.isNullOrBlank() && coupleId != PLACEHOLDER_COUPLE_ID && !myUid.isNullOrBlank()) {
                 // A. Upload local aggregate to remote Firestore (force = true to guarantee background freshness)
                 val uploadResult = syncRepository.uploadMyDailyAggregate(coupleId, myUid, dateStr, force = true)
                 Timber.d("SyncWorker uploadMyDailyAggregate completed: $uploadResult")
 
                 // B. Fetch partner's daily telemetry from remote Firestore into Room
-                if (!partnerId.isNullOrBlank() && partnerId != "partner_1") {
+                if (!partnerId.isNullOrBlank() && partnerId != PLACEHOLDER_PARTNER_ID) {
                     val partnerResult = partnerRepository.syncPartnerDailyFromRemote(coupleId, partnerId, dateStr)
                     Timber.d("SyncWorker syncPartnerDailyFromRemote completed: isSuccess=${partnerResult.isSuccess}")
                 }

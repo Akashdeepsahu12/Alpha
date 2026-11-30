@@ -167,7 +167,8 @@ class Phase70TelemetryConvergenceTest {
 
     @Test
     fun testCoupleHubViewModelDerivesTimestampAndCalculatesStreak() = runTest(testDispatcher) {
-        val coupleCreatedTs = 1793319867725L // Nov 10, 2026
+        // Relative to now: a fixed date made "days paired" drift out of range as the calendar moved.
+        val coupleCreatedTs = System.currentTimeMillis() - 14L * 24 * 60 * 60 * 1000
         sessionFlow.value = UserSession(
             uid = "user_test_uid",
             partnerId = "partner_real_uid",
