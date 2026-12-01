@@ -7,6 +7,13 @@ package com.couplefit.domain.model
 const val PARTNER_FALLBACK_NAME = "Partner"
 
 /**
+ * The first word of a display name, for short labels ("Waiting for Sam", "Slide to cheer Sam").
+ * Trims first so a name with leading spaces never yields an empty label.
+ */
+fun firstNameOf(name: String, fallback: String = PARTNER_FALLBACK_NAME): String =
+    name.trim().ifBlank { fallback }.substringBefore(' ')
+
+/**
  * Picks the partner's display name from their profile document fields, or null when they have
  * not shared one. The email local part is used as a last resort because the partner chose it.
  */

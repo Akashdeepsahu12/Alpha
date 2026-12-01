@@ -74,24 +74,8 @@ data class QuickDuelFormat(
     val durationText: String
 )
 
-data class TrophyAchievement(
-    val id: String,
-    val icon: String,
-    val title: String,
-    val subtitle: String,
-    val category: String, // "STEPS", "STREAKS", "SPEED"
-    val isUnlocked: Boolean,
-    val progress: Float = 1.0f,
-    val progressText: String = "Completed"
-)
-
-data class CompletedDuelRecord(
-    val title: String,
-    val winner: String,
-    val dateText: String,
-    val scoreDelta: String,
-    val isUserWinner: Boolean
-)
+/** Room under the floating tab dock so the last card can scroll fully clear of it (GLS-10). */
+private val DockClearance = 96.dp
 
 /**
  * Challenges & Duels Screen (Tab 2).
@@ -108,7 +92,6 @@ fun ChallengesScreen(
     val uiState by viewModel.uiState.collectAsState()
     var showCreateDialog by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(ChallengeSubTab.ACTIVE_DUELS) }
-    var selectedTrophyCategory by remember { mutableStateOf("ALL") }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -186,8 +169,10 @@ fun ChallengesScreen(
                     }
                     ChallengeSubTab.TROPHIES -> {
                         TrophiesVaultSection(
-                            selectedCategory = selectedTrophyCategory,
-                            onCategorySelected = { selectedTrophyCategory = it }
+                            // Only statuses that mean "over"; anything else (pending, cancelled) is not a finished duel.
+                            finishedDuels = uiState.challenges.filter { it.status == "COMPLETED" || it.status == "EXPIRED" },
+                            partnerUid = uiState.partnerUid,
+                            partnerName = uiState.partnerName
                         )
                     }
                 }
@@ -227,7 +212,8 @@ private fun ActiveDuelsSection(
             .fillMaxSize()
             .padding(horizontal = AppSpacing.md),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
-        contentPadding = PaddingValues(vertical = AppSpacing.md)
+        // Without the dock clearance the fourth format (Century Duel) sat under the dock, unreachable.
+        contentPadding = PaddingValues(top = AppSpacing.md, bottom = DockClearance)
     ) {
         item {
             Text(
@@ -360,43 +346,25 @@ private fun ActiveDuelsSection(
     }
 }
 
+/**
+ * Trophy vault and duel archive (UI-HONEST-02). There is no trophy system yet, so the vault says
+ * so instead of the invented "8 Wins", badges and October 2026 duels it used to show every user.
+ * The archive lists the couple's real finished challenges.
+ */
 @Composable
 private fun TrophiesVaultSection(
-    selectedCategory: String,
-    onCategorySelected: (String) -> Unit,
+    finishedDuels: List<CoupleChallengeEntity>,
+    partnerUid: String,
+    partnerName: String,
     modifier: Modifier = Modifier
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val allAchievements = remember {
-        listOf(
-            TrophyAchievement("1", "1", "100k Steps", "Weekly total milestone", "STEPS", true),
-            TrophyAchievement("2", "2", "5-Day Sync", "Consecutive telemetry", "STREAKS", true),
-            TrophyAchievement("3", "3", "First 10k", "Single-day distance", "STEPS", true),
-            TrophyAchievement("4", "▲", "Week Streak", "5 of 7 days logged", "STREAKS", false, 0.71f, "5 / 7 Days"),
-            TrophyAchievement("5", "▲", "Speed Demon", "10k in <60 minutes", "SPEED", true),
-            TrophyAchievement("6", "♥︎", "Sync Master", "99% couple synchrony", "STREAKS", true)
-        )
-    }
-
-    val pastDuels = remember {
-        listOf(
-            CompletedDuelRecord("Weekend Step Showdown", "You Won", "Oct 20, 2026", "+2,400 steps", true),
-            CompletedDuelRecord("Autumn Calorie Burn", "Partner Won", "Oct 14, 2026", "+350 kcal", false),
-            CompletedDuelRecord("First Couple 10k Run", "You Won", "Oct 07, 2026", "+1,200 steps", true)
-        )
-    }
-
-    val filteredAchievements = remember(selectedCategory) {
-        if (selectedCategory == "ALL") allAchievements
-        else allAchievements.filter { it.category == selectedCategory }
-    }
-
+    val partnerFirst = com.couplefit.domain.model.firstNameOf(partnerName)
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = AppSpacing.md),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
-        contentPadding = PaddingValues(vertical = AppSpacing.md)
+        contentPadding = PaddingValues(top = AppSpacing.md, bottom = DockClearance)
     ) {
         item {
             Text(
@@ -405,166 +373,13 @@ private fun TrophiesVaultSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
-        // Head-to-Head Record Hero Card
         item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .duelCardPress(onClickLabel = "View Couple Head-to-Head Record")
-                    .iosGlass(shape = RoundedCornerShape(20.dp)),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.Transparent
-                ),
-                border = null
-            ) {
-                Column(
-                    modifier = Modifier.padding(AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-                ) {
-                    Text(
-                        text = "Couple head-to-head record",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "8 Wins",
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "You (57%)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("VS", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = "6 Wins",
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Partner (43%)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "14 Total Duels Played",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "Current Streak: 3 Wins",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = SystemGreen
-                        )
-                    }
-                }
-            }
+            HonestEmptyCard(
+                title = "No trophies yet",
+                body = "Trophies aren't awarded in this version yet, so Alpha shows none here rather than made-up ones."
+            )
         }
 
-        // Category Filter Chips
-        item {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                listOf(
-                    "ALL" to "All (6)",
-                    "STEPS" to "Steps",
-                    "STREAKS" to "Streaks",
-                    "SPEED" to "Speed"
-                ).forEach { (catKey, label) ->
-                    val isSelected = selectedCategory == catKey
-                    item {
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                onCategorySelected(catKey)
-                            },
-                            label = {
-                                Text(
-                                    text = label,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        )
-                    }
-                }
-            }
-        }
-
-        // Trophy Showcase Card
-        item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .duelCardPress(onClickLabel = "View Trophy & Milestone Showcase"),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-            ) {
-                Column(
-                    modifier = Modifier.padding(AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
-                ) {
-                    filteredAchievements.chunked(3).forEachIndexed { rowIndex, rowItems ->
-                        if (rowIndex > 0) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceAround
-                        ) {
-                            rowItems.forEach { trophy ->
-                                TrophyBadge(
-                                    icon = trophy.icon,
-                                    title = trophy.title,
-                                    subtitle = trophy.subtitle,
-                                    isUnlocked = trophy.isUnlocked,
-                                    progress = trophy.progress,
-                                    progressText = trophy.progressText
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Completed Duels History
         item {
             Spacer(modifier = Modifier.height(AppSpacing.xs))
             Text(
@@ -573,158 +388,97 @@ private fun TrophiesVaultSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
-        items(pastDuels) { duel ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .duelCardPress(onClickLabel = "View ${duel.title} record"),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(AppSpacing.md),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = duel.title,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                        )
-                        Text(
-                            text = "${duel.dateText} • Lead: ${duel.scoreDelta}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (duel.isUserWinner) Color(0x2232D74B) else Color(0x22FF4568)
-                    ) {
-                        Text(
-                            text = duel.winner,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (duel.isUserWinner) SystemGreen else SystemRed,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
+        if (finishedDuels.isEmpty()) {
+            item {
+                HonestEmptyCard(
+                    title = "No finished duels yet",
+                    body = "When a duel with $partnerFirst ends, it's listed here with the final score."
+                )
+            }
+        } else {
+            items(finishedDuels, key = { it.id }) { duel ->
+                FinishedDuelRow(duel = duel, partnerUid = partnerUid, partnerFirst = partnerFirst)
             }
         }
     }
 }
 
 @Composable
-private fun TrophyBadge(
-    icon: String,
-    title: String,
-    subtitle: String,
-    isUnlocked: Boolean = true,
-    progress: Float = 1.0f,
-    progressText: String = "Completed"
-) {
-    val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
-    var isTapped by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (isTapped) 1.15f else 1.0f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
-        finishedListener = { isTapped = false },
-        label = "trophyScale"
-    )
-
-    // ANM-08: Apple Watch-style 3D specular shine sweep
-    val infiniteTransition = rememberInfiniteTransition(label = "trophyShine")
-    val shineOffset by infiniteTransition.animateFloat(
-        initialValue = -1.2f,
-        targetValue = 2.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shineOffset"
-    )
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+private fun HonestEmptyCard(title: String, body: String) {
+    Card(
         modifier = Modifier
-            .width(96.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .semantics {
-                contentDescription = "$title: $subtitle ($progressText)"
-            }
-            .then(
-                if (isUnlocked) {
-                    Modifier.iosClickable(pressedScale = 0.92f) {
-                        isTapped = true
-                        CoupleFitHaptics.performCelebration(context, haptic)
-                    }
-                } else Modifier
-            )
+            .fillMaxWidth()
+            .iosGlass(shape = MaterialTheme.shapes.large),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = null
     ) {
-        Surface(
-            shape = CircleShape,
-            color = if (isUnlocked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier
-                .size(52.dp)
-                .then(
-                    if (isUnlocked) {
-                        Modifier.background(
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.White.copy(alpha = 0.28f),
-                                    Color.Transparent
-                                ),
-                                start = Offset(shineOffset * 100f, 0f),
-                                end = Offset(shineOffset * 100f + 50f, 100f)
-                            ),
-                            shape = CircleShape
-                        )
-                    } else Modifier
-                )
+        Column(
+            modifier = Modifier.padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(text = body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** One real finished duel: what it was, when it ended, both totals and who won. */
+@Composable
+private fun FinishedDuelRow(duel: CoupleChallengeEntity, partnerUid: String, partnerFirst: String) {
+    val title = if (duel.type == "ACTIVE_MINUTES_STREAK") "Active streak" else "Steps race"
+    val ended = runCatching {
+        java.time.LocalDate.parse(duel.end.take(10))
+            .format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.getDefault()))
+    }.getOrDefault(duel.end)
+    val winner = duel.winnerUserId?.takeIf { it.isNotBlank() }
+    val (outcome, won) = when {
+        winner == null && duel.myProgress == duel.partnerProgress -> "Tied" to null
+        winner == null -> (if (duel.status == "EXPIRED") "Expired" else "No winner") to null
+        winner == partnerUid -> "$partnerFirst won" to false
+        else -> "You won" to true
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.md),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                 Text(
-                    text = icon,
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.then(
-                        if (!isUnlocked) Modifier.background(Color.Transparent) else Modifier
-                    )
+                    text = "$ended • You ${"%,d".format(duel.myProgress)} · $partnerFirst ${"%,d".format(duel.partnerProgress)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = if (isUnlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-        )
-        Text(
-            text = if (isUnlocked) "Unlocked" else progressText,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isUnlocked) SystemGreen else MaterialTheme.colorScheme.outline
-        )
-        if (!isUnlocked) {
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .width(64.dp)
-                    .height(3.dp)
-                    .clip(CircleShape),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.outlineVariant
-            )
+            Spacer(modifier = Modifier.width(AppSpacing.xs))
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = when (won) {
+                    true -> SystemGreen.copy(alpha = 0.14f)
+                    false -> SystemRed.copy(alpha = 0.14f)
+                    null -> MaterialTheme.colorScheme.surfaceVariant
+                }
+            ) {
+                Text(
+                    text = outcome,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = when (won) {
+                        true -> SystemGreen
+                        false -> SystemRed
+                        null -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
     }
 }

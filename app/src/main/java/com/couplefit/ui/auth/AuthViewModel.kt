@@ -564,6 +564,22 @@ class AuthViewModel @Inject constructor(
         if (code.length == 6) redeemCode(code)
     }
 
+    /**
+     * Settings' "Pair with partner" for an account with no real link (SET-PAIR-01). The pairing page
+     * needs a signed-in account, so a local demo (no Firebase user) goes to sign-in first. A signed-in
+     * demo drops its in-memory demo couple, which would otherwise make pairing and deep links treat
+     * it as already linked.
+     */
+    fun openPairing() {
+        val account = authManager.getCurrentSession()
+        if (account == null) {
+            _uiState.value = AuthUiState(currentStep = AuthFlowStep.SignIn)
+            return
+        }
+        _uiState.update { it.copy(userSession = account) }
+        navigateToStep(AuthFlowStep.InvitePartner)
+    }
+
     fun navigateToStep(step: AuthFlowStep) {
         _uiState.update {
             // Leaving for Invite/Dashboard abandons an unconfirmed code; SignIn keeps it so it can be confirmed after sign-in.

@@ -201,6 +201,43 @@ class AuthViewModelPairingTest {
         coVerify(exactly = 2) { coupleLinkManager.createInvite() }
     }
 
+    /** SET-PAIR-01: a local demo has no account to pair, so "Pair with partner" asks for sign-in and mints nothing. */
+    @Test
+    fun openPairing_withoutAccount_goesToSignIn() = runTest(dispatcher) {
+        sessionFlow.value = null
+        val viewModel = AuthViewModel(authManager, coupleLinkManager, preferences, partnerRepository)
+        advanceUntilIdle() // start-up session collection settles first, as it does long before a tap in the app
+        viewModel.enterDemoDashboard()
+        advanceUntilIdle()
+        assertEquals(AuthFlowStep.Dashboard, viewModel.uiState.value.currentStep)
+
+        viewModel.openPairing()
+        advanceUntilIdle()
+
+        assertEquals(AuthFlowStep.SignIn, viewModel.uiState.value.currentStep)
+        assertNull(viewModel.uiState.value.userSession)
+        coVerify(exactly = 0) { coupleLinkManager.createInvite() }
+    }
+
+    /** SET-PAIR-01: a signed-in demo leaves its fake couple behind and lands on the pairing page with a real code. */
+    @Test
+    fun openPairing_signedInDemo_dropsDemoCoupleAndOpensPairing() = runTest(dispatcher) {
+        coEvery { coupleLinkManager.createInvite() } returns Result.success(invite("333333"))
+        val viewModel = signedInViewModel()
+        viewModel.enterDemoDashboard()
+        advanceUntilIdle()
+        assertEquals("couple_demo", viewModel.uiState.value.userSession?.coupleId)
+
+        viewModel.openPairing()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(AuthFlowStep.InvitePartner, state.currentStep)
+        assertNull(state.userSession?.coupleId)
+        assertNull(state.userSession?.partnerId)
+        assertEquals("333333", state.activeInvite?.inviteCode)
+    }
+
     @Test
     fun codeEnteredBeforeSignIn_isRedeemedExactlyOnce() = runTest(dispatcher) {
         sessionFlow.value = null

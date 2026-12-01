@@ -52,10 +52,15 @@ fun CoupleHubScreen(
     onNavigateToPrivacySettings: () -> Unit = {},
     reduceMotion: Boolean = false,
     networkViewModel: NetworkViewModel = hiltViewModel(),
-    hubViewModel: CoupleHubViewModel = hiltViewModel()
+    hubViewModel: CoupleHubViewModel = hiltViewModel(),
+    // Same activity-scoped source Settings uses, so this card shows the real sharing switches.
+    healthConnectViewModel: com.couplefit.ui.healthconnect.HealthConnectViewModel = hiltViewModel()
 ) {
     val isConnected by networkViewModel.isConnected.collectAsState()
     val uiState by hubViewModel.uiState.collectAsState()
+    // Null until the stored switches load, so the card never claims "Visible" from defaults.
+    val sharing by healthConnectViewModel.sharingPreferences
+        .collectAsState(initial = null as com.couplefit.data.local.MetricSharingPreferences?)
 
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -483,32 +488,23 @@ fun CoupleHubScreen(
                         modifier = Modifier.padding(AppSpacing.md),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Steps & Activity Rings", style = MaterialTheme.typography.bodyMedium)
-                            Text("Visible", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        }
+                        // These read "Visible" whatever the Settings switches said; now they follow them.
+                        val prefs = sharing
+                        val stepsOn = prefs?.shareSteps == true
+                        SharingRow("Steps & Activity Rings", if (prefs == null) "—" else if (stepsOn) "Visible" else "Hidden", stepsOn)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Live Heart Rate & Vitals", style = MaterialTheme.typography.bodyMedium)
-                            Text("Visible", style = MaterialTheme.typography.labelMedium, color = SystemGreen)
+                        // Heart rate and SpO2 are separate switches in Settings; one of two is "Partly visible".
+                        val vitalsShared = listOf(prefs?.shareHr == true, prefs?.shareSpo2 == true).count { it }
+                        val vitalsStatus = when {
+                            prefs == null -> "—"
+                            vitalsShared == 2 -> "Visible"
+                            vitalsShared == 1 -> "Partly visible"
+                            else -> "Hidden"
                         }
+                        SharingRow("Heart Rate & Vitals", vitalsStatus, vitalsShared > 0)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Medication & Sleep", style = MaterialTheme.typography.bodyMedium)
-                            Text("Visible", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        }
+                        // Alpha records neither yet, so nothing is shared.
+                        SharingRow("Medication & Sleep", "Not tracked", false)
                         Spacer(modifier = Modifier.height(4.dp))
                         OutlinedButton(
                             onClick = veriHaptic {
@@ -654,3 +650,20 @@ private fun ProfileDetailRow(
 
 /** "1 day", "2 days": the hub used to read "Paired for 1 Days". */
 private fun dayCount(n: Long): String = if (n == 1L) "1 day" else "$n days"
+
+/** One line of the sharing summary: what is shared and whether it is, as set in Settings. */
+@Composable
+private fun SharingRow(label: String, status: String, on: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            status,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}

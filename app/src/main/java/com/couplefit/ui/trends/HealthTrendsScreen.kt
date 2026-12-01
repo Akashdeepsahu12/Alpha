@@ -51,9 +51,12 @@ private fun formatThousands(value: Long): String = "%,d".format(value)
 @Composable
 fun HealthTrendsScreen(
     modifier: Modifier = Modifier,
-    trendsViewModel: HealthTrendsViewModel = hiltViewModel()
+    trendsViewModel: HealthTrendsViewModel = hiltViewModel(),
+    // Activity-scoped, shared with Today: the real Health Connect status and last sync time.
+    healthConnectViewModel: com.couplefit.ui.healthconnect.HealthConnectViewModel = hiltViewModel()
 ) {
     val uiState by trendsViewModel.uiState.collectAsState()
+    val healthStatus by healthConnectViewModel.dashboardState.collectAsState()
     val partnerName = uiState.partnerName.ifBlank { "Partner" }
 
     var selectedTimeHorizon by remember { mutableStateOf("Week") }
@@ -258,19 +261,40 @@ fun HealthTrendsScreen(
                             modifier = Modifier.padding(AppSpacing.md),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            // Both rows used to be fixed text ("Connected", "2 min ago") whatever the real state.
+                            val (hcStatus, hcOk) = when {
+                                !healthStatus.isHealthConnectAvailable -> "Not installed" to false
+                                !healthStatus.hasPermissions -> "Permission needed" to false
+                                else -> "Connected" to true
+                            }
+                            // Absolute (time today, date otherwise): a relative "2 min ago" would go stale on screen.
+                            val lastSync = healthStatus.lastSyncedAt?.let {
+                                android.text.format.DateUtils.formatSameDayTime(
+                                    it.toEpochMilli(),
+                                    System.currentTimeMillis(),
+                                    java.text.DateFormat.MEDIUM,
+                                    java.text.DateFormat.SHORT
+                                ).toString()
+                            } ?: "Not yet"
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Health Connect Integration", style = MaterialTheme.typography.bodyMedium)
-                                Text("Connected", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    hcStatus,
+                                    // The scheme's error colour keeps AA contrast in light and dark themes.
+                                    color = if (hcOk) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Last Background Sync", style = MaterialTheme.typography.bodyMedium)
-                                Text("2 min ago", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Last sync", style = MaterialTheme.typography.bodyMedium)
+                                Text(lastSync, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -422,24 +446,33 @@ private fun CombinedTelemetryCard(
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
-                Row(modifier = Modifier.fillMaxWidth(animatedRatio.coerceIn(0.01f, 1f)).fillMaxHeight()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .weight((data.userSplitPercent / 100f).coerceIn(0.01f, 0.99f))
-                            .background(CoupleFitIdentityTokens.UserPrimary)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .weight((data.partnerSplitPercent / 100f).coerceIn(0.01f, 0.99f))
-                            .background(CoupleFitIdentityTokens.PartnerPrimary)
-                    )
+                // No steps yet: an empty track, not a 1 % sliver split 50/50.
+                if (data.combinedSteps > 0L) {
+                    Row(modifier = Modifier.fillMaxWidth(animatedRatio.coerceIn(0.01f, 1f)).fillMaxHeight()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight((data.userSplitPercent / 100f).coerceIn(0.01f, 0.99f))
+                                .background(CoupleFitIdentityTokens.UserPrimary)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight((data.partnerSplitPercent / 100f).coerceIn(0.01f, 0.99f))
+                                .background(CoupleFitIdentityTokens.PartnerPrimary)
+                        )
+                    }
                 }
             }
 
+            // Shares and synchrony mean nothing at zero steps (they read "50 %" each and "100 %" in sync).
+            val hasSteps = data.combinedSteps > 0L
             Text(
-                text = "You: ${formatThousands(data.userSteps)} steps (${data.userSplitPercent}%) • $partnerName: ${formatThousands(data.partnerSteps)} steps (${data.partnerSplitPercent}%)",
+                text = if (hasSteps) {
+                    "You: ${formatThousands(data.userSteps)} steps (${data.userSplitPercent}%) • $partnerName: ${formatThousands(data.partnerSteps)} steps (${data.partnerSplitPercent}%)"
+                } else {
+                    "You: 0 steps • $partnerName: 0 steps"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -462,9 +495,9 @@ private fun CombinedTelemetryCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Synchrony: ${data.synchronyPercent}%",
+                    text = if (hasSteps) "Synchrony: ${data.synchronyPercent}%" else "Synchrony: —",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = SystemGreen
+                    color = if (hasSteps) SystemGreen else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

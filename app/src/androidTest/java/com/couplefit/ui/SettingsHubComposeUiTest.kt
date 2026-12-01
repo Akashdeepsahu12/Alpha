@@ -5,7 +5,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
@@ -21,12 +20,13 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented UI tests for IA-03, IA-04, and IA-10:
+ * Instrumented UI tests for IA-03, IA-04, IA-10 and SET-PAIR-01 / SET-FAKE-01:
  * - 4-Hub segmented navigation bar renders all pills and switches active hub.
- * - Hub 1: Partnership & Account details, linked state, unlinking and signout actions.
- * - Hub 2: Health Sync & Sharing, sync frequency, granular metric sharing switches.
- * - Hub 3: App Experience, dark mode, reduce motion, notifications.
- * - Hub 4: Privacy & Safety, biometric lock, privacy transparency navigation, data actions.
+ * - Hub 1: Partnership. Paired: "Re-link / Switch Partner", unlink and sign out reach their callbacks.
+ *   Not paired: "Pair with partner" reaches the pairing callback and there is nothing to unlink.
+ * - Hub 2: Health Sync & Sharing renders the real sharing switches; the unwired sync schedule is gone.
+ * - Hub 3: App Experience renders appearance; the unwired notification and units switches are gone.
+ * - Hub 4: Privacy & Safety opens transparency and delete; the unwired lock and export rows are gone.
  */
 class SettingsHubComposeUiTest {
 
@@ -50,27 +50,28 @@ class SettingsHubComposeUiTest {
         composeTestRule.onNodeWithText("Partnership").assertIsDisplayed()
         composeTestRule.onNodeWithText("Sync & Sharing").assertIsDisplayed()
         composeTestRule.onNodeWithText("Experience").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Privacy & Safety").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Privacy & Safety").performScrollTo().assertIsDisplayed()
 
         // Switch to Sync & Sharing
-        composeTestRule.onNodeWithText("Sync & Sharing").performClick()
+        composeTestRule.onNodeWithText("Sync & Sharing").performScrollTo().performClick()
         assertEquals(SettingsHub.HEALTH_SYNC, selectedHub)
 
         // Switch to Experience
-        composeTestRule.onNodeWithText("Experience").performClick()
+        composeTestRule.onNodeWithText("Experience").performScrollTo().performClick()
         assertEquals(SettingsHub.EXPERIENCE, selectedHub)
 
         // Switch to Privacy & Safety
-        composeTestRule.onNodeWithText("Privacy & Safety").performClick()
+        composeTestRule.onNodeWithText("Privacy & Safety").performScrollTo().performClick()
         assertEquals(SettingsHub.PRIVACY, selectedHub)
 
         // Switch back to Partnership
-        composeTestRule.onNodeWithText("Partnership").performClick()
+        composeTestRule.onNodeWithText("Partnership").performScrollTo().performClick()
         assertEquals(SettingsHub.PARTNERSHIP, selectedHub)
     }
 
     @Test
-    fun partnershipHub_renders_user_profile_and_triggers_unlink_modal() {
+    fun partnershipHub_paired_routes_switch_unlink_and_sign_out() {
+        var pairingClicked = false
         var unlinkClicked = false
         var signOutClicked = false
 
@@ -91,6 +92,7 @@ class SettingsHubComposeUiTest {
                         authUiState = testUiState,
                         partnerName = "Taylor Jordan",
                         isPartnerLinked = true,
+                        onPairingClicked = { pairingClicked = true },
                         onUnlinkClicked = { unlinkClicked = true },
                         onSignOutClicked = { signOutClicked = true }
                     )
@@ -103,22 +105,53 @@ class SettingsHubComposeUiTest {
         composeTestRule.onNodeWithText("alex@couplefit.app").assertIsDisplayed()
 
         // Verify partner connection status
-        composeTestRule.onNodeWithText("Taylor Jordan (Connected)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Linked with Taylor Jordan").assertIsDisplayed()
 
-        // Verify unlinking trigger
-        composeTestRule.onNodeWithText("Unlink Partner").performClick()
-        assertTrue(unlinkClicked)
+        // Switching partner goes through the caller (unlink confirmation), never a code dialog
+        composeTestRule.onNodeWithText("Re-link / Switch Partner").performScrollTo().performClick()
+        assertTrue(pairingClicked)
+        composeTestRule.onNodeWithText("Invite code").assertDoesNotExist()
 
         // Verify sign out trigger
-        composeTestRule.onNodeWithText("Sign Out").performClick()
+        composeTestRule.onNodeWithText("Sign Out").performScrollTo().performClick()
         assertTrue(signOutClicked)
+
+        // Verify unlinking trigger
+        composeTestRule.onNodeWithText("Unlink Taylor Jordan").performScrollTo().performClick()
+        assertTrue(unlinkClicked)
     }
 
     @Test
-    fun healthSyncHub_renders_sharing_preferences_and_toggles() {
+    fun partnershipHub_not_paired_offers_pairing_and_hides_unlink() {
+        var pairingClicked = false
+
+        composeTestRule.setContent {
+            CoupleFitTheme {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    PartnershipHubContent(
+                        authUiState = AuthUiState(
+                            userSession = UserSession(uid = "test_user_2", displayName = "Sam Lee", email = "sam@couplefit.app")
+                        ),
+                        partnerName = "Partner",
+                        isPartnerLinked = false,
+                        onPairingClicked = { pairingClicked = true },
+                        onUnlinkClicked = {},
+                        onSignOutClicked = {}
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Not paired yet").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Pair with partner").performScrollTo().performClick()
+        assertTrue(pairingClicked)
+        composeTestRule.onNodeWithText("Danger zone").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Unlink partner").assertDoesNotExist()
+    }
+
+    @Test
+    fun healthSyncHub_renders_sharing_preferences_without_fake_schedule() {
         var toggledStepsValue: Boolean? = null
-        var toggledWorkoutsValue: Boolean? = null
-        var syncFrequencyValue: String? = null
 
         val testSharingPrefs = MetricSharingPreferences(
             shareSteps = true,
@@ -136,11 +169,9 @@ class SettingsHubComposeUiTest {
                         onManagePermissions = {},
                         isSamsungConnected = false,
                         onToggleSamsung = {},
-                        syncFrequency = "Hourly",
-                        onSyncFrequencyChange = { syncFrequencyValue = it },
                         sharingPrefs = testSharingPrefs,
                         onToggleSteps = { toggledStepsValue = it },
-                        onToggleWorkouts = { toggledWorkoutsValue = it },
+                        onToggleWorkouts = {},
                         onToggleCalories = {},
                         onToggleHr = {},
                         onToggleSpo2 = {}
@@ -150,61 +181,52 @@ class SettingsHubComposeUiTest {
         }
 
         // Verify section titles
-        composeTestRule.onNodeWithText("HEALTH CONNECT").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Connected & Active").assertIsDisplayed()
-        composeTestRule.onNodeWithText("BACKGROUND SYNC CADENCE").assertIsDisplayed()
-        composeTestRule.onNodeWithText("GRANULAR PARTNER SHARING").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Google Health Connect").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Connected").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Wearable bridges").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Granular partner metric sharing").performScrollTo().assertIsDisplayed()
 
         // Verify sharing metric items
-        composeTestRule.onNodeWithText("Share Daily Steps").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Share Workout Sessions").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Share Active Calories").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Share Resting Heart Rate").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Share Blood Oxygen (SpO2)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Share Daily Step Count").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Share Active Workouts").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Share Caloric Burn").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Share Resting Heart Rate").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Share Blood Oxygen (SpO2)").performScrollTo().assertIsDisplayed()
 
-        // Change sync frequency
-        composeTestRule.onNodeWithText("Every 15m").performClick()
-        assertEquals("Every 15m", syncFrequencyValue)
+        // The sync schedule chips changed nothing (real sync is every 6 hours plus app open)
+        composeTestRule.onNodeWithText("Background Sync Schedule").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Every 15 min").assertDoesNotExist()
+
+        // A real (DataStore-backed) switch still reports its new value
+        composeTestRule.onNodeWithText("Share Daily Step Count").performScrollTo().performClick()
+        assertEquals(false, toggledStepsValue)
     }
 
     @Test
-    fun experienceHub_renders_appearance_and_notifications() {
-        var toggledDarkTheme: Boolean? = null
-        var toggledMotion: Boolean? = null
-
+    fun experienceHub_renders_appearance_without_unwired_switches() {
         composeTestRule.setContent {
             CoupleFitTheme {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     ExperienceHubContent(
                         isDarkTheme = true,
-                        onToggleDarkTheme = { toggledDarkTheme = it },
+                        onToggleDarkTheme = {},
                         onToggleDarkThemeWithOrigin = null,
                         reduceMotion = false,
-                        onToggleReduceMotion = { toggledMotion = it },
-                        notifyCritical = true,
-                        onToggleNotifyCritical = {},
-                        notifyNudges = true,
-                        onToggleNotifyNudges = {},
-                        notifySummary = true,
-                        onToggleNotifySummary = {},
-                        quietHoursEnabled = false,
-                        onToggleQuietHours = {},
-                        useMetric = true,
-                        onToggleUseMetric = {}
+                        onToggleReduceMotion = {}
                     )
                 }
             }
         }
 
-        composeTestRule.onNodeWithText("APPEARANCE").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Appearance & motion").assertIsDisplayed()
         composeTestRule.onNodeWithText("Dark Theme").assertIsDisplayed()
         composeTestRule.onNodeWithText("Reduce Motion").assertIsDisplayed()
-        composeTestRule.onNodeWithText("UNITS OF MEASURE").assertIsDisplayed()
-        composeTestRule.onNodeWithText("NOTIFICATIONS").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Notifications & alerts").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Metric System (km, kg)").assertDoesNotExist()
     }
 
     @Test
-    fun privacyHub_renders_lock_transparency_and_data_controls() {
+    fun privacyHub_opens_transparency_and_delete_without_fake_lock_or_export() {
         var openedTransparency = false
         var deleteAccountClicked = false
 
@@ -212,31 +234,21 @@ class SettingsHubComposeUiTest {
             CoupleFitTheme {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     PrivacyHubContent(
-                        biometricLock = false,
-                        onToggleBiometricLock = {},
                         onOpenTransparency = { openedTransparency = true },
-                        onExportData = {},
                         onDeleteAccountClicked = { deleteAccountClicked = true }
                     )
                 }
             }
         }
 
-        // Verify privacy items
-        composeTestRule.onNodeWithText("ACCESS PROTECTION").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Biometric App Lock").assertIsDisplayed()
-        composeTestRule.onNodeWithText("AUDIT & TRANSPARENCY").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Privacy Transparency Center").assertIsDisplayed()
-        composeTestRule.onNodeWithText("DATA MANAGEMENT").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Export Health Telemetry (JSON)").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Delete Account & Data").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Data rights & transparency").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Biometric App Lock").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Export My Telemetry Data (GDPR/CCPA JSON)").assertDoesNotExist()
 
-        // Click Transparency Center
-        composeTestRule.onNodeWithText("Privacy Transparency Center").performClick()
+        composeTestRule.onNodeWithText("Partner Data Transparency & Shared Payloads [Inspect →]").performClick()
         assertTrue(openedTransparency)
 
-        // Click Delete Account
-        composeTestRule.onNodeWithText("Delete Account & Data").performClick()
+        composeTestRule.onNodeWithText("Delete My Account & Telemetry").performScrollTo().performClick()
         assertTrue(deleteAccountClicked)
     }
 }

@@ -69,6 +69,8 @@ data class HealthDashboardUiState(
     val partnerAverageHeartRate: Double = 0.0,
     val partnerAverageOxygenSaturation: Double = 0.0,
     val partnerHasTodayData: Boolean = false,
+    /** Shown on the partner tile in place of a count while they have no data for today; null once they do. */
+    val partnerSyncNote: String? = null,
     val partnerLastUpdated: Long? = null,
     val partnerLastUpdatedLabel: String = "Awaiting sync",
     val yesterdaySteps: Long = 0L,
@@ -112,6 +114,9 @@ class HealthConnectViewModel @Inject constructor(
     val sharingPreferences = preferencesDataStore.sharingPreferencesFlow
 
     private var dbObservationJob: Job? = null
+    // Heart-rate and SpO2 chart collectors; replaced (not stacked) on every observation restart.
+    private var vitalsObservationJob: Job? = null
+    @Volatile private var observedDate: String = ""
     private var partnerListeningJob: Job? = null
     private var sessionObservationJob: Job? = null
     
@@ -265,9 +270,11 @@ class HealthConnectViewModel @Inject constructor(
 
     private fun startObservingLocalDb(partnerId: String = _dashboardState.value.partnerId) {
         dbObservationJob?.cancel()
+        // The day this observation treats as "today"; onDashboardResumed restarts it after midnight.
+        val dateStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
+        observedDate = dateStr
         dbObservationJob = viewModelScope.launch {
-            val dateStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
-            
+
             // Expose combine(myFlow, partnerFlow) from Room repository
             partnerRepository.getCombinedDashboardFlow(partnerId, dateStr).collectLatest { combined ->
                 val myAggregate = combined.myDaily
@@ -281,17 +288,20 @@ class HealthConnectViewModel @Inject constructor(
                 val calories = myAggregate?.totalCalories ?: 0L
                 val hasData = steps > 0L || (myAggregate?.averageHeartRate ?: 0.0) > 0.0
 
-                // Fallback to most recent partner daily record only if today's document hasn't synced yet (PTR-03)
+                // Only today's partner record counts as today (UI-STALE-01). The newest older record
+                // only says when they last synced; PTR-03 used to add it to today's totals.
                 val effectivePartnerDaily = partnerDaily ?: partnerRepository.getLatestPartnerDaily(partnerId)
+                val partnerNow = partnerToday(partnerDaily, effectivePartnerDaily, dateStr)
 
-                val pSteps = effectivePartnerDaily?.steps ?: 0L
+                val pSteps = partnerNow.steps
                 val pProgress = (pSteps.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
-                val pActiveMins = effectivePartnerDaily?.activeMinutes ?: 0L
+                val pActiveMins = partnerNow.activeMinutes
                 val pExProgress = (pActiveMins.toFloat() / 60f).coerceIn(0f, 1f)
-                val pCalories = effectivePartnerDaily?.calories ?: 0L
-                val pAvgHr = effectivePartnerDaily?.avgHr ?: 0.0
-                val pAvgSpo2 = effectivePartnerDaily?.avgSpo2 ?: 0.0
-                val pHasData = effectivePartnerDaily != null && (pSteps > 0L || pAvgHr > 0.0 || effectivePartnerDaily.dateStr == dateStr)
+                val pCalories = partnerNow.calories
+                val pAvgHr = partnerNow.avgHeartRate
+                val pAvgSpo2 = partnerNow.avgSpo2
+                val pHasData = partnerNow.hasTodayData
+                val pSyncNote = if (pHasData) null else partnerSyncNote(partnerNow.lastSyncedDate, dateStr)
                 val pLastUpdated = effectivePartnerDaily?.lastUpdated
                 val pLastUpdatedLabel = if (effectivePartnerDaily != null && effectivePartnerDaily.dateStr != dateStr) {
                     val daysAgo = try {
@@ -318,7 +328,7 @@ class HealthConnectViewModel @Inject constructor(
                 val updatedPartnerNote = if (pSteps > 0L || pHasData) {
                     null
                 } else {
-                    currentDiag.partnerDiagnosticNote ?: "Partner showing 0 steps? Make sure their Samsung Health or Google Fit has Health Connect sync turned ON."
+                    currentDiag.partnerDiagnosticNote ?: PARTNER_NO_STEPS_NOTE
                 }
 
                 _dashboardState.value = _dashboardState.value.copy(
@@ -337,6 +347,7 @@ class HealthConnectViewModel @Inject constructor(
                     partnerAverageHeartRate = pAvgHr,
                     partnerAverageOxygenSaturation = pAvgSpo2,
                     partnerHasTodayData = pHasData,
+                    partnerSyncNote = pSyncNote,
                     partnerLastUpdated = pLastUpdated,
                     partnerLastUpdatedLabel = pLastUpdatedLabel,
                     yesterdaySteps = yesterdayMy,
@@ -348,30 +359,34 @@ class HealthConnectViewModel @Inject constructor(
 
         // Listen to partner's Firestore document and stream to Room (PTR-01)
         startListeningToPartner(_dashboardState.value.coupleId, partnerId)
-        
-        viewModelScope.launch {
-            val now = Instant.now()
-            val start = now.minus(24, ChronoUnit.HOURS).toEpochMilli()
-            val end = now.toEpochMilli()
-            healthDao.getMetricsFlow("HEART_RATE", start, end).collectLatest { metrics ->
-                val formatter = DateTimeFormatter.ofPattern("h a").withZone(ZoneId.systemDefault())
-                val points = metrics.map { 
-                    ChartDataPoint(formatter.format(Instant.ofEpochMilli(it.sourceTimestamp)), it.normalizedValue.toFloat())
+
+        // One parent job: these two used to be launched afresh on every restart and never cancelled,
+        // so collectors with stale 24 h windows piled up and kept writing the charts.
+        vitalsObservationJob?.cancel()
+        vitalsObservationJob = viewModelScope.launch {
+            launch {
+                val now = Instant.now()
+                val start = now.minus(24, ChronoUnit.HOURS).toEpochMilli()
+                val end = now.toEpochMilli()
+                healthDao.getMetricsFlow("HEART_RATE", start, end).collectLatest { metrics ->
+                    val formatter = DateTimeFormatter.ofPattern("h a").withZone(ZoneId.systemDefault())
+                    val points = metrics.map {
+                        ChartDataPoint(formatter.format(Instant.ofEpochMilli(it.sourceTimestamp)), it.normalizedValue.toFloat())
+                    }
+                    _dashboardState.value = _dashboardState.value.copy(heartRatePoints = points)
                 }
-                _dashboardState.value = _dashboardState.value.copy(heartRatePoints = points)
             }
-        }
-        
-        viewModelScope.launch {
-            val now = Instant.now()
-            val start = now.minus(24, ChronoUnit.HOURS).toEpochMilli()
-            val end = now.toEpochMilli()
-            healthDao.getMetricsFlow("OXYGEN_SATURATION", start, end).collectLatest { metrics ->
-                val formatter = DateTimeFormatter.ofPattern("h a").withZone(ZoneId.systemDefault())
-                val points = metrics.map { 
-                    ChartDataPoint(formatter.format(Instant.ofEpochMilli(it.sourceTimestamp)), it.normalizedValue.toFloat())
+            launch {
+                val now = Instant.now()
+                val start = now.minus(24, ChronoUnit.HOURS).toEpochMilli()
+                val end = now.toEpochMilli()
+                healthDao.getMetricsFlow("OXYGEN_SATURATION", start, end).collectLatest { metrics ->
+                    val formatter = DateTimeFormatter.ofPattern("h a").withZone(ZoneId.systemDefault())
+                    val points = metrics.map {
+                        ChartDataPoint(formatter.format(Instant.ofEpochMilli(it.sourceTimestamp)), it.normalizedValue.toFloat())
+                    }
+                    _dashboardState.value = _dashboardState.value.copy(oxygenSaturationPoints = points)
                 }
-                _dashboardState.value = _dashboardState.value.copy(oxygenSaturationPoints = points)
             }
         }
     }
@@ -380,6 +395,10 @@ class HealthConnectViewModel @Inject constructor(
     private var lastForegroundAutoSyncMs: Long = 0L
 
     fun onDashboardResumed() {
+        // Past midnight the observation still keys on yesterday, which would show yesterday as "today".
+        if (observedDate.isNotEmpty() && observedDate != LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)) {
+            startObservingLocalDb()
+        }
         val now = System.currentTimeMillis()
         if (now - lastForegroundAutoSyncMs > 60_000L) {
             lastForegroundAutoSyncMs = now
@@ -410,6 +429,10 @@ class HealthConnectViewModel @Inject constructor(
     }
 
     companion object {
+        /** The partner tile shows "—" (not 0) until they sync today, so the hint speaks to that. */
+        internal const val PARTNER_NO_STEPS_NOTE =
+            "No steps from your partner yet today. Make sure their Samsung Health or Google Fit has Health Connect sync turned ON."
+
         internal fun computeDiagnosticModel(
             availabilityStatus: Int,
             hasPermissions: Boolean,
@@ -467,9 +490,7 @@ class HealthConnectViewModel @Inject constructor(
                 SyncBlockerType.NONE -> Triple("", "", "")
             }
 
-            val partnerNote = if (partnerSteps == 0L && !partnerHasTodayData) {
-                "Partner showing 0 steps? Make sure their Samsung Health or Google Fit has Health Connect sync turned ON."
-            } else null
+            val partnerNote = if (partnerSteps == 0L && !partnerHasTodayData) PARTNER_NO_STEPS_NOTE else null
 
             return SyncDiagnosticUiModel(
                 blockerType = blockerType,

@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.couplefit.ui.theme.VeriPalette
@@ -93,7 +94,9 @@ fun CouplePulseGrid(
     onOpenSync: () -> Unit,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
-    onOpen: ((PulseCard) -> Unit)? = null
+    onOpen: ((PulseCard) -> Unit)? = null,
+    /** Non-null while the partner has no data for today: their tile shows "—" and this, e.g. "Last synced Nov 20". */
+    partnerSyncNote: String? = null
 ) {
     val replay = remember { mutableStateListOf(0, 0, 0, 0, 0) }
     fun bump(i: Int) { if (onOpen != null) onOpen(PulseCard.entries[i]) else replay[i]++ }
@@ -164,17 +167,36 @@ fun CouplePulseGrid(
                     label = pName, fill = Brush.linearGradient(listOf(VeriPalette.Lavender, VeriPalette.Lavender)),
                     core = Color(0xFFB30F6D), coreBounds = floatArrayOf(0.08f, 0f, 0.92f, 1f),
                     value = partnerSteps.toDouble(), unit = "steps", replayKey = replay[2],
+                    valueOverride = if (partnerSyncNote != null) "—" else null,
+                    // One sentence for TalkBack; the visible note below is hidden from it so it isn't read twice.
+                    spokenValue = partnerSyncNote?.let { "no steps yet today, ${it.replaceFirstChar(Char::lowercaseChar)}" },
                     reduceMotion = reduceMotion, onTap = { bump(2) }
-                ) { BlinkDots(reduceMotion) }
+                ) {
+                    if (partnerSyncNote != null) {
+                        Text(
+                            partnerSyncNote,
+                            style = UnitStyle,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clearAndSetSemantics {}
+                        )
+                    } else {
+                        BlinkDots(reduceMotion)
+                    }
+                }
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             VeriRise(4, reduceMotion, Modifier.weight(1f)) {
+                // 0 bpm is no reading, not a measurement: show "—" like the live monitor's "No heart-rate samples".
+                val noHeartRate = heartRate <= 0
                 MetricAura(
                     label = "Heart rate", fill = Brush.linearGradient(listOf(VeriPalette.Ocean, VeriPalette.Ocean)),
                     value = heartRate.toDouble(), unit = "bpm", replayKey = replay[3],
-                    trailing = if (heartRate in 50..100) "Good" else if (heartRate == 0) "—" else "Check",
+                    trailing = if (noHeartRate) null else if (heartRate in 50..100) "Good" else "Check",
+                    valueOverride = if (noHeartRate) "—" else null,
+                    spokenValue = if (noHeartRate) "no reading yet today" else null,
                     reduceMotion = reduceMotion, onTap = { bump(3) }
                 ) { MiniRuler(((heartRate - 40f) / 140f).coerceIn(0f, 1f), replay[3], reduceMotion) }
             }
@@ -210,6 +232,10 @@ private fun MetricAura(
     coreBounds: FloatArray = floatArrayOf(-0.06f, 0.04f, 1.06f, 0.96f),
     drift: Boolean = false,
     trailing: String? = null,
+    /** Replaces the count-up number when there is nothing to count, e.g. "—". */
+    valueOverride: String? = null,
+    /** What TalkBack reads instead of "<value> <unit>" when [valueOverride] is shown. */
+    spokenValue: String? = null,
     middle: @Composable () -> Unit
 ) {
     AuraCard(
@@ -222,14 +248,21 @@ private fun MetricAura(
     ) {
         Text(label, style = LabelStyle, maxLines = 1)
         Spacer(Modifier.height(14.dp))
-        Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.CenterStart) { middle() }
+        // At least 20dp, so a text note can grow at large font scales instead of being clipped.
+        Box(Modifier.fillMaxWidth().heightIn(min = 20.dp), contentAlignment = Alignment.CenterStart) { middle() }
         Spacer(Modifier.height(14.dp))
         Row(
             verticalAlignment = Alignment.Bottom,
             // TalkBack reads one settled sentence instead of the animating digits
-            modifier = Modifier.clearAndSetSemantics { contentDescription = "$label ${value.toLong()} $unit" }
+            modifier = Modifier.clearAndSetSemantics {
+                contentDescription = if (valueOverride != null) "$label, ${spokenValue ?: "no reading"}" else "$label ${value.toLong()} $unit"
+            }
         ) {
-            CountUpText(value, ValueStyle.copy(fontSize = 30.sp), Color.White, replayKey = replayKey, reduceMotion = reduceMotion)
+            if (valueOverride != null) {
+                Text(valueOverride, style = ValueStyle.copy(fontSize = 30.sp), color = Color.White)
+            } else {
+                CountUpText(value, ValueStyle.copy(fontSize = 30.sp), Color.White, replayKey = replayKey, reduceMotion = reduceMotion)
+            }
             Text(" $unit", style = UnitStyle, modifier = Modifier.padding(bottom = 5.dp).weight(1f))
             if (trailing != null) Text(trailing, style = UnitStyle, modifier = Modifier.padding(bottom = 5.dp))
         }

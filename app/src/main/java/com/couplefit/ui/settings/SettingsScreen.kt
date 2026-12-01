@@ -93,10 +93,16 @@ fun SettingsScreen(
     val healthData by healthConnectViewModel.dashboardState.collectAsState()
     val sharingPrefs by healthConnectViewModel.sharingPreferences.collectAsState(initial = com.couplefit.data.local.MetricSharingPreferences())
     val authUiState by authViewModel.uiState.collectAsState()
+    // A guest or "Explore the demo" couple is not a real link: there is nothing to unlink, so the
+    // card offers pairing instead (unlinking it could only fail). Only a real link reaches the dialog.
+    val isDemoCouple = authUiState.userSession?.let { it.coupleId == "couple_demo" || it.partnerId == "partner_demo" } == true
+    val hasRealLink = healthData.isPartnerLinked && !isDemoCouple
 
     var activeHub by remember { mutableStateOf(SettingsHub.PARTNERSHIP) }
     var showPrivacyDetailScreen by remember { mutableStateOf(false) }
     var showUnlinkPartnerDialog by remember { mutableStateOf(false) }
+    // True when the unlink was started from "Re-link / Switch Partner": same unlink, wording about what comes next.
+    var unlinkToSwitchPartner by remember { mutableStateOf(false) }
     var unlinkConfirmationText by remember { mutableStateOf("") }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
@@ -120,13 +126,8 @@ fun SettingsScreen(
         }
     }
 
-    var syncFrequency by rememberSaveable { mutableStateOf("Every 15 min") }
-    var notifyCritical by rememberSaveable { mutableStateOf(true) }
-    var notifyNudges by rememberSaveable { mutableStateOf(true) }
-    var notifySummary by rememberSaveable { mutableStateOf(true) }
-    var quietHoursEnabled by rememberSaveable { mutableStateOf(true) }
-    var useMetric by rememberSaveable { mutableStateOf(true) }
-    var biometricLock by rememberSaveable { mutableStateOf(false) }
+    // Sync schedule, notification, units, biometric-lock and export controls are hidden until they are
+    // wired to real behavior: they used to be screen-only state that reset on every visit.
     var savedBannerVisible by remember { mutableStateOf(false) }
 
     fun triggerAutoSaveNotice() {
@@ -256,14 +257,25 @@ fun SettingsScreen(
                                 PartnershipHubContent(
                                     authUiState = authUiState,
                                     partnerName = healthData.partnerName,
-                                    isPartnerLinked = healthData.isPartnerLinked,
+                                    isPartnerLinked = hasRealLink,
                                     customPhotoUri = customPhotoUri,
                                     onPhotoSelected = { uri ->
                                         authViewModel.updateProfilePhoto(uri.toString())
                                         triggerAutoSaveNotice()
                                     },
-                                    onConnectPartner = { authViewModel.redeemCode(it) },
-                                    onUnlinkClicked = { showUnlinkPartnerDialog = true },
+                                    onPairingClicked = {
+                                        if (hasRealLink) {
+                                            unlinkToSwitchPartner = true
+                                            showUnlinkPartnerDialog = true
+                                        } else {
+                                            authViewModel.openPairing()
+                                            onNavigateBack()
+                                        }
+                                    },
+                                    onUnlinkClicked = {
+                                        unlinkToSwitchPartner = false
+                                        showUnlinkPartnerDialog = true
+                                    },
                                     onSignOutClicked = { showSignOutDialog = true }
                                 )
                             }
@@ -275,11 +287,6 @@ fun SettingsScreen(
                                     onToggleSamsung = {
                                         authViewModel.setSamsungHealthBridge(it)
                                         if (it) showSamsungBridgeDialog = true
-                                        triggerAutoSaveNotice()
-                                    },
-                                    syncFrequency = syncFrequency,
-                                    onSyncFrequencyChange = {
-                                        syncFrequency = it
                                         triggerAutoSaveNotice()
                                     },
                                     sharingPrefs = sharingPrefs,
@@ -324,45 +331,12 @@ fun SettingsScreen(
                                     onToggleMeshGradient = {
                                         onToggleMeshGradient(it)
                                         triggerAutoSaveNotice()
-                                    },
-                                    notifyCritical = notifyCritical,
-                                    onToggleNotifyCritical = {
-                                        notifyCritical = it
-                                        triggerAutoSaveNotice()
-                                    },
-                                    notifyNudges = notifyNudges,
-                                    onToggleNotifyNudges = {
-                                        notifyNudges = it
-                                        triggerAutoSaveNotice()
-                                    },
-                                    notifySummary = notifySummary,
-                                    onToggleNotifySummary = {
-                                        notifySummary = it
-                                        triggerAutoSaveNotice()
-                                    },
-                                    quietHoursEnabled = quietHoursEnabled,
-                                    onToggleQuietHours = {
-                                        quietHoursEnabled = it
-                                        triggerAutoSaveNotice()
-                                    },
-                                    useMetric = useMetric,
-                                    onToggleUseMetric = {
-                                        useMetric = it
-                                        triggerAutoSaveNotice()
                                     }
                                 )
                             }
                             SettingsHub.PRIVACY -> {
                                 PrivacyHubContent(
-                                    biometricLock = biometricLock,
-                                    onToggleBiometricLock = {
-                                        biometricLock = it
-                                        triggerAutoSaveNotice()
-                                    },
                                     onOpenTransparency = { showPrivacyDetailScreen = true },
-                                    onExportData = {
-                                        triggerAutoSaveNotice()
-                                    },
                                     onDeleteAccountClicked = { showDeleteAccountDialog = true }
                                 )
                             }
@@ -394,7 +368,7 @@ fun SettingsScreen(
             title = {
                 val pName = healthData.partnerName.ifBlank { "Partner" }
                 Text(
-                    "Unlink $pName?",
+                    if (unlinkToSwitchPartner) "Switch from $pName?" else "Unlink $pName?",
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -402,10 +376,22 @@ fun SettingsScreen(
             text = {
                 val pName = healthData.partnerName.ifBlank { "your partner" }
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    if (unlinkToSwitchPartner) {
+                        Text(
+                            "To pair again, Alpha first unlinks you from $pName.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                     Text(
                         "Unlinking stops real-time telemetry sharing with $pName, closes all active duels, and freezes your couple streak.",
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    if (unlinkToSwitchPartner) {
+                        Text(
+                            "Then the pairing page opens, where you can invite a partner or enter their code.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                     Text(
                         "To confirm this permanent action, type \"UNLINK\" below:",
                         style = MaterialTheme.typography.bodySmall,
@@ -414,7 +400,8 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = unlinkConfirmationText,
                         onValueChange = { unlinkConfirmationText = it },
-                        placeholder = { Text("Type UNLINK") },
+                        // A label, not a placeholder: it stays visible and names the field for TalkBack.
+                        label = { Text("Type UNLINK to confirm") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -442,7 +429,7 @@ fun SettingsScreen(
                         disabledContainerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.3f)
                     )
                 ) {
-                    Text("Permanently Unlink", fontWeight = FontWeight.Bold)
+                    Text(if (unlinkToSwitchPartner) "Unlink and pair again" else "Permanently Unlink", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -630,7 +617,8 @@ internal fun PartnershipHubContent(
     isPartnerLinked: Boolean,
     customPhotoUri: String? = null,
     onPhotoSelected: (Uri) -> Unit = {},
-    onConnectPartner: (String) -> Unit = {},
+    /** Paired: confirm an unlink first. Not paired: open the pairing page. The caller decides which. */
+    onPairingClicked: () -> Unit = {},
     onUnlinkClicked: () -> Unit,
     onSignOutClicked: () -> Unit
 ) {
@@ -767,12 +755,12 @@ internal fun PartnershipHubContent(
             ) {
                 Column {
                     Text(
-                        "Linked with $partnerName",
+                        if (isPartnerLinked) "Linked with $partnerName" else "Not paired yet",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        if (isPartnerLinked) "Mutual bi-directional telemetry active" else "Awaiting partner connection",
+                        if (isPartnerLinked) "Mutual bi-directional telemetry active" else "Invite your partner or enter their code",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -792,10 +780,7 @@ internal fun PartnershipHubContent(
             }
 
             val currentCoupleId = authUiState.userSession?.coupleId
-            val currentPartnerId = authUiState.userSession?.partnerId
             val context = LocalContext.current
-            var showPairDialog by remember { mutableStateOf(false) }
-            var pairCodeInput by remember { mutableStateOf("") }
 
             if (!currentCoupleId.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -827,56 +812,16 @@ internal fun PartnershipHubContent(
             }
 
             Spacer(modifier = Modifier.height(4.dp))
+            // A paired account can't redeem or mint a code, so this leads to the pairing page,
+            // through an unlink confirmation when there is a link to end first.
             Button(
-                onClick = veriHaptic { showPairDialog = true },
+                onClick = veriHaptic(onPairingClicked),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(percent = 50)
             ) {
                 Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(if (isPartnerLinked) "Re-link / Switch Partner" else "Pair with partner")
-            }
-
-            if (showPairDialog) {
-                AlertDialog(
-                    onDismissRequest = { showPairDialog = false },
-                    title = { Text("Pair With Partner") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                "Enter the 6-digit invite code from your partner's phone:",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            OutlinedTextField(
-                                value = pairCodeInput,
-                                onValueChange = { pairCodeInput = it.filter(Char::isDigit).take(6) },
-                                label = { Text("Invite code") },
-                                singleLine = true,
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                                    keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        Button(
-                            onClick = veriHaptic {
-                                if (pairCodeInput.length == 6) {
-                                    onConnectPartner(pairCodeInput)
-                                    showPairDialog = false
-                                }
-                            }
-                        ) {
-                            Text("Connect")
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = veriHaptic { showPairDialog = false }) {
-                            Text("Cancel")
-                        }
-                    }
-                )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -893,7 +838,8 @@ internal fun PartnershipHubContent(
     }
 
     // Danger Zone: a Veri plate like every other card; red stays on the dot and the action.
-    Card(
+    // Only a real link can be unlinked.
+    if (isPartnerLinked) Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -937,8 +883,6 @@ internal fun HealthSyncHubContent(
     onManagePermissions: () -> Unit,
     isSamsungConnected: Boolean,
     onToggleSamsung: (Boolean) -> Unit,
-    syncFrequency: String,
-    onSyncFrequencyChange: (String) -> Unit,
     sharingPrefs: com.couplefit.data.local.MetricSharingPreferences,
     onToggleSteps: (Boolean) -> Unit,
     onToggleWorkouts: (Boolean) -> Unit,
@@ -1087,7 +1031,7 @@ internal fun HealthSyncHubContent(
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
         ) {
             Text(
-                "Wearable bridges & schedule",
+                "Wearable bridges",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1098,29 +1042,6 @@ internal fun HealthSyncHubContent(
                 checked = isSamsungConnected,
                 onCheckedChange = onToggleSamsung
             )
-            Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-            Text(
-                "Background Sync Schedule",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                listOf("Every 15 min", "Hourly", "Manual").forEach { freq ->
-                    val isFreqSelected = syncFrequency == freq
-                    FilterChip(
-                        selected = isFreqSelected,
-                        onClick = { onSyncFrequencyChange(freq) },
-                        label = { Text(freq, fontSize = 11.sp) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
-                }
-            }
         }
     }
 
@@ -1187,17 +1108,7 @@ internal fun ExperienceHubContent(
     liquidGlassEnabled: Boolean = true,
     onToggleLiquidGlass: (Boolean) -> Unit = {},
     meshGradientEnabled: Boolean = false,
-    onToggleMeshGradient: (Boolean) -> Unit = {},
-    notifyCritical: Boolean,
-    onToggleNotifyCritical: (Boolean) -> Unit,
-    notifyNudges: Boolean,
-    onToggleNotifyNudges: (Boolean) -> Unit,
-    notifySummary: Boolean,
-    onToggleNotifySummary: (Boolean) -> Unit,
-    quietHoursEnabled: Boolean,
-    onToggleQuietHours: (Boolean) -> Unit,
-    useMetric: Boolean,
-    onToggleUseMetric: (Boolean) -> Unit
+    onToggleMeshGradient: (Boolean) -> Unit = {}
 ) {
     Card(
         modifier = Modifier
@@ -1232,86 +1143,12 @@ internal fun ExperienceHubContent(
             )
         }
     }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = RoundedCornerShape(AppSpacing.md)),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
-        ) {
-            Text(
-                "Notifications & alerts",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SettingsSwitchRow(
-                title = "Partner Nudges & Cheers",
-                subtitle = "High-priority push notifications",
-                checked = notifyNudges,
-                onCheckedChange = onToggleNotifyNudges
-            )
-            SettingsSwitchRow(
-                title = "Milestone Celebrations",
-                subtitle = "Ring closure and 10k step alerts",
-                checked = notifySummary,
-                onCheckedChange = onToggleNotifySummary
-            )
-            SettingsSwitchRow(
-                title = "Critical Biometric Alerts",
-                subtitle = "Urgent high/low pulse notifications",
-                checked = notifyCritical,
-                onCheckedChange = onToggleNotifyCritical
-            )
-            SettingsSwitchRow(
-                title = "Quiet Hours (22:00 – 07:00)",
-                subtitle = "Mute non-critical alerts during sleep",
-                checked = quietHoursEnabled,
-                onCheckedChange = onToggleQuietHours
-            )
-        }
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = RoundedCornerShape(AppSpacing.md)),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
-        ) {
-            Text(
-                "Measurement system",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SettingsSwitchRow(
-                title = "Metric System (km, kg)",
-                subtitle = "Switch OFF for Imperial units (mi, lbs)",
-                checked = useMetric,
-                onCheckedChange = onToggleUseMetric
-            )
-        }
-    }
+    // Notification and measurement-unit switches return here once something reads them.
 }
 
 @Composable
 internal fun PrivacyHubContent(
-    biometricLock: Boolean,
-    onToggleBiometricLock: (Boolean) -> Unit,
     onOpenTransparency: () -> Unit,
-    onExportData: () -> Unit,
     onDeleteAccountClicked: () -> Unit
 ) {
     Card(
@@ -1336,18 +1173,8 @@ internal fun PrivacyHubContent(
                 text = "Partner Data Transparency & Shared Payloads [Inspect →]",
                 onClick = onOpenTransparency
             )
-            Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-            SettingsSwitchRow(
-                title = "Biometric App Lock",
-                subtitle = "Require fingerprint/face to open Alpha",
-                checked = biometricLock,
-                onCheckedChange = onToggleBiometricLock
-            )
-            Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-            SettingsClickableRow(
-                text = "Export My Telemetry Data (GDPR/CCPA JSON)",
-                onClick = onExportData
-            )
+            // Biometric App Lock and data export return here once they exist; the lock switch
+            // protected nothing and export only flashed "Saved".
         }
     }
 

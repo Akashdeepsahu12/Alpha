@@ -60,7 +60,9 @@ fun VeriTodayDetails(
     onOpenChallenges: () -> Unit,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
-    onOpenTogether: () -> Unit = {}
+    onOpenTogether: () -> Unit = {},
+    /** False until the partner syncs today; the lead card then waits instead of comparing against 0. */
+    partnerHasTodayData: Boolean = true
 ) {
     val pName = partnerName.ifBlank { "Partner" }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -72,7 +74,7 @@ fun VeriTodayDetails(
                 modifier = Modifier.semantics { heading() }
             )
         }
-        VeriRise(1, reduceMotion) { LeadCard(pName, mySteps, partnerSteps, reduceMotion, onOpenTogether) }
+        VeriRise(1, reduceMotion) { LeadCard(pName, mySteps, partnerSteps, partnerHasTodayData, reduceMotion, onOpenTogether) }
         VeriRise(2, reduceMotion) { CheerRow(pName, onSendCheer, reduceMotion) }
         VeriRise(3, reduceMotion) { ChallengeCard(challenge, pName, onOpenChallenges, reduceMotion) }
     }
@@ -80,16 +82,27 @@ fun VeriTodayDetails(
 
 /** Veri "Time in range": jade field, salmon-to-red bar, lime marker at your share of the steps. */
 @Composable
-private fun LeadCard(partnerName: String, mySteps: Long, partnerSteps: Long, reduceMotion: Boolean, onOpen: () -> Unit) {
+private fun LeadCard(
+    partnerName: String,
+    mySteps: Long,
+    partnerSteps: Long,
+    partnerHasTodayData: Boolean,
+    reduceMotion: Boolean,
+    onOpen: () -> Unit
+) {
     val total = mySteps + partnerSteps
-    val share = if (total > 0) mySteps.toFloat() / total else 0.5f
+    val share = if (total > 0 && partnerHasTodayData) mySteps.toFloat() / total else 0.5f
     val diff = mySteps - partnerSteps
+    // First name: "AkashDeep Sahu +5,928" wrapped to two lines at 30 sp.
+    val partnerFirst = com.couplefit.domain.model.firstNameOf(partnerName)
     val headline = when {
+        !partnerHasTodayData -> "Waiting for $partnerFirst"
         total == 0L -> "Even"
         diff > 0 -> "You +${"%,d".format(diff)}"
-        diff < 0 -> "$partnerName +${"%,d".format(abs(diff))}"
+        diff < 0 -> "$partnerFirst +${"%,d".format(abs(diff))}"
         else -> "Tied"
     }
+    val showStepsUnit = partnerHasTodayData && total > 0L
     AuraCard(
         fill = Brush.linearGradient(listOf(VeriPalette.Jade, VeriPalette.Jade)),
         reduceMotion = reduceMotion,
@@ -106,8 +119,9 @@ private fun LeadCard(partnerName: String, mySteps: Long, partnerSteps: Long, red
         MarkerBar(share, replayKey = 0, reduceMotion = reduceMotion)
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(headline, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Light, modifier = Modifier.weight(1f))
-            Text("steps", color = Color.White, fontSize = Label, modifier = Modifier.padding(bottom = 5.dp))
+            // An explicit line height: the inherited one is smaller than 30 sp, so a wrapped headline overlapped itself.
+            Text(headline, color = Color.White, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Light, modifier = Modifier.weight(1f))
+            if (showStepsUnit) Text("steps", color = Color.White, fontSize = Label, modifier = Modifier.padding(bottom = 5.dp))
         }
         Spacer(Modifier.height(8.dp))
         Row {

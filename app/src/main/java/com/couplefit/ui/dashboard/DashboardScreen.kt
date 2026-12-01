@@ -387,8 +387,14 @@ fun DashboardScreen(
             }
 
 
+            // The diagnostic banner above already covers these two blockers when it has detected
+            // them; the notices below stand in only when it hasn't, so each problem shows one card.
+            val bannerBlocker = healthData.syncDiagnostic.blockerType
+
             // 1. Health Connect missing or outdated
-            if (!healthData.isHealthConnectAvailable) {
+            if (!healthData.isHealthConnectAvailable &&
+                bannerBlocker != com.couplefit.ui.dashboard.components.SyncBlockerType.SDK_UPDATE_REQUIRED
+            ) {
                 com.couplefit.ui.veri.VeriNoticeCard(
                     title = "Health Connect needed",
                     body = "Install or update Health Connect so Alpha can read your steps and heart rate.",
@@ -403,7 +409,9 @@ fun DashboardScreen(
             }
 
             // 2. Health Connect present but read permissions not granted yet
-            if (healthData.isHealthConnectAvailable && !healthData.hasPermissions) {
+            if (healthData.isHealthConnectAvailable && !healthData.hasPermissions &&
+                bannerBlocker != com.couplefit.ui.dashboard.components.SyncBlockerType.PERMISSION_REVOKED
+            ) {
                 com.couplefit.ui.veri.VeriNoticeCard(
                     title = "Connect your health data",
                     body = "Allow read access to steps and heart rate. Alpha never writes to Health Connect.",
@@ -453,6 +461,7 @@ fun DashboardScreen(
                 isSyncing = healthData.isSyncing,
                 onOpenSync = { showSyncSheet = true },
                 reduceMotion = reduceMotion,
+                partnerSyncNote = healthData.partnerSyncNote,
                 modifier = Modifier
                     .padding(horizontal = AppSpacing.md)
                     .padding(bottom = AppSpacing.md),
@@ -469,7 +478,8 @@ fun DashboardScreen(
             // Couple pace: yesterday vs today on one track; the slide pill cheers the partner.
             val paceToday = healthData.steps + healthData.partnerSteps
             val pacePrevious = healthData.yesterdaySteps + healthData.yesterdayPartnerSteps
-            val pacePartner = healthData.partnerName.ifBlank { "Partner" }
+            // First name keeps "Slide to cheer …" from truncating on a phone-width pill.
+            val pacePartner = com.couplefit.domain.model.firstNameOf(healthData.partnerName)
             com.couplefit.ui.veri.GlassCompareCard(
                 title = "Couple pace",
                 subtitle = shortSync,
@@ -569,6 +579,7 @@ fun DashboardScreen(
                 partnerName = healthData.partnerName,
                 mySteps = healthData.steps,
                 partnerSteps = healthData.partnerSteps,
+                partnerHasTodayData = healthData.partnerSyncNote == null,
                 challenge = challengeState.activeChallenge,
                 onSendCheer = { cheer -> healthConnectViewModel.sendNudgeToPartner(cheer) },
                 onOpenChallenges = onViewAllChallenges,
@@ -580,8 +591,9 @@ fun DashboardScreen(
             )
 
             
-            // Dock scroll clearance (GLS-10, APL-03)
-            Spacer(modifier = Modifier.height(96.dp))
+            // Dock scroll clearance (GLS-10, APL-03). The dock sits above the gesture bar, so the
+            // clearance must too; without the inset the last card ended under the dock.
+            Spacer(modifier = Modifier.navigationBarsPadding().height(96.dp))
         }
         
         // Custom Astryx Animated Refresh Indicator (AST-01)

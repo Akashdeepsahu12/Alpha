@@ -69,9 +69,8 @@ class HealthTrendsViewModel @Inject constructor(
             preferencesDataStore.partnerNameFlow.collectLatest { name ->
                 val resolved = name?.takeIf { it.isNotBlank() && it != com.couplefit.domain.model.PARTNER_FALLBACK_NAME }
                     ?: com.couplefit.domain.model.PARTNER_FALLBACK_NAME
-                _uiState.value = _uiState.value.copy(
-                    partnerName = resolved
-                )
+                // Atomic: the horizon collector writes the same state from another coroutine.
+                _uiState.update { it.copy(partnerName = resolved) }
             }
         }
     }
@@ -85,7 +84,12 @@ class HealthTrendsViewModel @Inject constructor(
         }
     }
 
-    private fun loadAllHorizons(partnerId: String) {
+    /**
+     * Collects in the caller's coroutine, so collectLatest cancels it when the session changes.
+     * It used to launch a fresh collector per emission and never stop the old ones, so a collector
+     * for an earlier partner id (the placeholder at cold start) kept overwriting the trends.
+     */
+    private suspend fun loadAllHorizons(partnerId: String) {
         val today = LocalDate.now()
         val iso = DateTimeFormatter.ISO_LOCAL_DATE
 
@@ -105,24 +109,24 @@ class HealthTrendsViewModel @Inject constructor(
         val yearStart = today.minusDays(364).format(iso)
         val yearEnd = dayStart
 
-        viewModelScope.launch {
-            combine(
-                healthDao.getDailyAggregatesBetweenFlow(yearStart, yearEnd),
-                healthDao.getPartnerDailyBetweenFlow(partnerId, yearStart, yearEnd)
-            ) { myHistory, partnerHistory ->
-                val day = computeHorizonData("Day", 1, dayStart, dayEnd, myHistory, partnerHistory, 10_000L)
-                val week = computeHorizonData("Week", 7, weekStart, weekEnd, myHistory, partnerHistory, 70_000L)
-                val month = computeHorizonData("Month", 30, monthStart, monthEnd, myHistory, partnerHistory, 300_000L)
-                val year = computeHorizonData("Year", 365, yearStart, yearEnd, myHistory, partnerHistory, 3_650_000L)
+        combine(
+            healthDao.getDailyAggregatesBetweenFlow(yearStart, yearEnd),
+            healthDao.getPartnerDailyBetweenFlow(partnerId, yearStart, yearEnd)
+        ) { myHistory, partnerHistory ->
+            val day = computeHorizonData("Day", 1, dayStart, dayEnd, myHistory, partnerHistory, 10_000L)
+            val week = computeHorizonData("Week", 7, weekStart, weekEnd, myHistory, partnerHistory, 70_000L)
+            val month = computeHorizonData("Month", 30, monthStart, monthEnd, myHistory, partnerHistory, 300_000L)
+            val year = computeHorizonData("Year", 365, yearStart, yearEnd, myHistory, partnerHistory, 3_650_000L)
 
-                _uiState.value = _uiState.value.copy(
+            _uiState.update {
+                it.copy(
                     dayData = day,
                     weekData = week,
                     monthData = month,
                     yearData = year
                 )
-            }.collect()
-        }
+            }
+        }.collect()
     }
 
     private fun computeHorizonData(
