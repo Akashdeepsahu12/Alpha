@@ -330,3 +330,31 @@ All future milestone tasks must satisfy the four non-negotiable verification gat
 | **AUTH-CO-01** | Coroutines | The inner `catch (e: Exception)` around `GetSignInWithGoogleOption` also catches coroutine `CancellationException` and starts the fallback request. Pre-existing. | Rethrow `CancellationException` before the generic catch. |
 | **AUTH-UX-01** | UX | A genuine back-out (`[16] Cancelled by user.`) is still shown as an error card with that raw text. Pre-existing. | Show nothing for a user cancel in `AuthViewModel.signInWithGoogle`. |
 | **DEP-AUTH-01** | Dependencies | credentials 1.3.0 / googleid 1.1.1 / Firebase BoM 33.5.1 are behind (1.6.0 / 1.2.1 / 35.2.0); BoM 34+ drops the `-ktx` artifacts. | Separate upgrade phase. |
+
+## UI audit follow-ups (2026-12-02)
+
+From the UI audit in [`Fixinglist.md`](Fixinglist.md) section "UI audit: pairing path and honest UI". Found but not changed in that pass.
+
+| ID | Area | Issue | Proposed fix |
+|---|---|---|---|
+| **SET-FAKE-02** | Settings | The hidden controls (`SET-FAKE-01`) are wanted features with no implementation: notification preferences, imperial units, biometric app lock (needs `androidx.biometric` and a lock gate), a GDPR/CCPA JSON export, and a user-chosen sync cadence. | Build each behind a real persisted preference and a consumer, then restore its control. |
+| **PAIR-NAV-01** | Pairing | On the pairing page, the back chip goes to the sign-in screen even though the person is still signed in. The session collector can then bounce them back to pairing on the next profile snapshot. Pre-existing. | For a signed-in, unpaired account, replace the back chip with "Signed in as … · Sign out", or hide it. |
+| **TROPHY-01** | Challenges | There is no trophy or milestone system, so the vault is an empty state. | Derive trophies from finished challenges (first win, streaks) once the archive has data. |
+| **TEST-STALE-02** | Tests | `NavigationComposeUiTest` still asserts "Trophies & Vault", but the segmented control says "Trophies". It compiles but would fail on a device. Pre-existing. | Update the assertion to the current label. |
+| **UI-VER-02** | Verification | The sign-in, pairing (invite, QR, NFC) and enter-code screens were not re-checked on device, because the emulator account is paired and the owner kept the pair. | Check them with an unpaired test account. |
+| **UI-FLASH-01** | Dashboard | At cold start, the diagnostic banner shows "Health Permissions Required" until the first permission check completes, even when every permission is granted (seen on emulator-5554). Pre-existing. | Hold the banner until the first check completes, or start from an unknown state rather than `false`. |
+| **CO-CANCEL-02** | Coroutines | `HealthConnectViewModel`'s `catch (e: Exception)` around `deletePartnerDailyData` also swallows `CancellationException` (kotlin-reviewer, pre-existing). | Rethrow `CancellationException` first. |
+| **A11Y-TILE-01** | Accessibility | The lavender edge of the partner tile gives white text about 2.2:1 where the label sits near the edge. Trends' "Permission needed" offers no direct action (a11y-architect, pre-existing / low). | Darken the tile edge or inset the label; make the Trends status row open the permission request. |
+
+## Release v2.0.3 follow-ups (2026-12-02)
+
+From [`Fixinglist.md`](Fixinglist.md) section "Release v2.0.3, README second pass and CI". Found but not changed in that pass.
+
+| ID | Area | Issue | Proposed fix |
+|---|---|---|---|
+| **REL-GH-01** | Release | Releases ship as `release/*.apk` plus a git tag. The repository has no GitHub Release page, and its About box shows no description, website or topics. | Publish a GitHub Release for each tag with the APK attached, and set the About description and topics. Needs the owner's GitHub session (no `gh` CLI on the release machine). |
+| **CI-VERIFY-01** | CI | The Firebase-config step was verified locally (the plugin accepts the placeholder, lint has 0 errors) but not yet on GitHub Actions. A cold run must finish lint, tests and both builds inside the 30-minute timeout. | Check the first run; raise `timeout-minutes` or split jobs if it times out. |
+| **CI-SECRET-01** | CI | CI builds use a placeholder Firebase config, so CI's APK artifacts cannot reach Firebase (they are unsigned anyway). | Add the real config as the `GOOGLE_SERVICES_JSON` repository secret if CI-built APKs should work. |
+| **LINT-WARN-01** | Lint | `lintDebug` reports 179 warnings (0 errors). | Triage by category; fix or record a lint baseline. |
+| **DOC-README-09** | Docs | `architecture.svg` is still the hand-made legacy diagram, outlined in place by `retype.mjs`. | Rebuild it in the generator, as `pairing.svg` was. |
+| **DOC-README-10** | Docs | The README art was checked in Chromium only. | Spot-check Safari and Firefox. |

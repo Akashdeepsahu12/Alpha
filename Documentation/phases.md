@@ -1911,3 +1911,18 @@ Execute a holistic, cohesive redesign of CoupleFit's visual hierarchy, surfaces,
 - **Key Deliverables**: this PC's debug key and a new release key registered in Firebase `couplefit-6053a`; release builds signed from the gitignored `keystore.properties` (unsigned without it); `[16] Account reauth failed` / `[28444]` shown as a sign-in failure with the SHA-1 to register in debug builds, while a real back-out stays a cancel.
 - **Follow-ups**: [`triage.md`](triage.md) "Google sign-in follow-ups" (`AUTH-SHA-04`, `AUTH-SHA-05`, `AUTH-LOG-01`, `AUTH-CO-01`, `AUTH-UX-01`, `DEP-AUTH-01`).
 - **Release Tag**: `v2.0.2` ([release notes](RELEASE_NOTES_v2.0.2.md))
+
+## Fix: Pairing path & honest UI audit (`SET-PAIR-01`, `SET-FAKE-01`, `UI-STALE-01`, `UI-HONEST-02`…`04`) 🧭
+- **Target Specifications**: owner request "once signed in take me to the pairing partner page; check the UI and fix mistakes, ask before big visible changes"; [`Fixinglist.md`](Fixinglist.md) section "UI audit: pairing path and honest UI"
+- **Status**: Implemented and verified on emulator-5554 2026-12-02, with a release-signed build installed over v2.0.2. `testDebugUnitTest` 244/244, `compileDebugAndroidTestKotlin` green. ECC kotlin, a11y, code and security reviews found nothing critical, and their fixes are in. Released in v2.0.3 on 2026-12-02.
+- **Owner decisions**: keep the TaleOrbit ↔ AkashDeep Sahu pair (no unlink on the emulator) and route "Re-link / Switch Partner" through the unlink confirmation to the pairing page; hide controls that do nothing; replace invented Trophies data with honest empty states; count only today's partner data as today.
+- **Key Deliverables**: Settings pairing path; `ui/healthconnect/PartnerToday.kt` (today-only partner figures, "Last synced …"); one card per Health Connect blocker; "Who's ahead" overlap fix; "—" for missing heart rate and partner steps; dock clearance on Today and Challenges; honest Trophies, Trends status and Couple Hub sharing rows; Trends collector leak fixed.
+- **Follow-ups**: [`triage.md`](triage.md) "UI audit follow-ups" (`SET-FAKE-02`, `PAIR-NAV-01`, `TROPHY-01`, `TEST-STALE-02`, `UI-VER-02`).
+- **Release Tag**: `v2.0.3` ([release notes](RELEASE_NOTES_v2.0.3.md))
+
+## Release v2.0.3, README second pass and CI (`REL-203`, `DOC-README-05`…`08`, `LINT-API-01`, `CI-FIREBASE-01`) 🎬
+- **Target Specifications**: owner request "customize the readme file in github, give more typography and motion graphics, push the new release, make sure it looks full complete, then push to main"; [`Fixinglist.md`](Fixinglist.md) section "Release v2.0.3, README second pass and CI"; [`README_ARTWORK.md`](README_ARTWORK.md)
+- **Status**: Done 2026-12-02. `testDebugUnitTest` 244/244 in 43 suites, `compileDebugAndroidTestKotlin` green, `lintDebug` 0 errors; signed `assembleRelease` verified with `apksigner` and `aapt2` and installed over v2.0.2 on emulator-5554.
+- **Key Deliverables**: `release/Alpha-v2.0.3.apk` (version code 5); five new README scenes (`release`, `manifesto`, `install`, `terminal`, `timeline`), a rebuilt `pairing` scene, a tenth chapter with roadmap and release history; one `RELEASE` record for the numbers the art repeats; the download button's shimmer fixed (id collision); the NewApi lint error fixed; CI given a Firebase config (secret or placeholder) so lint, tests and builds can run.
+- **Follow-ups**: [`triage.md`](triage.md) "Release v2.0.3 follow-ups".
+- **Release Tag**: `v2.0.3` ([release notes](RELEASE_NOTES_v2.0.3.md))
