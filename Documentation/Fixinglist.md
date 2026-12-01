@@ -5215,3 +5215,22 @@ The owner asked for the GitHub README to get more typography and motion graphics
 - The font engine's line widths match Chromium's kerned `measureText` to 0.1 px for all four faces.
 - Each SVG was inspected as an `<img>` in Chromium; animation states were checked with the Web Animations API (reels land on 2, 5, 0, 24H, 8 and 227; the screens tour and its copy stay in sync).
 - **Not verified**: Safari and Firefox rendering.
+
+## Google sign-in: unregistered signing key (2026-12-01)
+
+The owner reported that Google sign-in failed. Reproduced on emulator-5554: Play services logged `Server returned error: This android application is not registered to use OAuth2.0`, Credential Manager raised `GetCredentialCancellationException: [16] Account reauth failed.`, and the sign-in screen showed that raw text. Runbook: [GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md).
+
+| ID | Category | Description & Root Cause | Correction / Action | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **`AUTH-SHA-01`** | 🔴 **Auth / config** | `~/.android/debug.keystore` was regenerated on 2026-11-19 (new SHA-1 `20:8A:…:A7:50`). Firebase only knew the previous key (`45:FD:…:8D:7E`), so Google refused ID tokens for every debug build and for the published v2.0.1 APK, which was signed with the same key. The local `google-services.json` was stale too (`oauth_client: []`). | Registered this PC's debug SHA-1 and SHA-256 with `firebase apps:android:sha:create`; refreshed the local `app/google-services.json`, which now lists an Android OAuth client per key. The old key stays registered. | 🟢 Resolved |
+| **`AUTH-SHA-02`** | 🟠 **Release signing** | `buildTypes.release` used `signingConfigs.getByName("debug")`, so a release's identity depended on whichever machine built it (also flagged in `EGM_FULL_APP_REVIEW.md`). | Dedicated release key `~/.couplefit/couplefit-release.jks` (RSA 4096, 10,000 days), read from the gitignored `keystore.properties` with missing keys rejected by name; SHA-1 `A1:0D:…:5F:C0` and SHA-256 registered. Without the file, release is left unsigned instead of debug-signed. `.gitignore` now covers `keystore.properties`, `*.jks`, `*.keystore`. | 🟢 Resolved |
+| **`AUTH-SHA-03`** | 🟡 **Error handling** | The rejection arrives as a *cancellation*, so the app logged "cancelled by user" and showed "[16] Account reauth failed." A `[28444]` rejection would instead have fallen back to `GetGoogleIdOption` and been reported as "No Google credentials available". | `FirebaseAuthManager.signingKeyRejectionMessage` classifies "Account reauth failed", `[28444]` and "Developer console is not set up correctly" as a rejection: no fallback, a plain message, and in debug builds the APK's signing SHA-1 to register. A bare `[16]` is not matched, because a real back-out is `[16] Cancelled by user.` (captured on device). | 🟢 Resolved |
+
+**Verification**:
+- Before: emulator-5554, debug build signed `20:8A:…` → `[16] Account reauth failed.` and the OAuth2 "not registered" log line.
+- After: same emulator and account → "Choose an account to continue to Alpha" → `FirebaseAuthManager: Successfully signed in with Google`, then the Today dashboard. Back on the account picker logs `[16] Cancelled by user.` and is treated as a cancel.
+- `FirebaseAuthManagerSignInErrorTest` 7/7 (written first, seen failing). Full `testDebugUnitTest` 234/234; `compileDebugAndroidTestKotlin` green.
+- `assembleRelease` output verified with `apksigner`: signer SHA-1 `a10da09c…5fc0`.
+- ECC `code-reviewer`, `security-reviewer`, `kotlin-reviewer`: approve, no critical/high findings. Their medium findings (bare `[16]` match, assertive message, unchecked `keystore.properties` keys) were fixed.
+- Released as v2.0.2 (2026-12-02): `release/Alpha-v2.0.2.apk` (SHA-256 `82527d68…0dd3`) installed fresh on emulator-5554 signs in to the dashboard; signer `a10da09c…`, `versionCode 4`.
+- **Not verified**: a physical phone; the CI release artifact (now unsigned).

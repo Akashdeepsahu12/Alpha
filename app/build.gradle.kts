@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -10,6 +12,13 @@ plugins {
     alias(libs.plugins.firebase.perf)
 }
 
+// Release signing lives outside the repo (Documentation/GOOGLE_SIGN_IN.md). Without
+// keystore.properties the release APK is left unsigned instead of being signed with a
+// machine's auto-generated debug key, whose SHA-1 Google Sign-In does not know.
+val releaseKeystore: Properties? = rootProject.file("keystore.properties")
+    .takeIf { it.exists() }
+    ?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
+
 android {
     namespace = "com.couplefit"
     compileSdk = 35
@@ -18,12 +27,24 @@ android {
         applicationId = "com.couplefit"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "2.0.1"
+        versionCode = 4
+        versionName = "2.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    signingConfigs {
+        releaseKeystore?.let { props ->
+            fun prop(key: String) = requireNotNull(props.getProperty(key)) { "keystore.properties is missing $key" }
+            create("release") {
+                storeFile = file(prop("storeFile")) // absolute, or relative to app/
+                storePassword = prop("storePassword")
+                keyAlias = prop("keyAlias")
+                keyPassword = prop("keyPassword")
+            }
         }
     }
 
@@ -35,7 +56,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
         debug {
             isMinifyEnabled = false

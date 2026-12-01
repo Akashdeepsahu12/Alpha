@@ -6,11 +6,11 @@
 
 <br/><br/>
 
-<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.1.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.1, 36 MB, Android 10 and newer"/></a>
+<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.2.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.2, 36 MB, Android 10 and newer"/></a>
 
 <br/><br/>
 
-![Version](https://img.shields.io/badge/version-2.0.1-E3F23C?style=flat-square&labelColor=121413)
+![Version](https://img.shields.io/badge/version-2.0.2-E3F23C?style=flat-square&labelColor=121413)
 ![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3F6152?style=flat-square&logo=android&logoColor=white&labelColor=121413)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-E0409A?style=flat-square&logo=kotlin&logoColor=white&labelColor=121413)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-3F6152?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=121413)
@@ -244,17 +244,17 @@ firestore.rules          Firestore security rules
 <img src=".github/readme/chapter-install.svg" width="100%" alt="Chapter 8. Get the APK. Sideload it on Android 10 or newer."/>
 
 <div align="center">
-<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.1.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.1, 36 MB, Android 10 and newer"/></a>
+<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.2.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.2, 36 MB, Android 10 and newer"/></a>
 </div>
 
 | | |
 | :-- | :-- |
-| **File** | [`release/Alpha-v2.0.1.apk`](release/Alpha-v2.0.1.apk) |
-| **Version** | 2.0.1 (version code 3) |
+| **File** | [`release/Alpha-v2.0.2.apk`](release/Alpha-v2.0.2.apk) |
+| **Version** | 2.0.2 (version code 4) |
 | **Package** | `com.couplefit` |
 | **Size** | 36 MB |
 | **Requires** | Android 10 (API 29) or newer, plus [Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata) on Android 10–13 (it's built into Android 14+) |
-| **SHA-256** | `9a0b8cb15416222159628b52c8ad27bd4896905f79e5013c03a55e180b4bd945` |
+| **SHA-256** | `82527d6821e1c2fe50a5f3134401f7ec1d1c0da58589ecfaa0e745bffb2c0dd3` |
 
 1. Download the APK on your Android phone using the button above.
 2. Open it. If Android asks, allow **Install unknown apps** for your browser or file manager.
@@ -262,17 +262,17 @@ firestore.rules          Firestore security rules
 4. Pair with your partner using a code, a QR scan or an NFC tap.
 
 > [!NOTE]
-> This is a sideload build signed with a development key, not a Play Store release. If you later install a build signed with a different key, uninstall this one first.
+> This is a sideload build, not a Play Store release. From v2.0.2 it is signed with Alpha's own release key, so **if you installed v2.0.1, uninstall it first**: Android won't update an app across signing keys. Then sign in again.
 
 <details>
 <summary><b>Verify the download (optional)</b></summary>
 <br/>
 
 ```powershell
-Get-FileHash .\Alpha-v2.0.1.apk -Algorithm SHA256
+Get-FileHash .\Alpha-v2.0.2.apk -Algorithm SHA256
 ```
 ```bash
-sha256sum Alpha-v2.0.1.apk
+sha256sum Alpha-v2.0.2.apk
 ```
 The output should match the SHA-256 in the table above.
 
@@ -351,7 +351,7 @@ See [`Documentation/README_ARTWORK.md`](Documentation/README_ARTWORK.md) for the
 
 ### 📚 Documentation
 
-Detailed design notes, phase plans and release notes live in [`Documentation/`](Documentation/). Start at the [index](Documentation/INDEX.md), or read the [v2.0.1 release notes](Documentation/RELEASE_NOTES_v2.0.1.md).
+Detailed design notes, phase plans and release notes live in [`Documentation/`](Documentation/). Start at the [index](Documentation/INDEX.md), or read the [v2.0.2 release notes](Documentation/RELEASE_NOTES_v2.0.2.md).
 
 ### 📄 License
 

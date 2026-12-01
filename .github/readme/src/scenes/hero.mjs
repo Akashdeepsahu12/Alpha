@@ -20,7 +20,7 @@ export function hero() {
   const wrap = (cls, delay, inner, extra = '') => `<g class="${cls}" style="animation-delay:${delay}s"${extra}>${inner}</g>`;
 
   // ---- top bar -----------------------------------------------------------------
-  doc.add(wrap('fade', 0.05, kicker(doc, 'COUPLEFIT · ANDROID 10+ · v2.0.1', { x: X, y: 84 })));
+  doc.add(wrap('fade', 0.05, kicker(doc, 'COUPLEFIT · ANDROID 10+ · v2.0.2', { x: X, y: 84 })));
   doc.style(
     '@keyframes live{0%,100%{opacity:1}50%{opacity:.25}}',
     '.live{animation:live 1.6s ease-in-out infinite}',

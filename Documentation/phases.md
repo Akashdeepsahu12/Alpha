@@ -1904,3 +1904,10 @@ Execute a holistic, cohesive redesign of CoupleFit's visual hierarchy, surfaces,
 - **Status**: Implemented and checked in Chromium (2026-12-01). No app code changed.
 - **Key Deliverables**: a dependency-free generator in `.github/readme/src/` (OpenType outline and kerning reader, dot-matrix face, scene kit) producing 17 animated SVGs; the pairing and architecture diagrams retyped with a fixed reduced-motion fallback; `README.md` rewritten as nine chapters with corrected backend facts.
 - **Release Tag**: none (documentation only)
+
+## Fix: Google Sign-In signing keys (`AUTH-SHA-01`…`03`) 🔑
+- **Target Specifications**: owner report "unable to sign in to Google"; [`GOOGLE_SIGN_IN.md`](GOOGLE_SIGN_IN.md); [`Fixinglist.md`](Fixinglist.md) section "Google sign-in"
+- **Status**: Released as **v2.0.2** (2026-12-02). Verified on emulator-5554 with both the debug build and the release APK: real Google sign-in reaches the dashboard.
+- **Key Deliverables**: this PC's debug key and a new release key registered in Firebase `couplefit-6053a`; release builds signed from the gitignored `keystore.properties` (unsigned without it); `[16] Account reauth failed` / `[28444]` shown as a sign-in failure with the SHA-1 to register in debug builds, while a real back-out stays a cancel.
+- **Follow-ups**: [`triage.md`](triage.md) "Google sign-in follow-ups" (`AUTH-SHA-04`, `AUTH-SHA-05`, `AUTH-LOG-01`, `AUTH-CO-01`, `AUTH-UX-01`, `DEP-AUTH-01`).
+- **Release Tag**: `v2.0.2` ([release notes](RELEASE_NOTES_v2.0.2.md))

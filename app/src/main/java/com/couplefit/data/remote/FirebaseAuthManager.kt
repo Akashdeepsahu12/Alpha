@@ -1,6 +1,7 @@
 package com.couplefit.data.remote
 
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -8,6 +9,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.couplefit.BuildConfig
 import com.couplefit.data.model.UserSession
 import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -27,6 +29,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import com.couplefit.data.local.CoupleFitPreferencesDataStore
+import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -172,6 +175,25 @@ class FirebaseAuthManager @Inject constructor(
         }
 
         /**
+         * Google answers an APK whose signing SHA-1 isn't registered for this package with
+         * "[16] Account reauth failed" (raised as a cancellation) or "[28444] Developer console
+         * is not set up correctly". Neither is the user backing out, so this returns what the
+         * sign-in screen should say; null means a real cancel or an unrelated error. A bare
+         * "[16]" is Play services' generic CANCELED code, so only the reauth text counts.
+         */
+        fun signingKeyRejectionMessage(errorMessage: String?, debugSigningSha1: String? = null): String? {
+            val error = errorMessage ?: return null
+            val rejected = error.contains("Account reauth failed", ignoreCase = true) ||
+                error.contains("[28444]") ||
+                error.contains("Developer console is not set up correctly", ignoreCase = true)
+            if (!rejected) return null
+            val message = "Google couldn't finish signing you in. Try again, or start as guest for now."
+            return if (debugSigningSha1 == null) message
+            else "$message\n\nDebug build: if this repeats, register signing SHA-1 $debugSigningSha1 " +
+                "for com.couplefit in Firebase."
+        }
+
+        /**
          * Picks the couple and partner ids for a users/{uid} snapshot. A server snapshot or an
          * UNLINKED status is the truth, nulls included; cached ids only fill gaps in a
          * cache-sourced snapshot (cold start offline).
@@ -236,6 +258,8 @@ class FirebaseAuthManager @Inject constructor(
             } catch (e: GetCredentialCancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A rejected signing key fails every option alike; falling back would only hide why.
+                if (signingKeyRejectionMessage(e.message) != null) throw e
                 Timber.w(e, "GetSignInWithGoogleOption failed, falling back to GetGoogleIdOption")
                 val googleIdOption = GetGoogleIdOption.Builder()
                     .setFilterByAuthorizedAccounts(false)
@@ -330,8 +354,14 @@ class FirebaseAuthManager @Inject constructor(
                 Result.failure(IllegalArgumentException("Unsupported credential type: ${credential.type}"))
             }
         } catch (e: GetCredentialCancellationException) {
-            Timber.i("Google Sign-In was cancelled by user")
-            Result.failure(e)
+            val rejection = signingKeyRejectionMessage(e.message, debugSigningSha1())
+            if (rejection != null) {
+                Timber.e(e, "Google rejected sign-in; is this build's signing key registered in Firebase?")
+                Result.failure(IllegalStateException(rejection, e))
+            } else {
+                Timber.i("Google Sign-In was cancelled by user")
+                Result.failure(e)
+            }
         } catch (e: NoCredentialException) {
             Timber.w(e, "No credentials available on device")
             Result.failure(
@@ -342,15 +372,33 @@ class FirebaseAuthManager @Inject constructor(
             )
         } catch (e: GetCredentialException) {
             Timber.e(e, "CredentialManager exception during sign in")
-            val msg = if (e.message?.contains("no credential", ignoreCase = true) == true) {
-                "No Google credentials available on this device. Ensure a Google account is added to your device/emulator in Settings > Accounts, or tap 'Continue as Demo'."
-            } else {
-                e.localizedMessage ?: "Google Sign-In failed. Please try again."
-            }
+            val msg = signingKeyRejectionMessage(e.message, debugSigningSha1())
+                ?: if (e.message?.contains("no credential", ignoreCase = true) == true) {
+                    "No Google credentials available on this device. Ensure a Google account is added to your device/emulator in Settings > Accounts, or tap 'Continue as Demo'."
+                } else {
+                    e.localizedMessage ?: "Google Sign-In failed. Please try again."
+                }
             Result.failure(IllegalStateException(msg, e))
         } catch (e: Exception) {
             Timber.e(e, "General exception during sign in with Google")
             Result.failure(e)
+        }
+    }
+
+    /** The APK's signing SHA-1, in debug builds only, so a rejection names the key to register. */
+    private fun debugSigningSha1(): String? {
+        if (!BuildConfig.DEBUG) return null
+        return try {
+            context.packageManager
+                .getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                .signingInfo?.apkContentsSigners?.firstOrNull()
+                ?.let { cert ->
+                    MessageDigest.getInstance("SHA-1").digest(cert.toByteArray())
+                        .joinToString(":") { "%02X".format(it) }
+                }
+        } catch (e: Exception) {
+            Timber.w(e, "Could not read the signing certificate")
+            null
         }
     }
 

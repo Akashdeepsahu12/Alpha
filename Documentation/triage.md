@@ -319,3 +319,14 @@ All future milestone tasks must satisfy the four non-negotiable verification gat
 | **PAIR-BH-07** | UX / security | A deep link arriving mid-entry silently replaces typed digits. NFC tap-to-pair has no confirm step. | Keep typed digits, or show a confirm dialog; optionally confirm NFC codes. |
 | **A11Y-BH-01** | Accessibility | `VeriPillButton` drops the Button role and disabled state when disabled or loading, and its spinner has no state description. | Add `semantics { role; disabled(); stateDescription }`. |
 | **BH-DEFER** | Bug Hunter | The other 26 confirmed scan findings (collector leaks, misleading UI, widget). | Later phase. |
+
+## Google sign-in follow-ups (2026-12-01)
+
+| ID | Area | Issue | Proposed fix |
+|---|---|---|---|
+| **AUTH-SHA-04** | CI / release | CI's `assembleRelease` artifact is now unsigned (no `keystore.properties` on the runner). | Add the release keystore and passwords as GitHub secrets and write `keystore.properties` in the workflow, or keep releases built locally. |
+| **AUTH-SHA-05** | Distribution | v2.0.1 testers must uninstall once before installing the next (release-key) build. | 🟢 Done in v2.0.2: README install note and release notes say so. |
+| **AUTH-LOG-01** | Privacy | `FirebaseAuthManager` logs the signed-in email with `Timber.d` (debug builds only). | Drop or mask the email. |
+| **AUTH-CO-01** | Coroutines | The inner `catch (e: Exception)` around `GetSignInWithGoogleOption` also catches coroutine `CancellationException` and starts the fallback request. Pre-existing. | Rethrow `CancellationException` before the generic catch. |
+| **AUTH-UX-01** | UX | A genuine back-out (`[16] Cancelled by user.`) is still shown as an error card with that raw text. Pre-existing. | Show nothing for a user cancel in `AuthViewModel.signInWithGoogle`. |
+| **DEP-AUTH-01** | Dependencies | credentials 1.3.0 / googleid 1.1.1 / Firebase BoM 33.5.1 are behind (1.6.0 / 1.2.1 / 35.2.0); BoM 34+ drops the `-ktx` artifacts. | Separate upgrade phase. |

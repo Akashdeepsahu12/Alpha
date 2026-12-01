@@ -9,6 +9,11 @@ local.properties
 google-services.json
 *.exe
 
+# Release signing secrets (see Documentation/GOOGLE_SIGN_IN.md)
+keystore.properties
+*.jks
+*.keystore
+
 # Media & Large Asset Governance (Q10)
 /*.mp4
 /*.mov
