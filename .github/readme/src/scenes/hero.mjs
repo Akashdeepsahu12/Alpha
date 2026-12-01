@@ -1,5 +1,5 @@
 // Hero banner: kinetic wordmark, Y/2/P dot-matrix counter, typewriter and live waveforms.
-import { Svg, F, C, frame, kicker, dotMatrix, windowKeyframes, smooth, r1, pct, EASE_OUT } from '../kit.mjs';
+import { Svg, F, C, RELEASE, frame, kicker, dotMatrix, windowKeyframes, smooth, r1, pct, EASE_OUT } from '../kit.mjs';
 
 export function hero() {
   const W = 1200;
@@ -20,7 +20,7 @@ export function hero() {
   const wrap = (cls, delay, inner, extra = '') => `<g class="${cls}" style="animation-delay:${delay}s"${extra}>${inner}</g>`;
 
   // ---- top bar -----------------------------------------------------------------
-  doc.add(wrap('fade', 0.05, kicker(doc, 'COUPLEFIT · ANDROID 10+ · v2.0.2', { x: X, y: 84 })));
+  doc.add(wrap('fade', 0.05, kicker(doc, `COUPLEFIT · ANDROID 10+ · v${RELEASE.version}`, { x: X, y: 84 })));
   doc.style(
     '@keyframes live{0%,100%{opacity:1}50%{opacity:.25}}',
     '.live{animation:live 1.6s ease-in-out infinite}',

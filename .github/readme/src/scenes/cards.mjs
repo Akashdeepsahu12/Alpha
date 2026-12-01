@@ -1,6 +1,6 @@
 // Section scenes: chapter title cards, the numbers band, the tech-stack marquee,
 // the download button and the footer sign-off.
-import { Svg, F, C, frame, kicker, dotMatrix, dotLayout, litDots, star, heart, r1, EASE_IN_OUT } from '../kit.mjs';
+import { Svg, F, C, RELEASE, frame, kicker, dotMatrix, dotLayout, litDots, star, heart, r1, EASE_IN_OUT } from '../kit.mjs';
 
 export const CHAPTERS = [
   { slug: 'overview', word: 'OVERVIEW', title: 'What is Alpha?', sub: 'A fitness app built for two.' },
@@ -12,6 +12,7 @@ export const CHAPTERS = [
   { slug: 'stack', word: 'TECH STACK', title: 'Built with', sub: 'Kotlin, Jetpack Compose and Firebase.' },
   { slug: 'install', word: 'INSTALL', title: 'Get the APK', sub: 'Sideload it on Android 10 or newer.' },
   { slug: 'build', word: 'BUILD', title: 'Build from source', sub: 'Clone it, add Firebase, run Gradle.' },
+  { slug: 'next', word: 'ROADMAP', title: 'What’s next', sub: 'Releases, roadmap and credits.' },
 ];
 
 // ---- chapter title card --------------------------------------------------------------
@@ -103,11 +104,11 @@ export function stats() {
     ['0', 'WRITES TO', 'HEALTH CONNECT'],
     ['24H', 'INVITE CODE', 'LIFETIME'],
     ['8', 'CLOUD', 'FUNCTIONS'],
-    ['227', 'UNIT TESTS', 'IN 41 SUITES'],
+    [String(RELEASE.tests), 'UNIT TESTS', `IN ${RELEASE.suites} SUITES`],
   ];
   const doc = new Svg(W, H, {
     title: 'Alpha by the numbers',
-    label: 'By the numbers: 2 people per couple, 5 sharing toggles, 0 writes to Health Connect, 24-hour invite codes, 8 Cloud Functions, 227 unit tests in 41 suites.',
+    label: `By the numbers: 2 people per couple, 5 sharing toggles, 0 writes to Health Connect, 24-hour invite codes, 8 Cloud Functions, ${RELEASE.tests} unit tests in ${RELEASE.suites} suites.`,
   });
   const fr = frame(doc, { rx: 28, flip: true });
   doc.add(kicker(doc, 'BY THE NUMBERS', { x: 56, y: 68 }));
@@ -234,7 +235,7 @@ export function stack() {
 export function download() {
   const W = 500;
   const H = 128;
-  const doc = new Svg(W, H, { title: 'Download APK', label: 'Download the Alpha APK: version 2.0.2, 36 MB, Android 10 and newer' });
+  const doc = new Svg(W, H, { title: 'Download APK', label: `Download the Alpha APK: version ${RELEASE.version}, ${RELEASE.size}, Android 10 and newer` });
   const pill = doc.uid('c');
   const sh = doc.uid('s');
   doc.def(
@@ -258,7 +259,7 @@ export function download() {
     `<g class="bob" fill="none" stroke="${C.lime}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M64 46V76M52 65L64 77L76 65"/></g>`,
     `<path d="M50 88H78" stroke="${C.cream}" stroke-width="4" stroke-linecap="round" opacity=".55"/>`,
     doc.text(F.display, 'Download APK', { x: 134, y: 63, size: 34, fill: C.ink, tracking: -0.02 }),
-    doc.text(F.mono, 'v2.0.2 · 36 MB · ANDROID 10+', { x: 135, y: 94, size: 15, fill: '#4A4F4C', tracking: 0.1 }),
+    doc.text(F.mono, `v${RELEASE.version} · ${RELEASE.size.toUpperCase()} · ANDROID 10+`, { x: 135, y: 94, size: 15, fill: '#4A4F4C', tracking: 0.1 }),
   );
   return doc;
 }

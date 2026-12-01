@@ -12,12 +12,24 @@ import { CHAPTERS, chapter, stats, stack, download, footer } from './scenes/card
 import { showcase } from './scenes/showcase.mjs';
 import { features } from './scenes/features.mjs';
 import { privacy } from './scenes/privacy.mjs';
+import { release } from './scenes/release.mjs';
+import { manifesto } from './scenes/manifesto.mjs';
+import { pairing } from './scenes/pairing.mjs';
+import { terminal } from './scenes/terminal.mjs';
+import { install } from './scenes/install.mjs';
+import { timeline } from './scenes/timeline.mjs';
 import { retype } from './retype.mjs';
 
 const out = fileURLToPath(new URL('../', import.meta.url));
 
 const scenes = {
   hero: () => [['hero.svg', hero()]],
+  release: () => [['release.svg', release()]],
+  manifesto: () => [['manifesto.svg', manifesto()]],
+  pairing: () => [['pairing.svg', pairing()]],
+  terminal: () => [['terminal.svg', terminal()]],
+  install: () => [['install.svg', install()]],
+  timeline: () => [['timeline.svg', timeline()]],
   chapters: () => CHAPTERS.map((ch, i) => [`chapter-${ch.slug}.svg`, chapter(i)]),
   stats: () => [['stats.svg', stats()]],
   showcase: () => [['showcase.svg', showcase()]],
@@ -30,10 +42,10 @@ const scenes = {
 
 const wanted = process.argv.slice(2);
 
-// The pairing and architecture diagrams predate this generator; their text and motion CSS
-// are fixed up in place (a no-op once done).
+// The architecture diagram predates this generator; its text and motion CSS are fixed up
+// in place (a no-op once done).
 if (!wanted.length || wanted.includes('retype')) {
-  for (const file of ['pairing.svg', 'architecture.svg']) {
+  for (const file of ['architecture.svg']) {
     console.log(`${file.padEnd(28)} ${retype(out + file) ? 'updated' : 'up to date'}`);
   }
 }

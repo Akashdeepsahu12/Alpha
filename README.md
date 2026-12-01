@@ -6,21 +6,22 @@
 
 <br/><br/>
 
-<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.2.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.2, 36 MB, Android 10 and newer"/></a>
+<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.3.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.3, 36 MB, Android 10 and newer"/></a>
 
 <br/><br/>
 
-![Version](https://img.shields.io/badge/version-2.0.2-E3F23C?style=flat-square&labelColor=121413)
+![Version](https://img.shields.io/badge/version-2.0.3-E3F23C?style=flat-square&labelColor=121413)
 ![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3F6152?style=flat-square&logo=android&logoColor=white&labelColor=121413)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-E0409A?style=flat-square&logo=kotlin&logoColor=white&labelColor=121413)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-3F6152?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=121413)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20·%20Firestore%20·%20Functions-E0409A?style=flat-square&logo=firebase&logoColor=white&labelColor=121413)
 ![Health Connect](https://img.shields.io/badge/Health%20Connect-read--only-E3F23C?style=flat-square&labelColor=121413)
-![Unit tests](https://img.shields.io/badge/unit%20tests-227-3F6152?style=flat-square&labelColor=121413)
+![Unit tests](https://img.shields.io/badge/unit%20tests-244%20passing-3F6152?style=flat-square&labelColor=121413)
 ![License](https://img.shields.io/badge/license-MIT-EEEAE0?style=flat-square&labelColor=121413)
 
 <br/>
 
+<a href="#whats-new"><kbd>&nbsp;What’s new&nbsp;</kbd></a>
 <a href="#overview"><kbd>&nbsp;Overview&nbsp;</kbd></a>
 <a href="#screens"><kbd>&nbsp;Screens&nbsp;</kbd></a>
 <a href="#features"><kbd>&nbsp;Features&nbsp;</kbd></a>
@@ -30,8 +31,16 @@
 <a href="#stack"><kbd>&nbsp;Stack&nbsp;</kbd></a>
 <a href="#install"><kbd>&nbsp;Install&nbsp;</kbd></a>
 <a href="#build"><kbd>&nbsp;Build&nbsp;</kbd></a>
+<a href="#next"><kbd>&nbsp;Roadmap&nbsp;</kbd></a>
 
 </div>
+
+<br/>
+
+<a id="whats-new"></a>
+<a href="Documentation/RELEASE_NOTES_v2.0.3.md"><img src=".github/readme/release.svg" width="100%" alt="What's new in Alpha 2.0.3: honest by default. Pairing that leads somewhere: Switch partner now opens the pairing page. Today means today: old partner data reads last synced, never today. Trophies you earned: real finished duels replace invented history. No dead switches: controls that did nothing stay hidden until they work. Nothing under the dock: one card per blocker, and every card clears the dock."/></a>
+
+<p align="center"><sub><b>v2.0.3</b> &nbsp;·&nbsp; December 2, 2026 &nbsp;·&nbsp; <a href="Documentation/RELEASE_NOTES_v2.0.3.md">Release notes</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#next">Release history</a></sub></p>
 
 <br/>
 
@@ -40,7 +49,9 @@
 
 **Alpha** (project codename *CoupleFit*) is an Android fitness app built for two. You and your partner pair your phones once. From then on, each of you sees both of your days side by side: steps, active minutes, heart rate and calories, updating live.
 
-It isn't a leaderboard against strangers. It's a shared daily pulse: how far you've walked *together*, who's ahead this week, and a one-swipe nudge when your partner needs a push.
+<img src=".github/readme/manifesto.svg" width="100%" alt="Not a leaderboard against strangers. A shared daily pulse: two people, one number."/>
+
+How far you've walked *together*, who's ahead this week, and a one-swipe nudge when your partner needs a push. That's the whole idea.
 
 <table>
 <tr>
@@ -68,7 +79,7 @@ Every screen reads a local database first. The network only syncs it.
 </tr>
 </table>
 
-<img src=".github/readme/stats.svg" width="100%" alt="By the numbers: 2 people per couple, 5 sharing toggles, 0 writes to Health Connect, 24-hour invite codes, 8 Cloud Functions, 227 unit tests in 41 suites."/>
+<img src=".github/readme/stats.svg" width="100%" alt="By the numbers: 2 people per couple, 5 sharing toggles, 0 writes to Health Connect, 24-hour invite codes, 8 Cloud Functions, 244 unit tests in 43 suites."/>
 
 <br/>
 
@@ -102,9 +113,10 @@ Every screen reads a local database first. The network only syncs it.
 <img src=".github/readme/features.svg" width="100%" alt="Six features, each animated: couple pulse cards with a beating heart, seven-day trends, a steps race, slide to cheer, home-screen widget rings and a 10K milestone."/>
 
 ### 🫀 Today: your shared pulse
-- **Together counter.** A large dot-matrix display of your combined steps. Toggle between **Y** (you), **2** (together) and **P** (partner).
+- **Together counter.** A large dot-matrix display of your combined steps. Toggle between you, **2** (together) and your partner; each chip shows a first initial (**Y** and **P** until names are set).
 - **Live waveform.** An animated line under the counter traces both of your activity through the day.
 - **Couple pulse grid.** Liquid-glass cards for *Together today* (with % of goal), *You*, *Partner*, *Heart rate* (bpm) and *Active minutes*.
+- **Only today counts.** Partner figures come from today's sync. An older record is labelled *Last synced Nov 14* and never added to today, and a missing reading shows "—", not zero.
 - **Couple pace.** Compares today with yesterday on a single track, so you can see at a glance whether you're ahead.
 - **Slide to cheer.** Swipe to nudge your partner. They see it live in the app, or as a push notification when Cloud Functions are deployed.
 
@@ -112,13 +124,16 @@ Every screen reads a local database first. The network only syncs it.
 - Tap any card for a **full-screen detail** of that metric, with a day picker across the last week.
 - A **you-vs-partner graph** for the last 7 days, with *7-day total*, *daily average* and *days ahead* for each of you.
 - A plain-language summary at the bottom, for example *"This week Partner led on 1 of 7 days."*
+- The sensor card shows the **real Health Connect status** and the time of the last sync.
 
 ### 🏁 Challenges
 - Start a **steps race**, a **total-steps** goal or an **active-minute streak** with your partner.
 - Progress is computed from both of your daily totals and is never written by a phone: in the app on the free Spark plan, or hourly by `evaluateChallengesScheduled` when Cloud Functions are deployed.
+- **Past duels** lists your real finished challenges, with wins, losses and ties. Trophies only ever show what you've earned; the trophy system itself is on the [roadmap](#next).
 
 ### 💞 Couple Hub
 - Your partner's profile, birthday and personalization in one place.
+- The sharing card mirrors your **actual sharing switches**, row by row.
 - Milestones (10k steps, closed goals, streaks) are awarded server-side by `onDailyAggregateUpdated`, once per day with no duplicates.
 
 ### 🏠 Home-screen widget
@@ -130,12 +145,15 @@ Every screen reads a local database first. The network only syncs it.
 <a id="pairing"></a>
 <img src=".github/readme/chapter-pairing.svg" width="100%" alt="Chapter 4. Pair in seconds. A code, a QR scan, or a tap of two phones."/>
 
-<img src=".github/readme/pairing.svg" width="100%" alt="Pairing flow: the inviter shares a 6-digit code by link, QR or NFC tap; the partner enters the code; the server checks it and both phones are paired"/>
+<img src=".github/readme/pairing.svg" width="100%" alt="Pairing in three acts: the inviter shares a 6-digit code by invite link, QR scan or NFC tap; the partner's phone fills in the six digits; the server checks the code in one atomic transaction; both phones read Paired. Codes expire after 24 hours and a couple has at most 2 members."/>
 
 1. **The inviter** opens *Invite your partner* and gets a **6-digit code** (for example `709967`) with a matching **QR code**.
 2. They share it by **link**, **QR**, or by holding the two phones together for an **NFC tap** (host card emulation).
 3. **The partner** enters the six digits, pastes them from the clipboard, scans the QR, or picks a QR image from the gallery.
 4. The code is checked **server-side**: by the `redeemInvite` Cloud Function when it's deployed, otherwise by Firestore security rules inside one atomic transaction. Codes expire after **24 hours**, and a couple is capped at **2 members**.
+
+> [!TIP]
+> **Switching partners?** In *Settings*, **Re-link / Switch Partner** asks you to type `UNLINK`, then takes you straight to the pairing page. Not paired yet? **Pair with partner** opens it directly.
 
 <br/>
 
@@ -215,6 +233,7 @@ firestore.rules          Firestore security rules
 - **Per-metric sharing.** Steps, workouts and calories are shared by default. Heart rate and SpO₂ stay off until you turn them on.
 - **Daily totals only.** Raw sensor waveforms and GPS routes never leave your phone.
 - **Owner-only writes.** You can write only your own daily documents. Milestones and challenge results are never client-writable.
+- **No switches that lie.** A setting appears only once it does something. Controls without a real implementation are hidden until they work.
 - **Leave any time.** Unlink with one action, and delete all of your data (`deleteUserData`, or in-app on the Spark plan).
 
 <br/>
@@ -244,17 +263,22 @@ firestore.rules          Firestore security rules
 <img src=".github/readme/chapter-install.svg" width="100%" alt="Chapter 8. Get the APK. Sideload it on Android 10 or newer."/>
 
 <div align="center">
-<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.2.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.2, 36 MB, Android 10 and newer"/></a>
+<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.3.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.3, 36 MB, Android 10 and newer"/></a>
 </div>
+
+<br/>
+
+<img src=".github/readme/install.svg" width="100%" alt="Install in four steps: 1, download Alpha-v2.0.3.apk, 36 MB. 2, allow your browser to install apps. 3, sign in with Google, or explore the demo. 4, pair up by code, QR scan or NFC tap."/>
 
 | | |
 | :-- | :-- |
-| **File** | [`release/Alpha-v2.0.2.apk`](release/Alpha-v2.0.2.apk) |
-| **Version** | 2.0.2 (version code 4) |
+| **File** | [`release/Alpha-v2.0.3.apk`](release/Alpha-v2.0.3.apk) |
+| **Version** | 2.0.3 (version code 5) |
 | **Package** | `com.couplefit` |
-| **Size** | 36 MB |
+| **Size** | 36 MB (37,737,981 bytes) |
 | **Requires** | Android 10 (API 29) or newer, plus [Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata) on Android 10–13 (it's built into Android 14+) |
-| **SHA-256** | `82527d6821e1c2fe50a5f3134401f7ec1d1c0da58589ecfaa0e745bffb2c0dd3` |
+| **SHA-256** | `b52e4ae55d3b5e882850345b634c2fadae3ebbc209d818703725049065cb7f13` |
+| **Signing certificate** | SHA-1 `A1:0D:A0:9C:A4:94:C1:1A:77:C9:B1:9C:F0:DC:0B:3D:41:40:5F:C0` |
 
 1. Download the APK on your Android phone using the button above.
 2. Open it. If Android asks, allow **Install unknown apps** for your browser or file manager.
@@ -262,19 +286,20 @@ firestore.rules          Firestore security rules
 4. Pair with your partner using a code, a QR scan or an NFC tap.
 
 > [!NOTE]
-> This is a sideload build, not a Play Store release. From v2.0.2 it is signed with Alpha's own release key, so **if you installed v2.0.1, uninstall it first**: Android won't update an app across signing keys. Then sign in again.
+> This is a sideload build, not a Play Store release. **Coming from v2.0.2?** Install over it: it's signed with the same key, so your data stays. **Coming from v2.0.1?** Uninstall it first. It was signed with a different key, and Android won't update an app across signing keys.
 
 <details>
 <summary><b>Verify the download (optional)</b></summary>
 <br/>
 
 ```powershell
-Get-FileHash .\Alpha-v2.0.2.apk -Algorithm SHA256
+Get-FileHash .\Alpha-v2.0.3.apk -Algorithm SHA256
 ```
 ```bash
-sha256sum Alpha-v2.0.2.apk
+sha256sum Alpha-v2.0.3.apk
+apksigner verify --print-certs Alpha-v2.0.3.apk   # Android SDK build-tools
 ```
-The output should match the SHA-256 in the table above.
+The hash should match the SHA-256 above, and `apksigner` should print the signing certificate's SHA-1 from the table.
 
 </details>
 
@@ -282,6 +307,8 @@ The output should match the SHA-256 in the table above.
 
 <a id="build"></a>
 <img src=".github/readme/chapter-build.svg" width="100%" alt="Chapter 9. Build from source. Clone it, add Firebase, run Gradle."/>
+
+<img src=".github/readme/terminal.svg" width="100%" alt="Build from source: git clone, then ./gradlew testDebugUnitTest runs 244 unit tests in 43 suites with none failing, and ./gradlew assembleRelease builds the R8-minified 36 MB APK."/>
 
 **Prerequisites:** JDK 17, Android Studio Ladybug (2024.2.1) or newer, and an Android 10+ device or emulator with Google Play Services and Health Connect.
 
@@ -301,12 +328,12 @@ cd Alpha
 
 **Build and test**
 ```bash
-./gradlew testDebugUnitTest            # unit tests (227 tests in 41 suites)
+./gradlew testDebugUnitTest            # unit tests (244 tests in 43 suites)
 ./gradlew compileDebugAndroidTestKotlin
 ./gradlew assembleDebug                # debug APK
 ./gradlew assembleRelease              # R8-minified release APK with Baseline Profiles
 ```
-On Windows, use `.\gradlew.bat` instead of `./gradlew`.
+On Windows, use `.\gradlew.bat` instead of `./gradlew`. Release builds are signed only when a `keystore.properties` file points at a release key; without one, `assembleRelease` produces an unsigned APK.
 
 <details>
 <summary><b>🧪 What the tests cover</b></summary>
@@ -314,8 +341,9 @@ On Windows, use `.\gradlew.bat` instead of `./gradlew`.
 
 - **Security contracts:** zero-trust couple linking, the 2-member cap, invite expiry, and Firestore ownership rules.
 - **Data layer:** Room DAOs and migrations, partner-metric caching, sync behaviour.
+- **Honest numbers:** partner data counts as today's only when it is from today (`PartnerTodayTest`).
 - **Privacy:** permission minimization (read-only health access, no write permissions).
-- **Pairing:** invite code parsing, QR payloads and NFC invites.
+- **Pairing:** invite code parsing, QR payloads, NFC invites and the switch-partner path.
 - **UI:** Compose tests for dashboard states and metric cards.
 
 </details>
@@ -349,9 +377,49 @@ See [`Documentation/README_ARTWORK.md`](Documentation/README_ARTWORK.md) for the
 
 <br/>
 
+<a id="next"></a>
+<img src=".github/readme/chapter-next.svg" width="100%" alt="Chapter 10. What's next. Releases, roadmap and credits."/>
+
+<img src=".github/readme/timeline.svg" width="100%" alt="Releases and roadmap: 2.0.0 on October 22, live couple sync; 2.0.1 on October 22, first public APK; 2.0.2 on December 2, Google sign-in fixed; 2.0.3 on December 2, honest by default. Planned, not yet in the app: biometric app lock, notification settings, imperial units, data export, trophies, sync cadence."/>
+
+### 🗺️ Roadmap
+
+v2.0.3 hid the settings that didn't do anything yet. Each one comes back when it works end to end:
+
+| Planned | What it takes |
+| :-- | :-- |
+| **Biometric app lock** | `androidx.biometric` and a lock screen in front of the app |
+| **Notification settings** | Preferences the push service actually reads |
+| **Imperial units** | A units preference that every screen formats with |
+| **Data export** | A GDPR / CCPA JSON export of everything Alpha stores about you |
+| **Sync cadence** | A background interval you choose (today: every 6 hours, plus when the app opens) |
+| **Trophies** | Awards derived from finished duels: first win, streaks |
+
+These are tracked as `SET-FAKE-02` and `TROPHY-01` in [`Documentation/triage.md`](Documentation/triage.md), with the rest of the backlog.
+
+### 🏷️ Release history
+
+| Version | Date | Highlights | Notes |
+| :-- | :-- | :-- | :-- |
+| **2.0.3** | Dec&nbsp;2,&nbsp;2026 | Honest by default: a working pairing path, today-only partner data, real past duels, no dead switches | [Notes](Documentation/RELEASE_NOTES_v2.0.3.md) |
+| **2.0.2** | Dec&nbsp;2,&nbsp;2026 | Google sign-in restored; signed with Alpha's own release key | [Notes](Documentation/RELEASE_NOTES_v2.0.2.md) |
+| **2.0.1** | Oct&nbsp;22,&nbsp;2026 | First public APK | [Notes](Documentation/RELEASE_NOTES_v2.0.1.md) |
+| **2.0.0** | Oct&nbsp;22,&nbsp;2026 | Live couple sync, Health Connect ingestion, home-screen widget | [Notes](Documentation/RELEASE_NOTES_v2.0.0.md) |
+
+The previous APK stays available from its tag: [v2.0.2](https://github.com/Akashdeepsahu12/Alpha/blob/v2.0.2/release/Alpha-v2.0.2.apk).
+
+### 🙏 Credits
+
+- The artwork's type is **Inter** (Rasmus Andersson), **Noto Serif** (Google) and **JetBrains Mono** (JetBrains), all under the SIL Open Font License 1.1, outlined into the images.
+- Built on Jetpack (Compose, Room, WorkManager, Glance, Health Connect), Firebase, Hilt and ZXing.
+
+### 🤝 Contributing
+
+Issues and pull requests are welcome. Keep `./gradlew testDebugUnitTest` green, and if you touch the README artwork, rebuild it with `node .github/readme/src/build.mjs` and commit the SVGs together with their source.
+
 ### 📚 Documentation
 
-Detailed design notes, phase plans and release notes live in [`Documentation/`](Documentation/). Start at the [index](Documentation/INDEX.md), or read the [v2.0.2 release notes](Documentation/RELEASE_NOTES_v2.0.2.md).
+Detailed design notes, phase plans and release notes live in [`Documentation/`](Documentation/). Start at the [index](Documentation/INDEX.md), or read the [v2.0.3 release notes](Documentation/RELEASE_NOTES_v2.0.3.md).
 
 ### 📄 License
 

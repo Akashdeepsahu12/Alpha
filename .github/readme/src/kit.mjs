@@ -25,6 +25,19 @@ export const C = {
 export const EASE_OUT = 'cubic-bezier(.16,1,.3,1)';
 export const EASE_IN_OUT = 'cubic-bezier(.65,0,.35,1)';
 
+// ---- release facts -------------------------------------------------------------
+// The numbers the artwork repeats, in one place. Check them against the build and
+// `app/src/test` on every release (see Documentation/README_ARTWORK.md).
+export const RELEASE = {
+  version: '2.0.3',
+  code: 5,
+  date: 'Dec 2, 2026',
+  size: '36 MB',
+  tests: 244,
+  suites: 43,
+  buildTime: '8m 8s', // `assembleRelease` on the release machine, 2026-12-02
+};
+
 // ---- fonts -------------------------------------------------------------------
 // All four families are openly licensed (Inter, JetBrains Mono, Noto Serif: SIL OFL 1.1)
 // and ship with Android Studio, so no download is needed to rebuild the artwork.
@@ -88,6 +101,10 @@ export const heart = (cx, cy, s) => {
     `C${P(36, -50)} ${P(50, -40)} ${P(50, -22)}C${P(50, -2)} ${P(12, 24)} ${P(0, 34)}Z`;
 };
 
+/** Check mark centred on (cx, cy), `s` wide, for stroking. */
+export const check = (cx, cy, s) =>
+  `M${r1(cx - s * 0.5)} ${r1(cy + s * 0.02)}L${r1(cx - s * 0.14)} ${r1(cy + s * 0.36)}L${r1(cx + s * 0.52)} ${r1(cy - s * 0.34)}`;
+
 // ---- timed windows -----------------------------------------------------------
 /**
  * Keyframes for a property set that is "on" during [a, b) seconds of a T-second loop
@@ -117,6 +134,56 @@ export function windowKeyframes(name, T, a, b, on, off, f = 0.3) {
   }
   const frames = [...times].sort((x, y) => x - y).map((t) => `${pct(t, T)}{${style(on, off, level(t))}}`);
   return `@keyframes ${name}{${frames.join('')}}`;
+}
+
+/** windowKeyframes for several [a, b) windows of one loop (crossfades merge where they meet). */
+export function windowsKeyframes(name, T, wins, on, off, f = 0.3) {
+  const level = (t) => {
+    let best = 0;
+    for (const [a, b] of wins) {
+      for (const s of [-T, 0, T]) {
+        const A = a + s;
+        const B = b + s;
+        if (t < A - f / 2 || t > B + f / 2) continue;
+        let v = 1;
+        if (t < A + f / 2) v = Math.min(v, (t - (A - f / 2)) / f);
+        if (t > B - f / 2) v = Math.min(v, (B + f / 2 - t) / f);
+        best = Math.max(best, v);
+      }
+    }
+    return Math.max(0, Math.min(1, best));
+  };
+  const times = new Set([0, T]);
+  for (const [a, b] of wins) {
+    for (const t of [a - f / 2, a + f / 2, b - f / 2, b + f / 2]) times.add(((t % T) + T) % T);
+  }
+  const frames = [...times].sort((x, y) => x - y).map((t) => `${pct(t, T)}{${style(on, off, level(t))}}`);
+  return `@keyframes ${name}{${frames.join('')}}`;
+}
+
+/**
+ * Keyframes from explicit [t, props] pairs of a T-second loop. Props: opacity, fill, tx, ty,
+ * scale, rotate (deg), dash (stroke-dashoffset) and ease (timing of the segment that starts there).
+ * Give t = 0 and t = T yourself so the loop closes on purpose.
+ */
+export function trackKeyframes(name, T, frames) {
+  const body = frames
+    .map(([t, p]) => {
+      const out = [];
+      if (p.opacity !== undefined) out.push(`opacity:${r2(p.opacity)}`);
+      if (p.fill !== undefined) out.push(`fill:${p.fill}`);
+      if (p.dash !== undefined) out.push(`stroke-dashoffset:${r2(p.dash)}`);
+      const tf = [];
+      if (p.tx !== undefined) tf.push(`translateX(${r1(p.tx)}px)`);
+      if (p.ty !== undefined) tf.push(`translateY(${r1(p.ty)}px)`);
+      if (p.scale !== undefined) tf.push(`scale(${r2(p.scale)})`);
+      if (p.rotate !== undefined) tf.push(`rotate(${r1(p.rotate)}deg)`);
+      if (tf.length) out.push(`transform:${tf.join(' ')}`);
+      if (p.ease) out.push(`animation-timing-function:${p.ease}`);
+      return `${pct(t, T)}{${out.join(';')}}`;
+    })
+    .join('');
+  return `@keyframes ${name}{${body}}`;
 }
 
 function style(on, off, k) {
@@ -226,8 +293,11 @@ export class Svg {
   }
 
   uid(prefix = 'u') {
+    // The underscore keeps these apart from glyph ids (font key + base-36 glyph number):
+    // "s2" was both the download button's shimmer gradient and Inter's "A", so the shimmer
+    // resolved to a glyph path and never painted.
     this.n += 1;
-    return `${prefix}${this.n.toString(36)}`;
+    return `${prefix}_${this.n.toString(36)}`;
   }
 
   style(...rules) {
