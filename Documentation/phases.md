@@ -1898,3 +1898,9 @@ Execute a holistic, cohesive redesign of CoupleFit's visual hierarchy, surfaces,
 - **Release Tag**: pending
 - **Follow-up (2026-11-26, `GLASS-06`)**: real liquid glass per the liquidglassdesign.com token recipe. Glass inside the "Couple pace" card samples the card's aura with saturate ×1.6, an 8dp blur and the AGSL lens with dispersion (API 33+), with the painted edge ring and specular on top. The painted fallback is used elsewhere. The lens shader is compiled once per node (`AGSL-01` fixed for this path). Emulator GPU p50 is about +3–4 ms. 224/224 tests.
 - **Follow-up (2026-11-26, `BLUR-01`…`BLUR-04`)**: blur animation audit. Reveal blur is now sized to the element (12% of height, 4–16dp), fully clears by 70% of the reveal so nothing is opaque-but-smeared, runs in the draw layer (no per-frame recomposition) with Decal edges, and `NumberPopIn` shares the same rule. Glass frost scales with size (3–8dp). 227/227 tests; on-device recordings checked.
+
+## Docs: README Typography & Motion (`DOC-README-01`…`04`) 🎨
+- **Target Specifications**: owner request for more typography and motion graphics in the GitHub README; [`README_ARTWORK.md`](README_ARTWORK.md); [`Fixinglist.md`](Fixinglist.md) section "README redesign"
+- **Status**: Implemented and checked in Chromium (2026-12-01). No app code changed.
+- **Key Deliverables**: a dependency-free generator in `.github/readme/src/` (OpenType outline and kerning reader, dot-matrix face, scene kit) producing 17 animated SVGs; the pairing and architecture diagrams retyped with a fixed reduced-motion fallback; `README.md` rewritten as nine chapters with corrected backend facts.
+- **Release Tag**: none (documentation only)

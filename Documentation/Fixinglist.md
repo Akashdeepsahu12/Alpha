@@ -5196,3 +5196,22 @@ The user instructed: *"Can you apply this to bottom bar https://docs.expo.dev/ve
 - `testDebugUnitTest` **227/227**, including the new `VeriMotionBlurTest`: the 4–16dp band, sharp before opaque, and blur that never increases. `compileDebugAndroidTestKotlin` green.
 - On-device recordings of the Enter-code and dashboard entrances: no opaque-smeared frames. Chips, labels, the dot-matrix number and the pulse tiles all sharpen as they finish fading in.
 - **Not verified**: a physical device, and API 31–32, where the blur runs but the glass lens does not.
+
+---
+
+## README redesign: typography and motion (2026-12-01)
+
+The owner asked for the GitHub README to get more typography and motion graphics and to look complete. Every README image is now generated from source in `.github/readme/src/` (see [README_ARTWORK.md](README_ARTWORK.md)).
+
+| ID | Category | Description & Root Cause | Correction / Action | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **`DOC-README-01`** | 💡 **Docs / design** | The README art used system fonts, so its type changed from one OS to the next, and most sections were plain text under a single animated hero. | 17 generated SVGs set in outlined Inter, Noto Serif Italic and JetBrains Mono with dot-matrix numerals: kinetic hero, nine chapter cards, number reels, a screens tour built from the real screenshots, a features bento, a privacy flow, a stack marquee, a download button and a footer. The README is organised as nine chapters with a keyboard-key nav. | 🟢 Resolved |
+| **`DOC-README-02`** | 🟠 **Accessibility** | `pairing.svg` and `architecture.svg` hid elements with a static `opacity:0` and revealed them with `forwards` animations, so with reduced motion on, their cards, digits and badges never appeared. | `retype.mjs` removes their one-shot entrances, gives their loops fill-mode `both` with no static `opacity:0`, and outlines their text in Inter. Every scene below the hero now starts on a complete frame: in testing, a one-shot entrance on an image that started offscreen left chapter titles invisible until a repaint. | 🟢 Resolved |
+| **`DOC-README-03`** | 🔵 **Accuracy** | The README and the architecture diagram said `SyncWorker` runs every 15 minutes, that only Cloud Functions can change couple membership, and that nudges are rate-limited server-side. In the code, sync runs every 6 hours plus on app open (`CoupleFitApplication.kt`), pairing on the Spark plan runs in one Firestore transaction checked by `firestore.rules`, and the nudge cooldown exists only in the optional `onNudgeCreated` function. | README copy and the diagram label now describe both modes (functions deployed, or Spark). | 🟢 Resolved |
+| **`DOC-README-04`** | 🟡 **Reliability** | The tagline was fetched from a third-party typing-SVG service each time the README rendered. | Replaced by a self-hosted typewriter inside `hero.svg`. | 🟢 Resolved |
+
+**Verification**:
+- `node .github/readme/src/build.mjs` builds every scene with no errors; caption widths are checked at build time.
+- The font engine's line widths match Chromium's kerned `measureText` to 0.1 px for all four faces.
+- Each SVG was inspected as an `<img>` in Chromium; animation states were checked with the Web Animations API (reels land on 2, 5, 0, 24H, 8 and 227; the screens tour and its copy stay in sync).
+- **Not verified**: Safari and Firefox rendering.

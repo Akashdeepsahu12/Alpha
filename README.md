@@ -1,51 +1,89 @@
+<a id="readme-top"></a>
+
 <div align="center">
 
-<img src=".github/readme/hero.svg" alt="Alpha: two people, one pulse. Steps, heart rate and active minutes, shared live with your partner." width="100%"/>
-
-<a href="https://github.com/Akashdeepsahu12/Alpha">
-  <img src="https://readme-typing-svg.demolab.com?font=Inter&weight=500&size=22&duration=2600&pause=900&color=E3F23C&center=true&vCenter=true&width=640&lines=Close+your+day+together.;Steps%2C+heart+rate+and+active+minutes%2C+shared+live.;Pair+by+code%2C+QR+or+NFC+tap.;Offline-first.+Read-only+health+access." alt="Animated tagline: Close your day together. Steps, heart rate and active minutes, shared live. Pair by code, QR or NFC tap. Offline-first, read-only health access."/>
-</a>
+<img src=".github/readme/hero.svg" width="100%" alt="Alpha: two people, one pulse. A couple-fitness app for Android that shares steps, heart rate and active minutes live with your partner."/>
 
 <br/><br/>
 
-<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.1.apk">
-  <img src=".github/readme/download.svg" alt="Download the Alpha APK, version 2.0.1, for Android 10 and newer" width="380"/>
-</a>
+<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.1.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.1, 36 MB, Android 10 and newer"/></a>
 
-<br/>
+<br/><br/>
 
 ![Version](https://img.shields.io/badge/version-2.0.1-E3F23C?style=flat-square&labelColor=121413)
 ![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3F6152?style=flat-square&logo=android&logoColor=white&labelColor=121413)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-E0409A?style=flat-square&logo=kotlin&logoColor=white&labelColor=121413)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-3F6152?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=121413)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20·%20Firestore%20·%20Functions-E0409A?style=flat-square&logo=firebase&logoColor=white&labelColor=121413)
+![Health Connect](https://img.shields.io/badge/Health%20Connect-read--only-E3F23C?style=flat-square&labelColor=121413)
+![Unit tests](https://img.shields.io/badge/unit%20tests-227-3F6152?style=flat-square&labelColor=121413)
 ![License](https://img.shields.io/badge/license-MIT-EEEAE0?style=flat-square&labelColor=121413)
+
+<br/>
+
+<a href="#overview"><kbd>&nbsp;Overview&nbsp;</kbd></a>
+<a href="#screens"><kbd>&nbsp;Screens&nbsp;</kbd></a>
+<a href="#features"><kbd>&nbsp;Features&nbsp;</kbd></a>
+<a href="#pairing"><kbd>&nbsp;Pairing&nbsp;</kbd></a>
+<a href="#architecture"><kbd>&nbsp;Architecture&nbsp;</kbd></a>
+<a href="#privacy"><kbd>&nbsp;Privacy&nbsp;</kbd></a>
+<a href="#stack"><kbd>&nbsp;Stack&nbsp;</kbd></a>
+<a href="#install"><kbd>&nbsp;Install&nbsp;</kbd></a>
+<a href="#build"><kbd>&nbsp;Build&nbsp;</kbd></a>
 
 </div>
 
-<img src=".github/readme/divider.svg" alt="" width="100%"/>
+<br/>
 
-## What is Alpha?
+<a id="overview"></a>
+<img src=".github/readme/chapter-overview.svg" width="100%" alt="Chapter 1. What is Alpha? A fitness app built for two."/>
 
-**Alpha** (project codename *CoupleFit*) is an Android fitness app built for two. You and your partner pair your phones once, and from then on each of you sees both of your days side by side: steps, active minutes, heart rate and calories, updating live.
+**Alpha** (project codename *CoupleFit*) is an Android fitness app built for two. You and your partner pair your phones once. From then on, each of you sees both of your days side by side: steps, active minutes, heart rate and calories, updating live.
 
-It isn't a leaderboard against strangers. It's a shared daily pulse. You can see how far you've walked *together*, who's ahead this week, and nudge your partner with a single swipe when they need a push.
+It isn't a leaderboard against strangers. It's a shared daily pulse: how far you've walked *together*, who's ahead this week, and a one-swipe nudge when your partner needs a push.
 
-- **Two people, one number.** The home screen leads with your combined steps for the day, then breaks it down into *You* and *Partner*.
-- **Your health data stays yours.** Alpha only *reads* from Health Connect and never writes to it. You choose per metric what your partner can see.
-- **Works offline.** Everything you see comes from a local database first. The network only syncs it.
+<table>
+<tr>
+<td width="33%" valign="top">
 
-<img src=".github/readme/divider.svg" alt="" width="100%"/>
+**👥 Two people, one number**
 
-## Screens
+Today leads with your combined steps, then splits them into *You* and *Partner*.
+
+</td>
+<td width="33%" valign="top">
+
+**🔒 Your data stays yours**
+
+Alpha only *reads* Health Connect. You choose, metric by metric, what your partner sees.
+
+</td>
+<td width="33%" valign="top">
+
+**📴 Works offline**
+
+Every screen reads a local database first. The network only syncs it.
+
+</td>
+</tr>
+</table>
+
+<img src=".github/readme/stats.svg" width="100%" alt="By the numbers: 2 people per couple, 5 sharing toggles, 0 writes to Health Connect, 24-hour invite codes, 8 Cloud Functions, 227 unit tests in 41 suites."/>
+
+<br/>
+
+<a id="screens"></a>
+<img src=".github/readme/chapter-screens.svg" width="100%" alt="Chapter 2. A look inside. Dot-matrix numbers, liquid glass, live waveforms."/>
+
+<img src=".github/readme/showcase.svg" width="100%" alt="Animated tour of four screens in a phone frame: Today's Pulse, Couple pulse, Metric detail and Pairing, each with a short description."/>
 
 <div align="center">
 <table>
   <tr>
-    <td align="center"><img src=".github/readme/screen-today.jpg" width="200" alt="Today's Pulse screen showing 7,420 combined steps in a dot-matrix counter with You, 2 and Partner toggles"/></td>
-    <td align="center"><img src=".github/readme/screen-pulse.jpg" width="200" alt="Couple pulse grid of glass cards: together today, you, partner, heart rate, active minutes and a slide to cheer control"/></td>
-    <td align="center"><img src=".github/readme/screen-detail.jpg" width="200" alt="Active minutes detail with a seven-day graph comparing You and Partner, plus 7-day total, daily average and days ahead"/></td>
-    <td align="center"><img src=".github/readme/screen-pairing.jpg" width="200" alt="Enter the code screen with six dot-matrix digits, paste from clipboard, scan QR and upload QR from gallery"/></td>
+    <td align="center"><img src=".github/readme/screen-today.jpg" width="190" alt="Today's Pulse screen showing 7,420 combined steps in a dot-matrix counter with You, 2 and Partner toggles"/></td>
+    <td align="center"><img src=".github/readme/screen-pulse.jpg" width="190" alt="Couple pulse grid of glass cards: together today, you, partner, heart rate, active minutes and a slide to cheer control"/></td>
+    <td align="center"><img src=".github/readme/screen-detail.jpg" width="190" alt="Active minutes detail with a seven-day graph comparing You and Partner, plus 7-day total, daily average and days ahead"/></td>
+    <td align="center"><img src=".github/readme/screen-pairing.jpg" width="190" alt="Enter the code screen with six dot-matrix digits, paste from clipboard, scan QR and upload QR from gallery"/></td>
   </tr>
   <tr>
     <td align="center"><b>Today's Pulse</b><br/><sub>Combined steps, live waveform</sub></td>
@@ -56,68 +94,65 @@ It isn't a leaderboard against strangers. It's a shared daily pulse. You can see
 </table>
 </div>
 
-<img src=".github/readme/divider.svg" alt="" width="100%"/>
+<br/>
 
-## Features
+<a id="features"></a>
+<img src=".github/readme/chapter-features.svg" width="100%" alt="Chapter 3. Everything you share, and nothing you don't want to."/>
+
+<img src=".github/readme/features.svg" width="100%" alt="Six features, each animated: couple pulse cards with a beating heart, seven-day trends, a steps race, slide to cheer, home-screen widget rings and a 10K milestone."/>
 
 ### 🫀 Today: your shared pulse
 - **Together counter.** A large dot-matrix display of your combined steps. Toggle between **Y** (you), **2** (together) and **P** (partner).
 - **Live waveform.** An animated line under the counter traces both of your activity through the day.
 - **Couple pulse grid.** Liquid-glass cards for *Together today* (with % of goal), *You*, *Partner*, *Heart rate* (bpm) and *Active minutes*.
 - **Couple pace.** Compares today with yesterday on a single track, so you can see at a glance whether you're ahead.
-- **Slide to cheer.** Swipe to send your partner a push notification nudge. It's rate-limited server-side so nobody gets spammed.
+- **Slide to cheer.** Swipe to nudge your partner. They see it live in the app, or as a push notification when Cloud Functions are deployed.
 
 ### 📈 Trends and metric detail
-- Tap any card to open a **full-screen detail** for that metric, with a day picker across the last week.
+- Tap any card for a **full-screen detail** of that metric, with a day picker across the last week.
 - A **you-vs-partner graph** for the last 7 days, with *7-day total*, *daily average* and *days ahead* for each of you.
-- A plain-language summary at the bottom, e.g. *"This week Partner led on 1 of 7 days."*
+- A plain-language summary at the bottom, for example *"This week Partner led on 1 of 7 days."*
 
 ### 🏁 Challenges
-- Start a **steps race** or an **active-minute streak** with your partner.
-- Scores are computed **on the server** (`evaluateChallengesScheduled` runs hourly), so neither phone can fudge the result.
+- Start a **steps race**, a **total-steps** goal or an **active-minute streak** with your partner.
+- Progress is computed from both of your daily totals and is never written by a phone: in the app on the free Spark plan, or hourly by `evaluateChallengesScheduled` when Cloud Functions are deployed.
 
 ### 💞 Couple Hub
 - Your partner's profile, birthday and personalization in one place.
-- Milestone celebrations (10k steps, closed goals, streaks), fired once per day with no duplicates.
-
-### 🔗 Pairing: code, QR or NFC
-
-<div align="center">
-<img src=".github/readme/pairing.svg" alt="Pairing flow: the inviter shares a 6-digit code by link, QR or NFC tap; the partner enters the code; the server checks it and both phones are paired" width="100%"/>
-</div>
-
-1. **The inviter** opens *Invite your partner* and gets a **6-digit code** (e.g. `709967`) with a matching **QR code**.
-2. They share it by **link**, **QR**, or by holding the two phones together for an **NFC tap**.
-3. **The partner** enters the six digits, pastes them from the clipboard, scans the QR, or picks a QR image from the gallery.
-4. A Cloud Function (`redeemInvite`) checks the code **on the server**. Codes expire after **24 hours**, and a couple is capped at **2 members**.
+- Milestones (10k steps, closed goals, streaks) are awarded server-side by `onDailyAggregateUpdated`, once per day with no duplicates.
 
 ### 🏠 Home-screen widget
 - A **Jetpack Glance** widget shows both of your rings on the home screen.
-- It reads **only** from the local database and never touches the network, so it's fast and battery-friendly.
+- It reads **only** the local database and never touches the network, so it's fast and battery-friendly.
 
-### 🔒 Privacy controls
-- **Read-only** Health Connect access. Alpha never writes health data.
-- **Per-metric sharing toggles.** Turn off steps, workouts, calories, heart rate or SpO₂ sharing individually.
-- **Unlink** at any time, and **delete all your data** with one action (`deleteUserData`, GDPR/CCPA-style).
-- Raw sensor waveforms and GPS routes never leave your device. Only daily aggregates sync.
+<br/>
 
-<img src=".github/readme/divider.svg" alt="" width="100%"/>
+<a id="pairing"></a>
+<img src=".github/readme/chapter-pairing.svg" width="100%" alt="Chapter 4. Pair in seconds. A code, a QR scan, or a tap of two phones."/>
 
-## How it works
+<img src=".github/readme/pairing.svg" width="100%" alt="Pairing flow: the inviter shares a 6-digit code by link, QR or NFC tap; the partner enters the code; the server checks it and both phones are paired"/>
 
-<div align="center">
-<img src=".github/readme/architecture.svg" alt="Data flow: Health Connect and the step sensor feed Room, the local source of truth, which drives the Compose UI and the Glance widget; a sync worker uploads daily aggregates to Firestore, Cloud Functions score challenges and send FCM nudges to the partner" width="100%"/>
-</div>
+1. **The inviter** opens *Invite your partner* and gets a **6-digit code** (for example `709967`) with a matching **QR code**.
+2. They share it by **link**, **QR**, or by holding the two phones together for an **NFC tap** (host card emulation).
+3. **The partner** enters the six digits, pastes them from the clipboard, scans the QR, or picks a QR image from the gallery.
+4. The code is checked **server-side**: by the `redeemInvite` Cloud Function when it's deployed, otherwise by Firestore security rules inside one atomic transaction. Codes expire after **24 hours**, and a couple is capped at **2 members**.
+
+<br/>
+
+<a id="architecture"></a>
+<img src=".github/readme/chapter-architecture.svg" width="100%" alt="Chapter 5. How it works. Offline-first, with one source of truth."/>
+
+<img src=".github/readme/architecture.svg" width="100%" alt="Data flow: Health Connect and the step sensor feed Room, the local source of truth, which drives the Compose UI and the Glance widget; a sync worker uploads daily aggregates to Firestore; Cloud Functions score challenges and send FCM nudges to the partner"/>
 
 Alpha follows **Clean Architecture + MVVM** with **unidirectional data flow** and a strict **offline-first single source of truth**:
 
 | Step | What happens | Where in the code |
 | :-- | :-- | :-- |
-| **1. Ingest** | Steps, active minutes, calories, heart rate and SpO₂ are read incrementally through the Health Connect *Changes API*, plus the phone's own step sensor. | `data/healthconnect`, `data/sensor` |
+| **1. Ingest** | Steps, active minutes, calories, heart rate and SpO₂ are read incrementally through the Health Connect *Changes API*, plus the phone's own step sensor as a fallback. | `data/healthconnect`, `data/sensor` |
 | **2. Store** | Everything lands in **Room** first. The UI and the widget observe Room `Flow`s, so screens never wait on the network. | `data/local`, `data/repository` |
-| **3. Sync** | WorkManager uploads *daily aggregates only* to Firestore (on app open and periodically), then refreshes the widget. | `service`, `widget` |
-| **4. Secure** | Firestore rules let you write **only your own** daily documents. Membership and invites can only be changed by Cloud Functions. | [`firestore.rules`](firestore.rules) |
-| **5. React** | Cloud Functions score challenges, fire milestone events and push **FCM** nudges to your partner. | [`functions/src/index.ts`](functions/src/index.ts) |
+| **3. Sync** | `SyncWorker` uploads *daily aggregates only* to Firestore when the app opens and every 6 hours in the background, then refreshes the widget. | `service`, `widget` |
+| **4. Secure** | Firestore rules let you write **only your own** daily documents. Pairing is one atomic transaction the rules check end to end, and invite codes can be looked up one at a time but never listed. | [`firestore.rules`](firestore.rules) |
+| **5. React** | With Cloud Functions deployed: hourly challenge scoring, milestones and **FCM** pushes. On the free Spark plan, the app scores challenges and delivers nudges itself, under the same rules. | [`functions/src/index.ts`](functions/src/index.ts) |
 
 <details>
 <summary><b>☁️ Cloud Functions reference</b></summary>
@@ -130,9 +165,11 @@ Alpha follows **Clean Architecture + MVVM** with **unidirectional data flow** an
 | `unlinkCouple` | Callable | Dissolves the pairing for both partners |
 | `deleteUserData` | Callable | Erases all of a user's data |
 | `onDailyAggregateUpdated` | Firestore write | Detects milestones (10k steps, goals, streaks) once per day |
-| `onNudgeCreated` | Firestore write | Sends the partner an FCM push, rate-limited |
+| `onNudgeCreated` | Firestore write | Sends the partner an FCM push, with a cooldown |
 | `evaluateChallengesScheduled` | Hourly cron | Scores active challenges and declares winners |
 | `evaluateChallengesNow` | Callable | On-demand challenge evaluation |
+
+The functions are optional. Without them (the free Spark plan), the app pairs, unlinks, deletes data, scores challenges and delivers nudges itself, and `firestore.rules` enforces the same limits.
 
 </details>
 
@@ -167,9 +204,25 @@ firestore.rules          Firestore security rules
 
 </details>
 
-<img src=".github/readme/divider.svg" alt="" width="100%"/>
+<br/>
 
-## Tech stack
+<a id="privacy"></a>
+<img src=".github/readme/chapter-privacy.svg" width="100%" alt="Chapter 6. Your data stays yours. Read-only health access. Daily totals only."/>
+
+<img src=".github/readme/privacy.svg" width="100%" alt="Raw heart-rate samples, GPS routes and sensor events stay on your phone; only daily totals sync. Your partner sees steps, workouts and calories by default; heart rate and SpO2 are opt-in."/>
+
+- **Read-only Health Connect.** Alpha asks only for read permissions and never writes health data.
+- **Per-metric sharing.** Steps, workouts and calories are shared by default. Heart rate and SpO₂ stay off until you turn them on.
+- **Daily totals only.** Raw sensor waveforms and GPS routes never leave your phone.
+- **Owner-only writes.** You can write only your own daily documents. Milestones and challenge results are never client-writable.
+- **Leave any time.** Unlink with one action, and delete all of your data (`deleteUserData`, or in-app on the Spark plan).
+
+<br/>
+
+<a id="stack"></a>
+<img src=".github/readme/chapter-stack.svg" width="100%" alt="Chapter 7. Built with Kotlin, Jetpack Compose and Firebase."/>
+
+<img src=".github/readme/stack.svg" width="100%" alt="Tech stack marquee: Kotlin 2.0, Jetpack Compose, Material 3, Room, Hilt, WorkManager, Glance, DataStore, Coroutines and Flow; Health Connect, Firebase Auth, Cloud Firestore, Cloud Functions, Cloud Messaging, App Check, Crashlytics, ZXing and NFC."/>
 
 | Layer | Technology |
 | :-- | :-- |
@@ -180,19 +233,18 @@ firestore.rules          Firestore security rules
 | Local data | **Room** 2.6.1, DataStore 1.1.1 |
 | Health | **Health Connect** 1.1.0 (read-only) and the device step sensor |
 | Background | **WorkManager** 2.9.1 |
-| Pairing | **ZXing** 3.5.4 (QR), Android NFC |
+| Pairing | **ZXing** 3.5.4 (QR), Android NFC host card emulation |
 | Cloud | **Firebase** BOM 33.5.1: Auth, Firestore, Cloud Functions, FCM, App Check (Play Integrity), Crashlytics, Analytics, Performance, Remote Config |
 | Build | AGP 8.7.2, Gradle version catalog, R8 with Baseline Profiles |
 | SDK | `minSdk 29` · `targetSdk 35` · `compileSdk 35` |
 
-<img src=".github/readme/divider.svg" alt="" width="100%"/>
+<br/>
 
-## 📲 Install the APK
+<a id="install"></a>
+<img src=".github/readme/chapter-install.svg" width="100%" alt="Chapter 8. Get the APK. Sideload it on Android 10 or newer."/>
 
 <div align="center">
-<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.1.apk">
-  <img src=".github/readme/download.svg" alt="Download the Alpha APK, version 2.0.1" width="380"/>
-</a>
+<a href="https://github.com/Akashdeepsahu12/Alpha/raw/main/release/Alpha-v2.0.1.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.0.1, 36 MB, Android 10 and newer"/></a>
 </div>
 
 | | |
@@ -226,9 +278,10 @@ The output should match the SHA-256 in the table above.
 
 </details>
 
-<img src=".github/readme/divider.svg" alt="" width="100%"/>
+<br/>
 
-## 🛠️ Build from source
+<a id="build"></a>
+<img src=".github/readme/chapter-build.svg" width="100%" alt="Chapter 9. Build from source. Clone it, add Firebase, run Gradle."/>
 
 **Prerequisites:** JDK 17, Android Studio Ladybug (2024.2.1) or newer, and an Android 10+ device or emulator with Google Play Services and Health Connect.
 
@@ -240,7 +293,7 @@ cd Alpha
 **Firebase setup**
 1. Create a Firebase project and put your `google-services.json` in `app/`.
 2. Enable **Authentication**, **Cloud Firestore**, **Cloud Messaging** and **App Check**.
-3. Deploy the rules and functions:
+3. Deploy the rules (required) and, on the Blaze plan, the functions (optional):
    ```bash
    firebase deploy --only firestore:rules,firestore:indexes
    cd functions && npm install && npm run deploy
@@ -275,21 +328,39 @@ On Windows, use `.\gradlew.bat` instead of `./gradlew`.
 - All motion respects the system **Remove animations** setting (`ANIMATOR_DURATION_SCALE == 0`).
 - Animated numbers expose their full value to TalkBack once, instead of reading each reel.
 - Touch targets are at least 44×44 dp, and text meets WCAG 2.2 AA contrast.
-- The animated images in this README also honour `prefers-reduced-motion`.
+- Every animated image in this README honours `prefers-reduced-motion`: with motion turned off, each one shows its finished frame.
 
 </details>
 
-<img src=".github/readme/divider.svg" alt="" width="100%"/>
+<details>
+<summary><b>🎨 How the README artwork is made</b></summary>
+<br/>
 
-## 📚 Documentation
+Every image above is an animated SVG generated by [`.github/readme/src/build.mjs`](.github/readme/src/build.mjs), with no dependencies beyond Node 18+. GitHub can't load web fonts in a README, so the generator outlines all text into vector paths using the openly licensed fonts that ship with Android Studio: **Inter** for display and body, **Noto Serif Italic** for accents and **JetBrains Mono** for labels. The numerals use the app's own 5×7 dot-matrix construction. Motion is plain CSS inside each SVG, so it runs anywhere an image does.
 
-Detailed design notes, phase plans and release notes live in [`Documentation/`](Documentation/). Start at the [index](Documentation/INDEX.md), or see the [v2.0.1 release notes](Documentation/RELEASE_NOTES_v2.0.1.md).
+```bash
+node .github/readme/src/build.mjs          # rebuild every image
+node .github/readme/src/build.mjs hero     # or just one scene
+```
 
-## 📄 License
+See [`Documentation/README_ARTWORK.md`](Documentation/README_ARTWORK.md) for the scene list and the motion rules.
+
+</details>
+
+<br/>
+
+### 📚 Documentation
+
+Detailed design notes, phase plans and release notes live in [`Documentation/`](Documentation/). Start at the [index](Documentation/INDEX.md), or read the [v2.0.1 release notes](Documentation/RELEASE_NOTES_v2.0.1.md).
+
+### 📄 License
 
 [MIT](LICENSE) © 2026 Akash Deep Sahu
 
-<div align="center">
 <br/>
-<sub>Made for two. 🫶</sub>
+
+<img src=".github/readme/footer.svg" width="100%" alt="Made for two. Alpha, CoupleFit, MIT licence, 2026."/>
+
+<div align="center">
+<sub><a href="#readme-top">↑ Back to top</a></sub>
 </div>
