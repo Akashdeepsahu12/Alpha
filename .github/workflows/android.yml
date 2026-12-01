@@ -32,6 +32,14 @@ jobs:
       - name: Make Gradle Wrapper Executable
         run: chmod +x ./gradlew
 
+      # gradle.properties pins org.gradle.java.home to a Windows JDK on the release machine,
+      # which Gradle rejects on Linux. User-level properties win over the project's, so point
+      # it at the JDK set up above.
+      - name: Use the runner's JDK for Gradle
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.java.home=$JAVA_HOME" >> ~/.gradle/gradle.properties
+
       # app/google-services.json is gitignored, and the Google Services plugin stops the
       # build without it. Use the GOOGLE_SERVICES_JSON secret when the repo has one; otherwise
       # a placeholder with no real project, which lets CI lint, test and build but makes
