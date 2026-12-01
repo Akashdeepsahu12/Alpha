@@ -188,11 +188,11 @@ fun MeshGradient(
         "MeshGradient requires points.size (${points.size}) == columns * rows (${columns * rows})"
     }
 
-    val isAgslSupported = remember { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }
     val smoothExponent = if (smoothsColors) 2.6f else 1.8f
 
     Box(modifier = modifier) {
-        if (isAgslSupported && columns == 3 && rows == 3) {
+        // The SDK check sits at the call so lint can see the guard (NewApi).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && columns == 3 && rows == 3) {
             AgslMeshGradientCanvas(
                 colors = colors,
                 points = points,
