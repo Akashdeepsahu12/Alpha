@@ -353,7 +353,7 @@ From [`Fixinglist.md`](Fixinglist.md) section "Release v2.0.3, README second pas
 | ID | Area | Issue | Proposed fix |
 |---|---|---|---|
 | **REL-GH-01** | Release | Releases ship as `release/*.apk` plus a git tag. The repository has no GitHub Release page, and its About box shows no description, website or topics. | Publish a GitHub Release for each tag with the APK attached, and set the About description and topics. Needs the owner's GitHub session (no `gh` CLI on the release machine). |
-| **CI-VERIFY-01** | CI | The Firebase-config step was verified locally (the plugin accepts the placeholder, lint has 0 errors) but not yet on GitHub Actions. A cold run must finish lint, tests and both builds inside the 30-minute timeout. | Check the first run; raise `timeout-minutes` or split jobs if it times out. |
+| **CI-VERIFY-01** | CI | ✅ Done 2026-12-02: run 46774641125 (`81cb546`) passed lint, tests and both builds in about 12 minutes, well inside the 30-minute timeout. | None. Revisit `timeout-minutes` only if runs approach 30 minutes. |
 | **CI-SECRET-01** | CI | CI builds use a placeholder Firebase config, so CI's APK artifacts cannot reach Firebase (they are unsigned anyway). | Add the real config as the `GOOGLE_SERVICES_JSON` repository secret if CI-built APKs should work. |
 | **LINT-WARN-01** | Lint | `lintDebug` reports 179 warnings (0 errors). | Triage by category; fix or record a lint baseline. |
 | **DOC-README-09** | Docs | `architecture.svg` is still the hand-made legacy diagram, outlined in place by `retype.mjs`. | Rebuild it in the generator, as `pairing.svg` was. |
