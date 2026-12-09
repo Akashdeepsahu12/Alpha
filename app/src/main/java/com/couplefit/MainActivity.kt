@@ -51,6 +51,9 @@ import com.couplefit.ui.glass.layerBackdrop
 import com.couplefit.ui.glass.rememberLayerBackdrop
 import com.couplefit.ui.theme.rememberThemeRevealState
 import com.couplefit.ui.trends.HealthTrendsScreen
+import com.couplefit.ui.update.AppUpdateViewModel
+import com.couplefit.ui.update.HoldToChargeUpdateOverlay
+import androidx.compose.ui.platform.LocalUriHandler
 import dagger.hilt.android.AndroidEntryPoint
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
@@ -124,6 +127,8 @@ class MainActivity : ComponentActivity() {
 
             val authViewModel: AuthViewModel = hiltViewModel()
             val authUiState by authViewModel.uiState.collectAsState()
+
+            val updateViewModel: AppUpdateViewModel = hiltViewModel()
 
             // Process App Link code if present
             LaunchedEffect(pendingInviteCode) {
@@ -343,9 +348,35 @@ class MainActivity : ComponentActivity() {
                     PairingFeedbackOverlay(authUiState.pairingFeedback, effectiveReduceMotion) {
                         authViewModel.consumePairingFeedback(it)
                     }
+
+                    // Its own dialog window, so it sits above everything here and traps focus.
+                    UpdatePrompt(updateViewModel, effectiveReduceMotion)
                 }
             }
         }
+    }
+
+    /** Reads the update state here, so each download percent recomposes only the prompt, not the app. */
+    @Composable
+    private fun UpdatePrompt(viewModel: AppUpdateViewModel, reduceMotion: Boolean) {
+        val info = viewModel.update.collectAsState().value ?: return
+        val state by viewModel.uiState.collectAsState()
+        val uriHandler = LocalUriHandler.current
+        HoldToChargeUpdateOverlay(
+            updateInfo = info,
+            uiState = state,
+            onStartUpdate = viewModel::startUpdate,
+            onInstallUpdate = { viewModel.install(::startActivity) },
+            onViewReleaseNotes = {
+                try {
+                    uriHandler.openUri(info.releaseNotesUrl)
+                } catch (e: IllegalArgumentException) {
+                    timber.log.Timber.w(e, "No app can open the release notes")
+                }
+            },
+            onDismiss = viewModel::dismiss,
+            reduceMotion = reduceMotion
+        )
     }
 
     override fun onNewIntent(intent: Intent) {

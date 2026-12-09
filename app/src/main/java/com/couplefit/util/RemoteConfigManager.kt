@@ -23,6 +23,8 @@ class RemoteConfigManager @Inject constructor(
         const val KEY_FEATURE_GLANCE_WIDGET = "feature_glance_widget_enabled"
         const val KEY_FEATURE_NUDGES = "feature_nudges_enabled"
         const val KEY_NUDGE_COOLDOWN_SECONDS = "nudge_cooldown_seconds"
+        /** Builds below this versionCode must update: the prompt loses "Remind me later". 0 = never. */
+        const val KEY_UPDATE_MIN_VERSION_CODE = "update_min_version_code"
 
         val DEFAULTS = mapOf<String, Any>(
             KEY_STEPS_RACE_GOAL to 50_000L,
@@ -33,7 +35,8 @@ class RemoteConfigManager @Inject constructor(
             KEY_FEATURE_CHALLENGES to true,
             KEY_FEATURE_GLANCE_WIDGET to true,
             KEY_FEATURE_NUDGES to true,
-            KEY_NUDGE_COOLDOWN_SECONDS to 60L
+            KEY_NUDGE_COOLDOWN_SECONDS to 60L,
+            KEY_UPDATE_MIN_VERSION_CODE to 0L
         )
     }
 
@@ -61,4 +64,7 @@ class RemoteConfigManager @Inject constructor(
 
     val activeMinutesStreakGoal: Long
         get() = remoteConfig.getLong(KEY_ACTIVE_MINUTES_GOAL)
+
+    val updateMinVersionCode: Long
+        get() = remoteConfig.getLong(KEY_UPDATE_MIN_VERSION_CODE)
 }
