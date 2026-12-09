@@ -25,7 +25,7 @@ import com.couplefit.ui.veri.veriHaptic
 
 /**
  * Compact Active Challenge Preview Card for Today Dashboard.
- * Implements Wireframe 1 specification from `card-sort-analysis.md` §7.2 (CSA-04).
+ * Implements Wireframe 1 specification from the card-sort analysis §7.2 (CSA-04; retired, see git `f438170`).
  * Enhanced with responsive duelCardPress physics and direct duel initiation (CPX-04).
  */
 @Composable

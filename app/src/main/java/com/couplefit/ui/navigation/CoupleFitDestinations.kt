@@ -15,8 +15,8 @@ import kotlinx.serialization.Serializable
 /**
  * Type-Safe Route Destinations using Navigation Compose 2.8+ and Kotlinx Serialization.
  *
- * Designed and validated against the 4 core pillars established in `card-sort-analysis.md`
- * and `INFORMATION_ARCHITECTURE.md` (CSA-01).
+ * Designed and validated against the 4 core pillars established in the card-sort analysis
+ * and the information architecture (CSA-01; both retired, see git `f438170` and Documentation/PRD.md).
  */
 sealed interface CoupleFitDestination {
 

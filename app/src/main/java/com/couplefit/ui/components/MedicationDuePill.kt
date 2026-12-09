@@ -66,7 +66,7 @@ fun isWithinDoseWindow(
 /**
  * Contextual "Medication Due" banner/pill for the Today Dashboard.
  *
- * Implements the design contract specified in `card-sort-analysis.md` §6.3 (Tree Test TS-04)
+ * Implements the design contract specified in the card-sort analysis §6.3 (Tree Test TS-04; retired, see git `f438170`)
  * and §7.2 (Wireframe 1) to eliminate 23% friction observed during medication logging (CSA-03).
  *
  * Enhanced with ANM-13: Tactile completion physics, AnimatedContent transitions,

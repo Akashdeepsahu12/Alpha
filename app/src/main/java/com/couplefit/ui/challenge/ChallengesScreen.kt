@@ -79,7 +79,7 @@ private val DockClearance = 96.dp
 
 /**
  * Challenges & Duels Screen (Tab 2).
- * Designed according to `card-sort-analysis.md` §7.2 (Wireframe 2)
+ * Designed according to the card-sort analysis §7.2 (Wireframe 2; retired, see git `f438170`)
  * with dedicated, accessible Material 3 sub-navigation (LOC-NAV-02).
  */
 @OptIn(ExperimentalMaterial3Api::class)

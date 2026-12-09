@@ -41,7 +41,7 @@ private fun formatThousands(value: Long): String = "%,d".format(value)
 
 /**
  * Health & Trends Screen (Tab 3).
- * Designed according to `card-sort-analysis.md` §7.2 (Wireframe 3).
+ * Designed according to the card-sort analysis §7.2 (Wireframe 3; retired, see git `f438170`).
  * Upgraded with NAV-04 (tactile haptic feedback) and NAV-05 (bilateral telemetry perspective).
  *
  * Enhanced with ANM-11: Fluid Timeframe Switcher with spring-driven gliding capsule indicator

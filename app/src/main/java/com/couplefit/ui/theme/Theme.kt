@@ -20,7 +20,8 @@ import androidx.core.view.WindowCompat
 // Veri: neutral greys only, so no Material purple tint leaks into sheets, chips or cards.
 // Primary is Veri's cream "paper" pill with ink text (its "Start tracking" control); colour
 // (jade, magenta, ocean, lime) is reserved for data, as in the Veri study.
-private val DarkColorScheme = darkColorScheme(
+// Internal so the contrast tests can measure what each theme draws.
+internal val DarkColorScheme = darkColorScheme(
     primary = VeriPalette.Paper,
     onPrimary = VeriPalette.Ink,
     primaryContainer = VeriPalette.SurfaceHigh,
@@ -53,7 +54,7 @@ private val DarkColorScheme = darkColorScheme(
     onError = TextPrimaryDark
 )
 
-private val LightColorScheme = lightColorScheme(
+internal val LightColorScheme = lightColorScheme(
     primary = Color(0xFF2F6B4F),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFD3E8DB),

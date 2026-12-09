@@ -31,6 +31,8 @@ object VeriPalette {
 // Functional / State Colors (iOS Light / Dark variants handled in Theme.kt, here we define base)
 val SystemRedLight = Color(0xFFFF3B30)
 val SystemRedDark = Color(0xFFFF453A)
+/** iOS's accessible red: destructive words and fills on Veri's light plates keep 4.5:1 (4.7:1 on the cream plate). */
+val SystemRedDeepLight = Color(0xFFD70015)
 
 val SystemOrangeLight = Color(0xFFFF9500)
 val SystemOrangeDark = Color(0xFFFF9F0A)

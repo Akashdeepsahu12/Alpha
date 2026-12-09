@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -82,12 +84,15 @@ fun AlphaMark(size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
+/** The grey of [VeriLeadTitle]'s lead word: the theme's secondary text (Muted in dark), readable on either page. */
+internal fun leadTitleLeadColor(scheme: ColorScheme): Color = scheme.onSurfaceVariant
+
 /** Grey lead-in that runs into cream text, the Veri headline device ("We need to … Veri cannot be…"). */
 @Composable
 fun VeriLeadTitle(lead: String, main: String, modifier: Modifier = Modifier, size: Int = 28, align: TextAlign = TextAlign.Start) {
     Text(
         text = androidx.compose.ui.text.buildAnnotatedString {
-            pushStyle(androidx.compose.ui.text.SpanStyle(color = VeriPalette.Muted)); append(lead); pop()
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = leadTitleLeadColor(MaterialTheme.colorScheme))); append(lead); pop()
             if (lead.isNotEmpty()) append(" ")
             pushStyle(androidx.compose.ui.text.SpanStyle(color = MaterialTheme.colorScheme.onBackground)); append(main); pop()
         },
@@ -275,8 +280,18 @@ fun VeriNoticeCard(
     }
 }
 
+/** [VeriSegmented]'s sliding capsule: the theme's text colour (cream in dark, charcoal in light), so it shows on either track. */
+internal fun segmentCapsuleColor(scheme: ColorScheme): Color = scheme.onSurface
+
+/** The selected option's label: Ink on a light capsule, Paper on a dark one. */
+internal fun segmentSelectedLabelColor(scheme: ColorScheme): Color =
+    if (segmentCapsuleColor(scheme).luminance() > 0.5f) VeriPalette.Ink else VeriPalette.Paper
+
+/** The rim around [VeriSegmented]'s track: the plates' hairline (8 % cream in dark, 13 % ink in light). */
+internal fun segmentRimColor(scheme: ColorScheme): Color = scheme.outlineVariant
+
 /**
- * Veri segmented control: a charcoal pill track with the cream capsule from the dock sliding to
+ * Veri segmented control: a pill track with the dock's capsule (cream in dark, charcoal in light) sliding to
  * the selected option on a spring, stretching slightly while it travels. Haptic tick on change.
  */
 @Composable
@@ -288,34 +303,46 @@ fun VeriSegmented(
     reduceMotion: Boolean = false
 ) {
     val shape = RoundedCornerShape(percent = 50)
+    val scheme = MaterialTheme.colorScheme
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .height(52.dp)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, VeriPalette.Hairline, shape)
+            .background(scheme.surfaceContainer)
+            .border(1.dp, segmentRimColor(scheme), shape)
             .padding(4.dp)
     ) {
         val segment = maxWidth / options.size.coerceAtLeast(1)
+        // A selection outside the options (such as -1) means none: the capsule fades out instead of
+        // sliding past the edge, and returns when a real selection comes back.
+        val hasSelection = selected in options.indices
+        val target = selected.coerceIn(0, (options.size - 1).coerceAtLeast(0))
         val index by androidx.compose.animation.core.animateFloatAsState(
-            selected.toFloat(),
+            target.toFloat(),
             if (reduceMotion) androidx.compose.animation.core.snap()
             else androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 380f),
             label = "segment"
         )
-        val lag = if (reduceMotion) 0f else kotlin.math.abs(selected - index).coerceIn(0f, 1f)
+        val capsule by androidx.compose.animation.core.animateFloatAsState(
+            if (hasSelection) 1f else 0f,
+            if (reduceMotion) androidx.compose.animation.core.snap()
+            else com.couplefit.ui.theme.AnimationTokens.SpringPhysical,
+            label = "segmentCapsule"
+        )
+        val lag = if (reduceMotion) 0f else kotlin.math.abs(target - index).coerceIn(0f, 1f)
         Box(
             Modifier
                 .width(segment)
                 .fillMaxHeight()
                 .graphicsLayer {
+                    alpha = capsule
                     translationX = (segment * index).toPx()
                     scaleX = 1f + lag * 0.18f
                     scaleY = 1f - lag * 0.08f
                 }
                 .clip(shape)
-                .background(VeriPalette.Paper)
+                .background(segmentCapsuleColor(scheme))
         )
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { i, label ->
@@ -334,7 +361,7 @@ fun VeriSegmented(
                 ) {
                     Text(
                         label,
-                        color = if (isOn) VeriPalette.Ink else MaterialTheme.colorScheme.onSurface,
+                        color = if (isOn) segmentSelectedLabelColor(scheme) else scheme.onSurface,
                         fontSize = 14.sp,
                         maxLines = 1
                     )

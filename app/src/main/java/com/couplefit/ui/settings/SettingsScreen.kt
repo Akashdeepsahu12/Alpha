@@ -5,45 +5,52 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import android.os.PowerManager
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.health.connect.client.PermissionController
@@ -52,27 +59,71 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
-import com.couplefit.ui.components.AnimatedArrowBackIcon
-import com.couplefit.ui.components.AppleSwitch
+import com.couplefit.BuildConfig
+import com.couplefit.data.local.MetricSharingPreferences
+import com.couplefit.ui.auth.AuthUiState
+import com.couplefit.ui.auth.AuthViewModel
 import com.couplefit.ui.components.AnimatedCheckIcon
-import com.couplefit.ui.components.AnimatedChevronRightIcon
 import com.couplefit.ui.healthconnect.HealthConnectViewModel
 import com.couplefit.ui.theme.*
+import com.couplefit.ui.veri.AlphaMark
+import com.couplefit.ui.veri.VeriBackChip
+import com.couplefit.ui.veri.VeriLeadTitle
+import com.couplefit.ui.veri.VeriRhythmDots
+import com.couplefit.ui.veri.VeriRise
+import com.couplefit.ui.veri.VeriSegmented
+import com.couplefit.ui.veri.veriHaptic
+import com.couplefit.ui.veri.veriPress
+import com.couplefit.util.HealthSyncIntentHelper
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlin.math.min
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.couplefit.ui.veri.veriHaptic
+
+// Settings in the Veri language (Phase 84): a couple hero, four sliding tabs of plates, and an entrance that
+// rises once. State, callbacks and the five dialogs are the same as before the redesign.
+
+/** "Saved" stays this long after the last change. */
+private const val SAVED_NOTICE_MS = 1200L
+
+/** The last stagger step: blocks later in reading order rise with it. */
+private const val LAST_RISE_INDEX = 6
+
+/** Wide screens keep the page at a readable measure. */
+private val PageMaxWidth = 640.dp
+
+/** VeriSegmented's inner padding on each side: the four labels share the width inside it. */
+private val SegmentInset = 4.dp
+
+private val AccountAvatarSize = 40.dp
+
+private const val PRIVACY_POLICY_URL = "https://couplefit.app/privacy"
+
+/** Sharing rows keep each metric's colour (DESIGN §2): steps and calories Magenta, workouts Lime, vitals Jade. */
+private val ShareAccents = listOf(StepsAccent, ExerciseAccent, StepsAccent, VitalsAccent, VitalsAccent)
 
 /**
- * 4 Re-architected Settings Hubs per INFORMATION_ARCHITECTURE.md §3 & IA-03.
+ * Where a block sits in the page's entrance. [base] offsets a hub's own indices so its plates follow the tabs;
+ * [animate] goes false after the first tab switch, when only the tab slide should move.
  */
-enum class SettingsHub(val label: String, val icon: ImageVector) {
-    PARTNERSHIP("Partnership", Icons.Default.Favorite),
-    HEALTH_SYNC("Sync & Sharing", Icons.Default.Refresh),
-    EXPERIENCE("Experience", Icons.Default.Settings),
-    PRIVACY("Privacy & Safety", Icons.Default.Lock)
+internal data class SettingsRiseState(val base: Int, val animate: Boolean, val reduceMotion: Boolean)
+
+internal val LocalSettingsRise = staticCompositionLocalOf { SettingsRiseState(0, animate = false, reduceMotion = true) }
+
+/** Rises [content] in at [index] in the page's reading order, capped at the last stagger step. */
+@Composable
+internal fun SettingsRise(index: Int, content: @Composable () -> Unit) {
+    val rise = LocalSettingsRise.current
+    VeriRise(
+        index = min(rise.base + index, LAST_RISE_INDEX),
+        reduceMotion = rise.reduceMotion || !rise.animate,
+        modifier = Modifier.fillMaxWidth()
+    ) { content() }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
@@ -86,22 +137,24 @@ fun SettingsScreen(
     meshGradientEnabled: Boolean = false,
     onToggleMeshGradient: (Boolean) -> Unit = {},
     healthConnectViewModel: HealthConnectViewModel = hiltViewModel(),
-    authViewModel: com.couplefit.ui.auth.AuthViewModel = hiltViewModel()
+    authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val healthData by healthConnectViewModel.dashboardState.collectAsState()
-    val sharingPrefs by healthConnectViewModel.sharingPreferences.collectAsState(initial = com.couplefit.data.local.MetricSharingPreferences())
+    val sharingPrefs by healthConnectViewModel.sharingPreferences.collectAsState(initial = MetricSharingPreferences())
     val authUiState by authViewModel.uiState.collectAsState()
     // A guest or "Explore the demo" couple is not a real link: there is nothing to unlink, so the
-    // card offers pairing instead (unlinking it could only fail). Only a real link reaches the dialog.
+    // hero offers pairing instead (unlinking it could only fail). Only a real link reaches the dialog.
     val isDemoCouple = authUiState.userSession?.let { it.coupleId == "couple_demo" || it.partnerId == "partner_demo" } == true
     val hasRealLink = healthData.isPartnerLinked && !isDemoCouple
 
     var activeHub by remember { mutableStateOf(SettingsHub.PARTNERSHIP) }
+    // The page rises in once; after the first tab switch only the tab slide moves.
+    var riseOnEntry by remember { mutableStateOf(true) }
     var showPrivacyDetailScreen by remember { mutableStateOf(false) }
     var showUnlinkPartnerDialog by remember { mutableStateOf(false) }
-    // True when the unlink was started from "Re-link / Switch Partner": same unlink, wording about what comes next.
+    // True when the unlink was started from "Switch partner": same unlink, wording about what comes next.
     var unlinkToSwitchPartner by remember { mutableStateOf(false) }
     var unlinkConfirmationText by remember { mutableStateOf("") }
     var showSignOutDialog by remember { mutableStateOf(false) }
@@ -129,11 +182,14 @@ fun SettingsScreen(
     // Sync schedule, notification, units, biometric-lock and export controls are hidden until they are
     // wired to real behavior: they used to be screen-only state that reset on every visit.
     var savedBannerVisible by remember { mutableStateOf(false) }
+    val savedBannerJob = remember { mutableStateOf<Job?>(null) }
 
+    // Each change restarts the timer, so "Saved" stays until SAVED_NOTICE_MS after the last change.
     fun triggerAutoSaveNotice() {
-        coroutineScope.launch {
-            savedBannerVisible = true
-            delay(1200)
+        savedBannerJob.value?.cancel()
+        savedBannerVisible = true
+        savedBannerJob.value = coroutineScope.launch {
+            delay(SAVED_NOTICE_MS)
             savedBannerVisible = false
         }
     }
@@ -167,191 +223,158 @@ fun SettingsScreen(
         healthConnectViewModel.checkStatusAndFetchData()
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets.systemBars,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            "Settings",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        AnimatedVisibility(
-                            visible = savedBannerVisible,
-                            enter = fadeIn(tween(150)),
-                            exit = fadeOut(tween(150))
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(percent = 50),
-                                color = SystemGreen.copy(alpha = 0.2f),
-                                border = BorderStroke(1.dp, SystemGreen.copy(alpha = 0.5f))
-                            ) {
-                                Text(
-                                    "Saved",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = SystemGreen,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = veriHaptic(onNavigateBack)) {
-                        AnimatedArrowBackIcon(
-                            modifier = Modifier.size(22.dp),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            reduceMotion = reduceMotion
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
-                )
-            )
-        },
-        containerColor = Color.Transparent
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // --- 4-Hub Segmented Navigation Bar (IA-03) ---
-            SettingsHubBar(
-                activeHub = activeHub,
-                onHubSelected = { activeHub = it },
-                modifier = Modifier.readableMeasure(640.dp)
-            )
+    // The hero avatar and the account row share one photo picker.
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) {
+            authViewModel.updateProfilePhoto(uri.toString())
+            triggerAutoSaveNotice()
+        }
+    }
+    val changePhoto: () -> Unit = {
+        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
 
-            // --- Scrollable Hub Content Area ---
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .readableMeasure(640.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
-            ) {
-                AnimatedContent(
-                    targetState = activeHub,
-                    transitionSpec = {
-                        fadeIn(tween(200)) togetherWith fadeOut(tween(150))
+    val session = authUiState.userSession
+    val syncTimeFormatter = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()) }
+    // Name the partner only for a real link: "Partner" is the placeholder before pairing.
+    val sharingPartner = healthData.partnerName.takeIf { hasRealLink && it.isNotBlank() && it != "Partner" } ?: "your partner"
+
+    CompositionLocalProvider(
+        LocalSettingsRise provides SettingsRiseState(base = 0, animate = riseOnEntry, reduceMotion = reduceMotion)
+    ) {
+        SettingsPage(
+            email = session?.email.orEmpty(),
+            savedVisible = savedBannerVisible,
+            onNavigateBack = onNavigateBack,
+            reduceMotion = reduceMotion
+        ) {
+            SettingsRise(1) {
+                CoupleHeroCard(
+                    userName = session?.displayName.orEmpty(),
+                    userPhotoUrl = customPhotoUri ?: session?.photoUrl,
+                    partnerName = healthData.partnerName,
+                    isLinked = hasRealLink,
+                    syncLabel = settingsSyncLabel(healthData.isSyncing, healthData.lastSyncedAt, syncTimeFormatter),
+                    onChangePhoto = changePhoto,
+                    onPair = {
+                        authViewModel.openPairing()
+                        onNavigateBack()
                     },
-                    label = "SettingsHubTransition"
-                ) { hub ->
+                    reduceMotion = reduceMotion,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            SettingsRise(2) {
+                SettingsHubBar(
+                    activeHub = activeHub,
+                    onHubSelected = {
+                        riseOnEntry = false
+                        activeHub = it
+                    },
+                    reduceMotion = reduceMotion
+                )
+            }
+            AnimatedContent(
+                targetState = activeHub,
+                transitionSpec = { hubTransition(reduceMotion) },
+                label = "SettingsHubTransition"
+            ) { hub ->
+                // On entry, a hub's plates rise right after the tabs (reading order 3 and on).
+                CompositionLocalProvider(
+                    LocalSettingsRise provides SettingsRiseState(base = 3, animate = riseOnEntry, reduceMotion = reduceMotion)
+                ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                     ) {
                         when (hub) {
-                            SettingsHub.PARTNERSHIP -> {
-                                PartnershipHubContent(
-                                    authUiState = authUiState,
-                                    partnerName = healthData.partnerName,
-                                    isPartnerLinked = hasRealLink,
-                                    customPhotoUri = customPhotoUri,
-                                    onPhotoSelected = { uri ->
-                                        authViewModel.updateProfilePhoto(uri.toString())
-                                        triggerAutoSaveNotice()
-                                    },
-                                    onPairingClicked = {
-                                        if (hasRealLink) {
-                                            unlinkToSwitchPartner = true
-                                            showUnlinkPartnerDialog = true
-                                        } else {
-                                            authViewModel.openPairing()
-                                            onNavigateBack()
-                                        }
-                                    },
-                                    onUnlinkClicked = {
-                                        unlinkToSwitchPartner = false
-                                        showUnlinkPartnerDialog = true
-                                    },
-                                    onSignOutClicked = { showSignOutDialog = true }
-                                )
-                            }
-                            SettingsHub.HEALTH_SYNC -> {
-                                HealthSyncHubContent(
-                                    hasPermissions = healthData.hasPermissions,
-                                    onManagePermissions = { permissionLauncher.launch(healthConnectViewModel.permissions) },
-                                    isSamsungConnected = isSamsungConnected,
-                                    onToggleSamsung = {
-                                        authViewModel.setSamsungHealthBridge(it)
-                                        if (it) showSamsungBridgeDialog = true
-                                        triggerAutoSaveNotice()
-                                    },
-                                    sharingPrefs = sharingPrefs,
-                                    onToggleSteps = {
-                                        healthConnectViewModel.updateShareSteps(it)
-                                        triggerAutoSaveNotice()
-                                    },
-                                    onToggleWorkouts = {
-                                        healthConnectViewModel.updateShareWorkouts(it)
-                                        triggerAutoSaveNotice()
-                                    },
-                                    onToggleCalories = {
-                                        healthConnectViewModel.updateShareCalories(it)
-                                        triggerAutoSaveNotice()
-                                    },
-                                    onToggleHr = {
-                                        healthConnectViewModel.updateShareHr(it)
-                                        triggerAutoSaveNotice()
-                                    },
-                                    onToggleSpo2 = {
-                                        healthConnectViewModel.updateShareSpo2(it)
-                                        triggerAutoSaveNotice()
-                                    }
-                                )
-                            }
-                            SettingsHub.EXPERIENCE -> {
-                                ExperienceHubContent(
-                                    isDarkTheme = isDarkTheme,
-                                    onToggleDarkTheme = onToggleDarkTheme,
-                                    onToggleDarkThemeWithOrigin = onToggleDarkThemeWithOrigin,
-                                    reduceMotion = reduceMotion,
-                                    onToggleReduceMotion = {
-                                        onToggleReduceMotion(it)
-                                        triggerAutoSaveNotice()
-                                    },
-                                    liquidGlassEnabled = liquidGlassEnabled,
-                                    onToggleLiquidGlass = {
-                                        onToggleLiquidGlass(it)
-                                        triggerAutoSaveNotice()
-                                    },
-                                    meshGradientEnabled = meshGradientEnabled,
-                                    onToggleMeshGradient = {
-                                        onToggleMeshGradient(it)
-                                        triggerAutoSaveNotice()
-                                    }
-                                )
-                            }
-                            SettingsHub.PRIVACY -> {
-                                PrivacyHubContent(
-                                    onOpenTransparency = { showPrivacyDetailScreen = true },
-                                    onDeleteAccountClicked = { showDeleteAccountDialog = true }
-                                )
-                            }
+                            SettingsHub.PARTNERSHIP -> PartnershipHubContent(
+                                authUiState = authUiState,
+                                partnerName = healthData.partnerName,
+                                isPartnerLinked = hasRealLink,
+                                customPhotoUri = customPhotoUri,
+                                onChangePhoto = changePhoto,
+                                onPairingClicked = {
+                                    unlinkToSwitchPartner = true
+                                    showUnlinkPartnerDialog = true
+                                },
+                                onUnlinkClicked = {
+                                    unlinkToSwitchPartner = false
+                                    showUnlinkPartnerDialog = true
+                                },
+                                onSignOutClicked = { showSignOutDialog = true },
+                                reduceMotion = reduceMotion
+                            )
+                            SettingsHub.HEALTH_SYNC -> HealthSyncHubContent(
+                                hasPermissions = healthData.hasPermissions,
+                                onManagePermissions = { permissionLauncher.launch(healthConnectViewModel.permissions) },
+                                isSamsungConnected = isSamsungConnected,
+                                onToggleSamsung = {
+                                    authViewModel.setSamsungHealthBridge(it)
+                                    if (it) showSamsungBridgeDialog = true
+                                    triggerAutoSaveNotice()
+                                },
+                                sharingPrefs = sharingPrefs,
+                                onToggleSteps = {
+                                    healthConnectViewModel.updateShareSteps(it)
+                                    triggerAutoSaveNotice()
+                                },
+                                onToggleWorkouts = {
+                                    healthConnectViewModel.updateShareWorkouts(it)
+                                    triggerAutoSaveNotice()
+                                },
+                                onToggleCalories = {
+                                    healthConnectViewModel.updateShareCalories(it)
+                                    triggerAutoSaveNotice()
+                                },
+                                onToggleHr = {
+                                    healthConnectViewModel.updateShareHr(it)
+                                    triggerAutoSaveNotice()
+                                },
+                                onToggleSpo2 = {
+                                    healthConnectViewModel.updateShareSpo2(it)
+                                    triggerAutoSaveNotice()
+                                },
+                                partnerName = sharingPartner,
+                                reduceMotion = reduceMotion
+                            )
+                            SettingsHub.EXPERIENCE -> ExperienceHubContent(
+                                isDarkTheme = isDarkTheme,
+                                onToggleDarkTheme = onToggleDarkTheme,
+                                onToggleDarkThemeWithOrigin = onToggleDarkThemeWithOrigin,
+                                reduceMotion = reduceMotion,
+                                onToggleReduceMotion = {
+                                    onToggleReduceMotion(it)
+                                    triggerAutoSaveNotice()
+                                },
+                                liquidGlassEnabled = liquidGlassEnabled,
+                                onToggleLiquidGlass = {
+                                    onToggleLiquidGlass(it)
+                                    triggerAutoSaveNotice()
+                                },
+                                meshGradientEnabled = meshGradientEnabled,
+                                onToggleMeshGradient = {
+                                    onToggleMeshGradient(it)
+                                    triggerAutoSaveNotice()
+                                }
+                            )
+                            SettingsHub.PRIVACY -> PrivacyHubContent(
+                                onOpenTransparency = { showPrivacyDetailScreen = true },
+                                onDeleteAccountClicked = { showDeleteAccountDialog = true },
+                                reduceMotion = reduceMotion
+                            )
                         }
                     }
                 }
-
-                // --- Section 5: Lean About & Support Footer (Always Accessible) ---
+            }
+            SettingsRise(LAST_RISE_INDEX) {
                 AboutAndSupportFooter(
                     context = context,
-                    onOpenLicenses = { showLicensesDialog = true }
+                    onOpenLicenses = { showLicensesDialog = true },
+                    reduceMotion = reduceMotion
                 )
-
-                Spacer(modifier = Modifier.height(24.dp))
             }
+            Spacer(modifier = Modifier.height(AppSpacing.lg))
         }
     }
 
@@ -557,321 +580,241 @@ fun SettingsScreen(
     }
 }
 
+/**
+ * The spring the tab container resizes on: SpringPhysical, which settles with under 1 % overshoot. The navigation
+ * spring's ~16 % slid the footer over a shorter tab's last row on every switch.
+ */
+internal fun <T> hubResizeSpring(visibilityThreshold: T? = null): SpringSpec<T> = physicalSpring(visibilityThreshold)
+
+/** Tabs slide a sixth of their width toward the newer tab's side and cross-fade; reduce motion swaps at once. */
+private fun androidx.compose.animation.AnimatedContentTransitionScope<SettingsHub>.hubTransition(
+    reduceMotion: Boolean
+): ContentTransform {
+    if (reduceMotion) return EnterTransition.None togetherWith ExitTransition.None using null
+    val dir = hubSlideDirection(initialState, targetState)
+    val slide = navigationSpring(IntOffset.VisibilityThreshold)
+    return (slideInHorizontally(slide) { it / 6 * dir } + fadeIn(navigationSpring())) togetherWith
+        (slideOutHorizontally(slide) { -it / 6 * dir } + fadeOut(navigationSpring())) using
+        SizeTransform(clip = false) { _, _ -> hubResizeSpring(IntSize.VisibilityThreshold) }
+}
+
+/** The header row's height: the back chip's 48 dp, the line "Saved" is centred on. */
+private val HeaderRowHeight = 48.dp
+
+/**
+ * The page frame: one scroll column at a readable width with the header (back chip, title) first, then [content].
+ * "Saved" is pinned over the header row's end instead of scrolling with it, so a change far down the page, such as
+ * a sharing switch, still shows it.
+ */
+@Composable
+internal fun SettingsPage(
+    email: String,
+    savedVisible: Boolean,
+    onNavigateBack: () -> Unit,
+    reduceMotion: Boolean,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Scaffold(
+        contentWindowInsets = WindowInsets.systemBars,
+        containerColor = Color.Transparent
+    ) { paddingValues ->
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Column(
+                    modifier = Modifier
+                        .readableMeasure(PageMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                ) {
+                    SettingsRise(0) { SettingsHeader(email = email, onNavigateBack = onNavigateBack) }
+                    content()
+                }
+            }
+            // The header's width, inset and row height, so at the top of the page the pill sits where the row ends.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .readableMeasure(PageMaxWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xs)
+                    .height(HeaderRowHeight),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                SavedPill(visible = savedVisible, reduceMotion = reduceMotion)
+            }
+        }
+    }
+}
+
+/** The back chip, then the signed-in email over "Your settings". [SettingsPage] pins "Saved" beside the chip. */
+@Composable
+private fun SettingsHeader(email: String, onNavigateBack: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        VeriBackChip(onClick = onNavigateBack)
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
+            if (email.isNotBlank()) {
+                Text(
+                    text = email,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            VeriLeadTitle(lead = "Your", main = "settings", modifier = Modifier.semantics { heading() }, size = 34)
+        }
+    }
+}
+
 // ==========================================
 // 4 COMPOSABLE HUBS IMPLEMENTATION (IA-03)
 // ==========================================
 
+/**
+ * The four hub tabs as one Veri segmented bar. When a label at the current text size can't fit a quarter
+ * of the bar, the bar becomes two rows of two tabs, so no label is ever clipped.
+ */
 @Composable
 internal fun SettingsHubBar(
     activeHub: SettingsHub,
     onHubSelected: (SettingsHub) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = false
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        SettingsHub.values().forEach { hub ->
-            val isSelected = activeHub == hub
-            val haptic = LocalHapticFeedback.current
-            FilterChip(
-                selected = isSelected,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onHubSelected(hub)
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = hub.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                label = {
-                    Text(
-                        text = hub.label,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 13.sp
-                    )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                shape = RoundedCornerShape(16.dp)
+    val labels = remember { SettingsHub.entries.map { it.label } }
+    val measurer = rememberTextMeasurer()
+    // VeriSegmented draws its labels at 14 sp in the ambient text style.
+    val labelStyle = LocalTextStyle.current.copy(fontSize = 14.sp)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val rows = remember(maxWidth, labelStyle, density) {
+            with(density) {
+                hubBarRowCount(
+                    availableWidth = (maxWidth - SegmentInset * 2).toPx(),
+                    labelWidths = labels.map { measurer.measure(it, labelStyle).size.width.toFloat() },
+                    segmentPadding = AppSpacing.sm.toPx()
+                )
+            }
+        }
+        if (rows == 1) {
+            VeriSegmented(
+                options = labels,
+                selected = activeHub.ordinal,
+                onSelect = { onHubSelected(SettingsHub.entries[it]) },
+                reduceMotion = reduceMotion
             )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                labels.chunked(2).forEachIndexed { row, pair ->
+                    val first = row * 2
+                    VeriSegmented(
+                        options = pair,
+                        // Only the row holding the active tab shows a selection.
+                        selected = (activeHub.ordinal - first).takeIf { it in pair.indices } ?: -1,
+                        onSelect = { onHubSelected(SettingsHub.entries[first + it]) },
+                        reduceMotion = reduceMotion
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 internal fun PartnershipHubContent(
-    authUiState: com.couplefit.ui.auth.AuthUiState,
+    authUiState: AuthUiState,
     partnerName: String,
     isPartnerLinked: Boolean,
     customPhotoUri: String? = null,
-    onPhotoSelected: (Uri) -> Unit = {},
-    /** Paired: confirm an unlink first. Not paired: open the pairing page. The caller decides which. */
+    onChangePhoto: () -> Unit = {},
+    /** "Switch partner", shown only for a real link: the caller confirms an unlink first, then opens pairing. */
     onPairingClicked: () -> Unit = {},
     onUnlinkClicked: () -> Unit,
-    onSignOutClicked: () -> Unit
+    onSignOutClicked: () -> Unit,
+    reduceMotion: Boolean = false
 ) {
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            onPhotoSelected(uri)
-        }
-    }
+    val context = LocalContext.current
+    val session = authUiState.userSession
+    val coupleId = session?.coupleId
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = RoundedCornerShape(AppSpacing.md)),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-        ) {
-            Text(
-                "User profile & avatar",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+    SettingsRise(0) {
+        SettingsPlate(label = "Account") {
+            SettingsRow(
+                title = session?.displayName?.ifBlank { null } ?: "Alpha user",
+                subtitle = session?.email?.ifBlank { null },
+                leading = { AccountAvatar(photoUrl = customPhotoUri ?: session?.photoUrl, name = session?.displayName) },
+                trailing = { SettingsChevron(reduceMotion) },
+                onClick = onChangePhoto,
+                onClickLabel = "Change profile photo",
+                reduceMotion = reduceMotion
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                val effectivePhotoUrl = customPhotoUri ?: authUiState.userSession?.photoUrl
-                val currentUserName = authUiState.userSession?.displayName?.ifBlank { "You" } ?: "You"
-
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                        .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), CircleShape)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Change profile photo for $currentUserName"
-                        ) {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                        .semantics {
-                            contentDescription = "Profile photo for $currentUserName. Tap to upload custom photo."
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!effectivePhotoUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = effectivePhotoUrl,
-                            contentDescription = "Profile photo for $currentUserName",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Icon(
-                            Icons.Default.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-
-                    // Camera edit badge
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(10.dp)
-                        )
-                    }
-                }
-
-                Column {
-                    Text(
-                        authUiState.userSession?.displayName?.ifBlank { "Alpha User" } ?: "Alpha User",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        authUiState.userSession?.email?.ifBlank { "Synced with Firebase Auth" } ?: "Synced with Firebase Auth",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = if (!effectivePhotoUrl.isNullOrBlank()) "Tap avatar to change photo" else "Tap avatar to add photo",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
-            }
-        }
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = RoundedCornerShape(AppSpacing.md)),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-        ) {
-            Text(
-                "Partner connection",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        if (isPartnerLinked) "Linked with $partnerName" else "Not paired yet",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        if (isPartnerLinked) "Mutual bi-directional telemetry active" else "Invite your partner or enter their code",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = (if (isPartnerLinked) SystemGreen else SystemOrange).copy(alpha = 0.2f)
-                ) {
-                    Text(
-                        if (isPartnerLinked) "Active" else "Pending",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isPartnerLinked) SystemGreen else SystemOrange,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
-            }
-
-            val currentCoupleId = authUiState.userSession?.coupleId
-            val context = LocalContext.current
-
-            if (!currentCoupleId.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "Couple ID",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            currentCoupleId,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    TextButton(onClick = veriHaptic {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("Couple ID", currentCoupleId))
-                    }) {
-                        Text("Copy", fontSize = 12.sp)
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-            // A paired account can't redeem or mint a code, so this leads to the pairing page,
-            // through an unlink confirmation when there is a link to end first.
-            Button(
-                onClick = veriHaptic(onPairingClicked),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(percent = 50)
-            ) {
-                Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(if (isPartnerLinked) "Re-link / Switch Partner" else "Pair with partner")
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-            OutlinedButton(
-                onClick = veriHaptic(onSignOutClicked),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(percent = 50)
-            ) {
-                Icon(Icons.Default.ExitToApp, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Sign Out")
-            }
-        }
-    }
-
-    // Danger Zone: a Veri plate like every other card; red stays on the dot and the action.
-    // Only a real link can be unlinked.
-    if (isPartnerLinked) Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, com.couplefit.ui.theme.VeriPalette.Hairline)
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    "Danger zone",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (!coupleId.isNullOrBlank()) {
+                SettingsDivider()
+                SettingsRow(
+                    title = "Couple ID",
+                    icon = Icons.Filled.Tag,
+                    accent = VeriPalette.Lavender,
+                    subtitle = coupleId,
+                    subtitleFontFamily = FontFamily.Monospace,
+                    trailing = { CopyChip(onCopy = { copyCoupleId(context, coupleId) }, reduceMotion = reduceMotion) },
+                    reduceMotion = reduceMotion
                 )
             }
-            Text(
-                "Disconnecting unlinks your accounts and halts all shared metrics.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            // A paired account can't redeem or mint a code, so this leads to the pairing page
+            // through an unlink confirmation.
+            if (isPartnerLinked) {
+                SettingsDivider()
+                SettingsRow(
+                    title = "Switch partner",
+                    icon = Icons.Filled.SwapHoriz,
+                    accent = VeriPalette.Magenta,
+                    subtitle = "Unlinks first, then opens pairing",
+                    trailing = { SettingsChevron(reduceMotion) },
+                    onClick = onPairingClicked,
+                    reduceMotion = reduceMotion
+                )
+            }
+            SettingsDivider()
+            SettingsRow(
+                title = "Sign out",
+                icon = Icons.AutoMirrored.Filled.Logout,
+                accent = VeriPalette.Coral,
+                subtitle = "Your health data stays on this phone",
+                trailing = { SettingsChevron(reduceMotion) },
+                onClick = onSignOutClicked,
+                reduceMotion = reduceMotion
             )
-            OutlinedButton(
-                onClick = veriHaptic(onUnlinkClicked),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                shape = RoundedCornerShape(percent = 50)
-            ) {
-                val unlinkLabel = if (partnerName.isNotBlank() && partnerName != "Partner") "Unlink $partnerName" else "Unlink partner"
-                Text(unlinkLabel)
+        }
+    }
+
+    // Danger zone: a plate like every other; red stays on the dot and the action. Only a real link can be unlinked.
+    if (isPartnerLinked) {
+        SettingsRise(1) {
+            val danger = dangerContentColor(MaterialTheme.colorScheme)
+            SettingsPlate(label = "Danger zone", labelDot = danger) {
+                PlateBody {
+                    Text(
+                        "Disconnecting unlinks your accounts and halts all shared metrics.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = veriHaptic(onUnlinkClicked),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = danger),
+                        border = BorderStroke(1.dp, danger.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = CircleShape
+                    ) {
+                        val unlinkLabel = if (partnerName.isNotBlank() && partnerName != "Partner") "Unlink $partnerName" else "Unlink partner"
+                        Text(unlinkLabel)
+                    }
+                }
             }
         }
     }
@@ -883,215 +826,152 @@ internal fun HealthSyncHubContent(
     onManagePermissions: () -> Unit,
     isSamsungConnected: Boolean,
     onToggleSamsung: (Boolean) -> Unit,
-    sharingPrefs: com.couplefit.data.local.MetricSharingPreferences,
+    sharingPrefs: MetricSharingPreferences,
     onToggleSteps: (Boolean) -> Unit,
     onToggleWorkouts: (Boolean) -> Unit,
     onToggleCalories: (Boolean) -> Unit,
     onToggleHr: (Boolean) -> Unit,
-    onToggleSpo2: (Boolean) -> Unit
+    onToggleSpo2: (Boolean) -> Unit,
+    partnerName: String = "your partner",
+    reduceMotion: Boolean = false
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val powerManager = remember { context.getSystemService(android.content.Context.POWER_SERVICE) as? PowerManager }
-    var isIgnoringBattery by remember {
-        mutableStateOf(powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: false)
+    val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
+    fun batteryExempt(): Boolean = powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+    var isIgnoringBattery by remember { mutableStateOf(batteryExempt()) }
+    // Read again on every resume, so coming back from the system prompt updates the row.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) isIgnoringBattery = batteryExempt()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    val detectedFeeder = remember { HealthSyncIntentHelper.detectInstalledFeederAppName(context) }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = RoundedCornerShape(AppSpacing.md)),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-        ) {
-            Text(
-                "Core ingestion provider",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        "Google Health Connect",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        if (hasPermissions) "Read permissions active" else "Action needed: Grant permissions",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(percent = 50),
-                    color = (if (hasPermissions) SystemGreen else SystemOrange).copy(alpha = 0.2f)
-                ) {
-                    Text(
-                        if (hasPermissions) "Connected" else "Action Required",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (hasPermissions) SystemGreen else SystemOrange,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
-            }
-
-            OutlinedButton(
-                onClick = veriHaptic {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onManagePermissions()
+    SettingsRise(0) {
+        SettingsPlate(label = "Health Connect") {
+            SettingsRow(
+                title = "Google Health Connect",
+                icon = Icons.Filled.Sync,
+                accent = VeriPalette.Ocean,
+                subtitle = if (hasPermissions) "Read access on" else "Needs your permission",
+                trailing = {
+                    if (hasPermissions) StatusPill("Connected", VeriPalette.Jade) else StatusPill("Action needed", SystemOrange)
                 },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(percent = 50)
-            ) {
-                Text("Manage Health Permissions (10 Metrics)")
-            }
-
-            val detectedFeeder = remember { com.couplefit.util.HealthSyncIntentHelper.detectInstalledFeederAppName(context) }
+                reduceMotion = reduceMotion
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = "Manage permissions",
+                icon = Icons.Filled.Tune,
+                accent = VeriPalette.Ocean,
+                subtitle = "Choose what Alpha can read",
+                trailing = { SettingsChevron(reduceMotion) },
+                onClick = onManagePermissions,
+                reduceMotion = reduceMotion
+            )
             if (detectedFeeder != null) {
-                OutlinedButton(
-                    onClick = veriHaptic {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        com.couplefit.util.HealthSyncIntentHelper.openPrimaryFeederApp(context)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(percent = 50)
-                ) {
-                    Text("Open $detectedFeeder (Sync Steps to Health Connect)")
-                }
+                SettingsDivider()
+                SettingsRow(
+                    title = "Open $detectedFeeder",
+                    icon = Icons.AutoMirrored.Filled.OpenInNew,
+                    accent = VeriPalette.Jade,
+                    subtitle = "Sync its steps into Health Connect",
+                    trailing = { SettingsChevron(reduceMotion) },
+                    onClick = { HealthSyncIntentHelper.openPrimaryFeederApp(context) },
+                    reduceMotion = reduceMotion
+                )
             }
-
-            Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Background Running & Sync",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        if (isIgnoringBattery) "Unrestricted background sync active" else "Allow background telemetry sync when app is closed",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = veriHaptic {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        try {
-                            val intent = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                data = Uri.parse("package:${context.packageName}")
-                            }
-                            context.startActivity(intent)
-                        } catch (e: Exception) {
-                            try {
-                                val intent = Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isIgnoringBattery) SystemGreen.copy(alpha = 0.2f) else MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = if (isIgnoringBattery) SystemGreen else MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    shape = RoundedCornerShape(percent = 50)
-                ) {
-                    Text(if (isIgnoringBattery) "Granted" else "Request", fontSize = 12.sp)
-                }
-            }
+            SettingsDivider()
+            SettingsRow(
+                title = "Background sync",
+                icon = Icons.Filled.BatteryChargingFull,
+                accent = VeriPalette.Lime,
+                subtitle = if (isIgnoringBattery) "Unrestricted background sync active" else "Allow background telemetry sync when app is closed",
+                trailing = {
+                    if (isIgnoringBattery) {
+                        StatusPill("Granted", VeriPalette.Jade)
+                    } else {
+                        AllowPill(onClick = { requestBatteryExemption(context) }, reduceMotion = reduceMotion)
+                    }
+                },
+                reduceMotion = reduceMotion
+            )
         }
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = RoundedCornerShape(AppSpacing.md)),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-        ) {
-            Text(
-                "Wearable bridges",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    SettingsRise(1) {
+        SettingsPlate(label = "Wearables") {
             SettingsSwitchRow(
-                title = "Samsung Health Bridge",
-                subtitle = "Sync Galaxy Watch privileged biometric telemetry",
+                title = "Samsung Health bridge",
                 checked = isSamsungConnected,
+                icon = Icons.Filled.Watch,
+                accent = VeriPalette.Lavender,
+                subtitle = "Galaxy Watch data through Samsung Health",
+                reduceMotion = reduceMotion,
                 onCheckedChange = onToggleSamsung
             )
         }
     }
 
-    // Granular Metric Sharing (DataStore-backed!)
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = RoundedCornerShape(AppSpacing.md)),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
-        ) {
-            Text(
-                "Granular partner metric sharing",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+    // Granular metric sharing (DataStore-backed)
+    SettingsRise(2) {
+        SettingsPlate(label = "Shared with $partnerName") {
+            ShareMeter(
+                flags = sharingPrefs.sharedFlags(),
+                accents = ShareAccents,
+                partnerName = partnerName,
+                reduceMotion = reduceMotion
             )
             SettingsSwitchRow(
-                title = "Share Daily Step Count",
-                subtitle = "Appears on partner dual activity ring",
+                title = "Steps",
                 checked = sharingPrefs.shareSteps,
+                icon = Icons.AutoMirrored.Filled.DirectionsWalk,
+                accent = StepsAccent,
+                subtitle = "Shows on your partner's activity ring",
+                reduceMotion = reduceMotion,
                 onCheckedChange = onToggleSteps
             )
+            SettingsDivider()
             SettingsSwitchRow(
-                title = "Share Active Workouts",
-                subtitle = "Workout duration and exercise progress",
+                title = "Workouts",
                 checked = sharingPrefs.shareWorkouts,
+                icon = Icons.Filled.FitnessCenter,
+                accent = ExerciseAccent,
+                subtitle = "Duration and exercise progress",
+                reduceMotion = reduceMotion,
                 onCheckedChange = onToggleWorkouts
             )
+            SettingsDivider()
             SettingsSwitchRow(
-                title = "Share Caloric Burn",
-                subtitle = "Active energy expenditure",
+                title = "Calories",
                 checked = sharingPrefs.shareCalories,
+                icon = Icons.Filled.LocalFireDepartment,
+                accent = StepsAccent,
+                subtitle = "Active energy burned",
+                reduceMotion = reduceMotion,
                 onCheckedChange = onToggleCalories
             )
+            SettingsDivider()
             SettingsSwitchRow(
-                title = "Share Resting Heart Rate",
-                subtitle = "Average pulse and intraday trends",
+                title = "Resting heart rate",
                 checked = sharingPrefs.shareHr,
+                icon = Icons.Filled.MonitorHeart,
+                accent = VitalsAccent,
+                subtitle = "Average pulse and daily trend",
+                reduceMotion = reduceMotion,
                 onCheckedChange = onToggleHr
             )
+            SettingsDivider()
             SettingsSwitchRow(
-                title = "Share Blood Oxygen (SpO2)",
-                subtitle = "Oxygen saturation percentage",
+                title = "Blood oxygen",
                 checked = sharingPrefs.shareSpo2,
+                icon = Icons.Filled.WaterDrop,
+                accent = VitalsAccent,
+                subtitle = "Oxygen saturation (SpO2)",
+                reduceMotion = reduceMotion,
                 onCheckedChange = onToggleSpo2
             )
         }
@@ -1110,256 +990,221 @@ internal fun ExperienceHubContent(
     meshGradientEnabled: Boolean = false,
     onToggleMeshGradient: (Boolean) -> Unit = {}
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = RoundedCornerShape(AppSpacing.md)),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
-        ) {
-            Text(
-                "Appearance & motion",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    SettingsRise(0) {
+        SettingsPlate(label = "Appearance & motion") {
             SettingsSwitchRow(
-                title = "Dark Theme",
-                subtitle = "Veri charcoal canvas",
+                title = "Dark theme",
                 checked = isDarkTheme,
+                icon = Icons.Filled.DarkMode,
+                accent = VeriPalette.Lavender,
+                subtitle = "Veri charcoal canvas",
+                reduceMotion = reduceMotion,
                 onCheckedChangeWithOrigin = onToggleDarkThemeWithOrigin,
                 onCheckedChange = onToggleDarkTheme
             )
+            SettingsDivider()
             SettingsSwitchRow(
-                title = "Reduce Motion",
-                subtitle = "Disable intensive spring sweeps and continuous pulses",
+                title = "Reduce motion",
                 checked = reduceMotion,
+                icon = Icons.Filled.Animation,
+                accent = VeriPalette.Lime,
+                subtitle = "Turns off springs, pulses and reveals",
+                reduceMotion = reduceMotion,
                 onCheckedChange = onToggleReduceMotion
             )
+            MotionSample(reduceMotion = reduceMotion)
         }
     }
     // Notification and measurement-unit switches return here once something reads them.
 }
 
+/** The motion setting, shown working: the rhythm dots pulse, or hold still when motion is reduced. */
+@Composable
+private fun MotionSample(reduceMotion: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .padding(start = AppSpacing.md, end = AppSpacing.md, bottom = AppSpacing.xs)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+    ) {
+        VeriRhythmDots(reduceMotion = reduceMotion)
+        Text(
+            text = if (reduceMotion) "Motion reduced" else "Motion on",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
 @Composable
 internal fun PrivacyHubContent(
     onOpenTransparency: () -> Unit,
-    onDeleteAccountClicked: () -> Unit
+    onDeleteAccountClicked: () -> Unit,
+    reduceMotion: Boolean = false
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = RoundedCornerShape(AppSpacing.md)),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-        ) {
-            Text(
-                "Data rights & transparency",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SettingsClickableRow(
-                text = "Partner Data Transparency & Shared Payloads [Inspect →]",
-                onClick = onOpenTransparency
+    SettingsRise(0) {
+        SettingsPlate(label = "Data rights & transparency") {
+            SettingsRow(
+                title = "Partner data transparency",
+                icon = Icons.Filled.Visibility,
+                accent = VeriPalette.Jade,
+                subtitle = "See exactly what you share",
+                trailing = { SettingsChevron(reduceMotion) },
+                onClick = onOpenTransparency,
+                reduceMotion = reduceMotion
             )
             // Biometric App Lock and data export return here once they exist; the lock switch
             // protected nothing and export only flashed "Saved".
         }
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-        ) {
-            Text(
-                "Permanent account purge",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                "Erase your account, local Room database, and all cloud telemetry.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Button(
-                onClick = veriHaptic(onDeleteAccountClicked),
-                colors = ButtonDefaults.buttonColors(containerColor = SystemRed),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(percent = 50)
-            ) {
-                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Delete My Account & Telemetry", fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun AboutAndSupportFooter(
-    context: android.content.Context,
-    onOpenLicenses: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(AppSpacing.md),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                "About & support",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                "Alpha v${com.couplefit.BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "Offline-First Dual Telemetry Platform",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+    SettingsRise(1) {
+        SettingsPlate(label = "Delete account", labelDot = dangerContentColor(MaterialTheme.colorScheme)) {
+            PlateBody {
                 Text(
-                    "Privacy Policy",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable {
-                        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://couplefit.app/privacy"))
-                        context.startActivity(browserIntent)
-                    }
-                )
-                Text(
-                    "Open Source",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { onOpenLicenses() }
-                )
-            }
-        }
-    }
-}
-
-// ==========================================
-// REUSABLE ROW UTILITIES
-// ==========================================
-
-@Composable
-fun SettingsSwitchRow(
-    title: String,
-    checked: Boolean,
-    subtitle: String? = null,
-    enabled: Boolean = true,
-    onCheckedChangeWithOrigin: ((Boolean, Offset) -> Unit)? = null,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    var switchOrigin by remember { mutableStateOf(Offset.Zero) }
-
-    val haptic = LocalHapticFeedback.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled) {
-                CoupleFitHaptics.performClick(null, haptic)
-                if (onCheckedChangeWithOrigin != null) {
-                    onCheckedChangeWithOrigin(!checked, switchOrigin)
-                } else {
-                    onCheckedChange(!checked)
-                }
-            }
-            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
+                    "Erases your cloud data and signs you out. This can't be undone.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Button(
+                    onClick = veriHaptic(onDeleteAccountClicked),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = dangerFillColor(MaterialTheme.colorScheme),
+                        contentColor = onDangerFillColor(MaterialTheme.colorScheme)
+                    ),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    shape = CircleShape
+                ) {
+                    Icon(Icons.Filled.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(AppSpacing.xs))
+                    Text("Delete my account", fontWeight = FontWeight.Bold)
+                }
             }
         }
-        Spacer(modifier = Modifier.width(8.dp))
-        AppleSwitch(
-            checked = checked,
-            enabled = enabled,
-            onCheckedChange = { newValue ->
-                if (onCheckedChangeWithOrigin != null) {
-                    onCheckedChangeWithOrigin(newValue, switchOrigin)
-                } else {
-                    onCheckedChange(newValue)
-                }
-            },
-            onColor = VeriPalette.Jade,
-            offColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
-            modifier = Modifier.onGloballyPositioned { coordinates ->
-                val bounds = coordinates.boundsInWindow()
-                switchOrigin = Offset(bounds.center.x, bounds.center.y)
-            }
-        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsClickableRow(
-    text: String,
-    textColor: Color = MaterialTheme.colorScheme.onSurface,
-    onClick: () -> Unit
+internal fun AboutAndSupportFooter(
+    context: Context,
+    onOpenLicenses: () -> Unit,
+    reduceMotion: Boolean = false
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .iosClickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(top = AppSpacing.md),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)
     ) {
+        AlphaMark(size = 40.dp)
         Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = textColor
+            "Alpha v${BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = AppSpacing.xs)
         )
-        AnimatedChevronRightIcon(
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+        Text(
+            "Offline-First Dual Telemetry Platform",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs, Alignment.CenterHorizontally)) {
+            FooterLink("Privacy policy", reduceMotion) {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+            }
+            FooterLink("Open-source licences", reduceMotion, onClick = onOpenLicenses)
+        }
+    }
+}
+
+// ==========================================
+// SMALL PIECES
+// ==========================================
+
+/** Body text and actions inside a plate, inset like row text. */
+@Composable
+private fun PlateBody(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.padding(start = AppSpacing.md, end = AppSpacing.md, top = AppSpacing.xxs, bottom = AppSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        content = content
+    )
+}
+
+/** The account row's avatar: the photo, or the first letter in Jade on ink, as on the hero. Decorative. */
+@Composable
+private fun AccountAvatar(photoUrl: String?, name: String?) {
+    Box(
+        modifier = Modifier
+            .size(AccountAvatarSize)
+            .clip(CircleShape)
+            .background(VeriPalette.Ink)
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center
+    ) {
+        if (!photoUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = photoUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(avatarInitial(name), style = MaterialTheme.typography.titleMedium, color = VeriPalette.Jade)
+        }
+    }
+}
+
+/** The battery-exemption ask: a light pill at least 44 dp tall that presses like every Veri control. */
+@Composable
+private fun AllowPill(onClick: () -> Unit, reduceMotion: Boolean) {
+    Box(
+        modifier = Modifier
+            .veriPress("Allow background sync", reduceMotion, onClick = onClick)
+            .heightIn(min = 44.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.onSurface)
+            .padding(horizontal = AppSpacing.md),
+        contentAlignment = Alignment.Center
+    ) {
+        Text("Allow", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.surface)
+    }
+}
+
+/** A footer link with a 48 dp target. */
+@Composable
+private fun FooterLink(text: String, reduceMotion: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .veriPress(text, reduceMotion, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = AppSpacing.sm),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+private fun copyCoupleId(context: Context, coupleId: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("Couple ID", coupleId))
+}
+
+/** Asks for the battery-optimisation exemption, or opens the system list where the direct ask is missing. */
+private fun requestBatteryExemption(context: Context) {
+    try {
+        val intent = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+            data = Uri.parse("package:${context.packageName}")
+        }
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        try {
+            context.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        } catch (_: Exception) {}
     }
 }

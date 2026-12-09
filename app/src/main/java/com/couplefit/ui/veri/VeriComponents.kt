@@ -108,12 +108,24 @@ fun Modifier.veriPress(
     onClickLabel: String,
     reduceMotion: Boolean = false,
     onClick: () -> Unit
+): Modifier = veriPress(onClickLabel, reduceMotion, pressedScale = 0.95f, onClick = onClick)
+
+/**
+ * [veriPress] with its own [pressedScale]: full-width rows press to 0.98 so their edges barely move.
+ * An overload rather than a default parameter, because some callers pass `onClick` positionally.
+ */
+@Composable
+fun Modifier.veriPress(
+    onClickLabel: String,
+    reduceMotion: Boolean,
+    pressedScale: Float,
+    onClick: () -> Unit
 ): Modifier {
     val context = LocalContext.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && !reduceMotion) 0.95f else 1f,
+        targetValue = if (pressed && !reduceMotion) pressedScale else 1f,
         animationSpec = spring(dampingRatio = 0.5f, stiffness = 500f),
         label = "veriPress"
     )
