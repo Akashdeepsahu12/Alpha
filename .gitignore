@@ -9,7 +9,7 @@ local.properties
 google-services.json
 *.exe
 
-# Release signing secrets (see Documentation/GOOGLE_SIGN_IN.md)
+# Release signing secrets (see Documentation/SECURITY.md)
 keystore.properties
 *.jks
 *.keystore

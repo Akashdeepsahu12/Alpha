@@ -2,8 +2,8 @@
 // beats, the road ahead marches toward "next", and the planned items light up in turn.
 import { Svg, F, C, RELEASE, frame, kicker, windowKeyframes, r1, EASE_IN_OUT } from '../kit.mjs';
 
-// Shipped releases (Documentation/RELEASE_NOTES_v*.md) and the planned work from
-// Documentation/triage.md ("UI audit follow-ups": SET-FAKE-02, TROPHY-01).
+// Shipped releases (Documentation/PLAN.md, section 2) and the planned work from
+// Documentation/TASKS.md (SET-FAKE-02, TROPHY-01).
 export const RELEASES = [
   ['2.0.0', 'OCT 22', 'Live couple sync'],
   ['2.0.1', 'OCT 22', 'First public APK'],

@@ -12,7 +12,7 @@ plugins {
     alias(libs.plugins.firebase.perf)
 }
 
-// Release signing lives outside the repo (Documentation/GOOGLE_SIGN_IN.md). Without
+// Release signing lives outside the repo (Documentation/SECURITY.md section 8). Without
 // keystore.properties the release APK is left unsigned instead of being signed with a
 // machine's auto-generated debug key, whose SHA-1 Google Sign-In does not know.
 val releaseKeystore: Properties? = rootProject.file("keystore.properties")

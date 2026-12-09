@@ -38,9 +38,9 @@
 <br/>
 
 <a id="whats-new"></a>
-<a href="Documentation/RELEASE_NOTES_v2.0.3.md"><img src=".github/readme/release.svg" width="100%" alt="What's new in Alpha 2.0.3: honest by default. Pairing that leads somewhere: Switch partner now opens the pairing page. Today means today: old partner data reads last synced, never today. Trophies you earned: real finished duels replace invented history. No dead switches: controls that did nothing stay hidden until they work. Nothing under the dock: one card per blocker, and every card clears the dock."/></a>
+<a href="Documentation/PLAN.md#2-releases"><img src=".github/readme/release.svg" width="100%" alt="What's new in Alpha 2.0.3: honest by default. Pairing that leads somewhere: Switch partner now opens the pairing page. Today means today: old partner data reads last synced, never today. Trophies you earned: real finished duels replace invented history. No dead switches: controls that did nothing stay hidden until they work. Nothing under the dock: one card per blocker, and every card clears the dock."/></a>
 
-<p align="center"><sub><b>v2.0.3</b> &nbsp;·&nbsp; December 2, 2026 &nbsp;·&nbsp; <a href="Documentation/RELEASE_NOTES_v2.0.3.md">Release notes</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#next">Release history</a></sub></p>
+<p align="center"><sub><b>v2.0.3</b> &nbsp;·&nbsp; December 2, 2026 &nbsp;·&nbsp; <a href="Documentation/PLAN.md#2-releases">Release notes</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#next">Release history</a></sub></p>
 
 <br/>
 
@@ -371,7 +371,7 @@ node .github/readme/src/build.mjs          # rebuild every image
 node .github/readme/src/build.mjs hero     # or just one scene
 ```
 
-See [`Documentation/README_ARTWORK.md`](Documentation/README_ARTWORK.md) for the scene list and the motion rules.
+See [`.agents/skills/alpha-release/SKILL.md`](.agents/skills/alpha-release/SKILL.md) for the scene list, the motion rules and the release steps.
 
 </details>
 
@@ -395,16 +395,16 @@ v2.0.3 hid the settings that didn't do anything yet. Each one comes back when it
 | **Sync cadence** | A background interval you choose (today: every 6 hours, plus when the app opens) |
 | **Trophies** | Awards derived from finished duels: first win, streaks |
 
-These are tracked as `SET-FAKE-02` and `TROPHY-01` in [`Documentation/triage.md`](Documentation/triage.md), with the rest of the backlog.
+These are tracked as `SET-FAKE-02` and `TROPHY-01` in [`Documentation/TASKS.md`](Documentation/TASKS.md), with the rest of the backlog.
 
 ### 🏷️ Release history
 
 | Version | Date | Highlights | Notes |
 | :-- | :-- | :-- | :-- |
-| **2.0.3** | Dec&nbsp;2,&nbsp;2026 | Honest by default: a working pairing path, today-only partner data, real past duels, no dead switches | [Notes](Documentation/RELEASE_NOTES_v2.0.3.md) |
-| **2.0.2** | Dec&nbsp;2,&nbsp;2026 | Google sign-in restored; signed with Alpha's own release key | [Notes](Documentation/RELEASE_NOTES_v2.0.2.md) |
-| **2.0.1** | Oct&nbsp;22,&nbsp;2026 | First public APK | [Notes](Documentation/RELEASE_NOTES_v2.0.1.md) |
-| **2.0.0** | Oct&nbsp;22,&nbsp;2026 | Live couple sync, Health Connect ingestion, home-screen widget | [Notes](Documentation/RELEASE_NOTES_v2.0.0.md) |
+| **2.0.3** | Dec&nbsp;2,&nbsp;2026 | Honest by default: a working pairing path, today-only partner data, real past duels, no dead switches | [Notes](Documentation/PLAN.md#2-releases) |
+| **2.0.2** | Dec&nbsp;2,&nbsp;2026 | Google sign-in restored; signed with Alpha's own release key | [Notes](Documentation/PLAN.md#2-releases) |
+| **2.0.1** | Oct&nbsp;22,&nbsp;2026 | First public APK | [Notes](Documentation/PLAN.md#2-releases) |
+| **2.0.0** | Oct&nbsp;22,&nbsp;2026 | Live couple sync, Health Connect ingestion, home-screen widget | [Notes](Documentation/PLAN.md#2-releases) |
 
 The previous APK stays available from its tag: [v2.0.2](https://github.com/Akashdeepsahu12/Alpha/blob/v2.0.2/release/Alpha-v2.0.2.apk).
 
@@ -419,7 +419,21 @@ Issues and pull requests are welcome. Keep `./gradlew testDebugUnitTest` green, 
 
 ### 📚 Documentation
 
-Detailed design notes, phase plans and release notes live in [`Documentation/`](Documentation/). Start at the [index](Documentation/INDEX.md), or read the [v2.0.3 release notes](Documentation/RELEASE_NOTES_v2.0.3.md).
+The project's documents are kept to one short set. Start with the one that matches your question:
+
+| Document | What it answers |
+| :-- | :-- |
+| [`PRD.md`](Documentation/PRD.md) | What Alpha must do, and what it won't |
+| [`ARCHITECTURE.md`](Documentation/ARCHITECTURE.md) | How it is built: packages, data model, sync, pairing, build and CI |
+| [`DESIGN.md`](Documentation/DESIGN.md) | The Veri look: colour, type, motion, accessibility, copy |
+| [`PLAN.md`](Documentation/PLAN.md) | Release history, phase history and the roadmap |
+| [`TASKS.md`](Documentation/TASKS.md) | The live backlog |
+| [`MEMORY.md`](Documentation/MEMORY.md) | Decisions, lessons and gotchas |
+| [`SECURITY.md`](Documentation/SECURITY.md) | Trust model, Firestore rules, permissions, signing, known risks |
+| [`EVALS.md`](Documentation/EVALS.md) | Quality gates, test inventory and how a change is verified |
+| [`PROMPTS.md`](Documentation/PROMPTS.md) | Prompts used to build and test Alpha (the app has no runtime AI) |
+
+Contributors and coding agents: read [`AGENTS.md`](AGENTS.md) first. The earlier phase plans, reports and per-version notes were retired on 2026-12-04 and remain in git history (`git show f438170:Documentation/<file>.md`).
 
 ### 📄 License
 

@@ -1,0 +1,26 @@
+---
+description: Test and documentation rules for Alpha
+globs: app/src/test/**,app/src/androidTest/**,Documentation/**
+alwaysApply: false
+---
+
+# Tests and documents (Alpha)
+
+Gates and the test inventory: `Documentation/EVALS.md`. Document map: `AGENTS.md` section 1.
+
+## Tests
+- Gates: `.\gradlew.bat testDebugUnitTest` passes 100% (244 tests in 43 suites at v2.0.3) and `compileDebugAndroidTestKotlin` compiles.
+- **Never delete, skip or weaken a test to get green.** Fix the code to match the contract.
+- Every bug fix gets a test, or a written reason it cannot have one.
+- Dates in tests are relative to now. A fixed date makes the test rot.
+- Unit tests live in `app/src/test`, instrumented tests in `app/src/androidTest`. Use MockK, Turbine and coroutines-test.
+- `NavigationComposeUiTest` is known stale (`TEST-STALE-02`) and `MedicationDuePillComposeUiTest` covers dead code (`MED-01`). Fix or remove them, do not copy their patterns.
+- Anything visible is also checked on `emulator-5554`. Record what was and was not verified.
+
+## Documents
+- The set is fixed: `README.md`, `Documentation/{PRD,ARCHITECTURE,DESIGN,PLAN,TASKS,MEMORY,SECURITY,EVALS,PROMPTS}.md`, plus the agent files. **Do not create new Markdown files.** Add to an existing one.
+- Do not recreate `Fixinglist.md`, `triage.md`, `phases.md`, `INDEX.md` or per-phase plan files. Backlog items go in `TASKS.md` and history in `PLAN.md`.
+- Keep documents true to the code in the same change. Check a number or a name in the code before writing it down.
+- Write plainly: short sentences, tables for facts, no emoji, no marketing.
+- When you finish an item, move its row in `TASKS.md` to "Recently resolved" with the date.
+- Working notes for in-flight work (for example `PHASE_84_SETTINGS_REDESIGN_DESIGN.md`) are folded into `PLAN.md` and `DESIGN.md` when the work ships, then deleted.

@@ -1,71 +1,101 @@
-# CoupleFit Multi-Agent Operating Manual (`AGENTS.md`)
+# Alpha (CoupleFit) Agent Operating Manual (`AGENTS.md`)
 
-> **Active Ecosystem Catalog**: Defined in [`Documentation/agents1.md`](file:///D:/Couple_fit/CoupleFit/Documentation/agents1.md)
-> **Active Testing Framework**: Google ARTEMIS Mobile Automation Harness
+> Binding rules for any autonomous agent or human pair-programmer on this repository. Claude Code reads this through `CLAUDE.md`, Gemini through `GEMINI.md`, Cursor through `.cursor/rules/`, and Copilot through `.github/copilot-instructions.md`. They all point here, so edit the rules **here only**.
+> **Active testing framework:** Google ARTEMIS Mobile Automation Harness, with the emulator `emulator-5554`.
 
-This document establishes the binding development rules for any autonomous agent or human pair-programmer working on the **CoupleFit** codebase.
+## 0. Project snapshot
 
----
+**Alpha** (codename *CoupleFit*, `applicationId com.couplefit`) is an Android couple-fitness app. Two people pair their phones and see both of their days side by side. Version 2.0.3, branch `alpha`.
 
-## 1. Golden Rules for CoupleFit Development
+- **Stack:** Kotlin 2.0.21, Jetpack Compose (Material 3), Hilt, Room (offline-first single source of truth), DataStore, WorkManager, Glance widget, Health Connect (**read-only**), Firebase (Auth, Firestore, FCM, App Check, Crashlytics, Remote Config), optional Cloud Functions in `functions/` (TypeScript). `minSdk 29`, target 35.
+- **Backend mode:** the Firebase project is on the Spark plan, so **no Cloud Function is deployed**. The app pairs, unlinks, scores challenges and delivers nudges itself, and `firestore.rules` is the security boundary.
+- **Package map:** `app/src/main/java/com/couplefit/` has `data/` (healthconnect, sensor, local, remote, repository, pairing), `domain/`, `di/`, `service/`, `widget/`, `ui/` (auth, dashboard, veri, glass, challenge, trends, hub, settings, healthconnect, components, theme, navigation).
+- **Design language:** Veri (charcoal canvas, Jade for you, Magenta for your partner, Lime for together, Helvetica Neue). Tokens live in `ui/theme`, motion in `ui/veri/VeriMotion.kt`.
 
-1. **Multi-Agent Specialist Routing**:
-   - Consult [`Documentation/agents1.md`](file:///D:/Couple_fit/CoupleFit/Documentation/agents1.md) for specialist prompt guidelines.
-   - For all architectural decisions, invoke `planner` or `code-architect`.
-   - For all Kotlin and Compose code, invoke `kotlin-reviewer` and `build-error-resolver`.
-   - For every change touching UI or accessibility, invoke `a11y-architect` to enforce WCAG 2.2 Level AA compliance (44x44dp targets, TalkBack semantics, high-contrast text).
+```powershell
+.\gradlew.bat testDebugUnitTest               # must pass: 290 tests, 47 suites
+.\gradlew.bat compileDebugAndroidTestKotlin   # must compile
+.\gradlew.bat lintDebug                       # 0 errors expected
+.\gradlew.bat assembleDebug
+.\gradlew.bat assembleRelease                 # signed only if keystore.properties exists
+```
+
+Use `.\gradlew.bat` in PowerShell. `cmd /c gradlew.bat` does not work.
+
+## 1. Document map (read before you change anything)
+
+| File | Read it for |
+| :-- | :-- |
+| [`README.md`](README.md) | What the project is, install, build, roadmap (art-driven, generated) |
+| [`Documentation/PRD.md`](Documentation/PRD.md) | What the product must do, and what it must not |
+| [`Documentation/ARCHITECTURE.md`](Documentation/ARCHITECTURE.md) | How it is built: packages, data model, sync, pairing, build |
+| [`Documentation/DESIGN.md`](Documentation/DESIGN.md) | Colour, type, shape, motion, accessibility, copy |
+| [`Documentation/PLAN.md`](Documentation/PLAN.md) | History, releases, roadmap |
+| [`Documentation/TASKS.md`](Documentation/TASKS.md) | The live backlog. **Pick work from here.** |
+| [`Documentation/MEMORY.md`](Documentation/MEMORY.md) | Decisions (ADRs), lessons and gotchas |
+| [`Documentation/SECURITY.md`](Documentation/SECURITY.md) | Trust model, rules, permissions, signing, risks |
+| [`Documentation/EVALS.md`](Documentation/EVALS.md) | Quality gates, test inventory, edge cases, verification |
+| [`Documentation/PROMPTS.md`](Documentation/PROMPTS.md) | Dev-time prompts and reviewer roles (the app has no runtime LLM) |
+| [`.agents/skills/alpha-release/SKILL.md`](.agents/skills/alpha-release/SKILL.md) | How to cut a release and rebuild the README art |
+
+Retired documents (phase plans, reports, old release notes) are in git: `git show f438170:Documentation/<file>.md`.
+
+## 2. Golden rules
+
+1. **Multi-agent specialist routing.**
+   - For architectural decisions, use `planner` or `code-architect` (read-only), then `builder` to implement.
+   - For Kotlin and Compose, use `kotlin-reviewer` and `build-error-resolver`.
+   - For anything touching UI or accessibility, use `a11y-architect` (WCAG 2.2 AA: 44 × 44 dp targets at minimum, TalkBack semantics, 4.5:1 body contrast).
+   - For Firestore rules, use `firestore-rules-author`.
    - Before completing any task, run `code-reviewer` and `security-reviewer`.
+2. **Verify on a live device.** Every fix, refactor or feature is checked on a device or on `emulator-5554` via ARTEMIS: `mobile_get_device_state(view_type="hierarchy")` for the UI tree and bounds, `view_type="screenshot"` for layout and clipping. Do not mark a task resolved without evidence (a screenshot, test output, or an `apksigner` / `aapt2` line). Say what you did **not** verify.
+3. **Keep tests green.** `.\gradlew.bat testDebugUnitTest` passes 100% and `compileDebugAndroidTestKotlin` compiles. Never remove, skip or weaken a test to get green. Fix the code to match the contract.
+4. **Track work in `Documentation/TASKS.md`.** Findings, bugs and features live there with an ID, a priority, and a proposed fix. When an item is done, move it to the "Recently resolved" table with the date.
+5. **Keep the documents true to the code, in the same change.** Update the affected files from §1 whenever you change behaviour, architecture, design tokens, permissions or rules. Do not create new Markdown files. Add to an existing one. (The 2026-12-04 consolidation replaced about 180 files; do not recreate `Fixinglist.md`, `triage.md`, `phases.md` or `INDEX.md`.)
+6. **Security is not optional.** Health Connect stays read-only (no `WRITE_*`). A change to a write path changes `firestore.rules` and its tests together. Never add secrets, keystores, `keystore.properties` or the live `google-services.json`. Use the checklist in [`Documentation/SECURITY.md`](Documentation/SECURITY.md) §12.
+7. **Ask before visible UI changes.** Batch noticeable UI changes into one question to the owner. Small safe fixes just go.
+8. **No switches that lie.** A control appears only when it works end to end. No invented numbers: missing is "—", old is "Last synced <date>".
+9. **Git.** Conventional commits (`feat(scope):`, `fix(scope):`, `docs:`, `chore(release):`, `ci:`). Commit or push only when asked. "Push to main" means `git push alpha-repo alpha:main`. Never force-push, and never skip hooks.
+10. **Protect the emulator pair.** `emulator-5554` is signed in as TaleOrbit and paired with AkashDeep Sahu. Never unlink it, or run Re-link / Switch Partner on it, without an explicit yes from the owner.
 
-2. **Mandatory ARTEMIS Live Device Testing**:
-   - Every fix, refactor, or new feature MUST be verified on a live Android device or active emulator (`emulator-5554`) via ARTEMIS.
-   - Run `mobile_get_device_state(view_type="hierarchy")` to inspect the UI tree and verify accessibility bounds.
-   - Run `mobile_get_device_state(view_type="screenshot")` to visually confirm typography, layout, animations, and absence of visual clipping.
-   - No task is marked "Resolved" without concrete screenshot evidence and test logs.
+## 3. Specialist agent roles
 
-3. **Continuous Local Test Green Policy**:
-   - `./gradlew testDebugUnitTest` must pass with 100% success at all times.
-   - `./gradlew compileDebugAndroidTestKotlin` must compile without errors.
-   - Never remove or bypass tests; fix underlying code to conform to contracts.
+- `kotlin-reviewer`: coroutines (including swallowed `CancellationException`), Flow lifecycle, Compose state hoisting, Room queries, architectural purity.
+- `a11y-architect`: touch targets, semantics, contrast (4.5:1 body, 3:1 large), screen-reader flow.
+- `security-reviewer`: Health Connect permissions (read-only), Firestore rules, Firebase Auth, sensitive vitals, secrets.
+- `firestore-rules-author`: mandatory for any change to `firestore.rules`, including adversarial tests.
+- `code-reviewer`: quality, maintainability, defensive design, idiomatic patterns.
+- `build-error-resolver`: smallest-diff fixes for Gradle and compile errors.
+- `performance-optimizer`: recomposition bounds, per-frame allocation, shader and GPU cost, leaks, frame rate.
+- `motion-reviewer`: animation against `VeriMotion`, MotionScore tiers S/A/B/C/F, reduce-motion path.
+- `egm-review`: coordinates multi-persona documentation reviews.
 
-4. **Master Defect & Audit Tracking**:
-   - Track all findings, bug fixes, and feature progress in [`Documentation/Fixinglist.md`](file:///D:/Couple_fit/CoupleFit/Documentation/Fixinglist.md).
-   - Document root causes, solutions, test results, and ARTEMIS verification runs.
+The prompt for each role is in [`Documentation/PROMPTS.md`](Documentation/PROMPTS.md) §3.
 
-5. **Continuous Documentation Synchronization (Every Step & Every Time)**:
-   - On EVERY single step, phase, bugfix, architectural adjustment, or feature addition, all relevant `.md` files in `Documentation/` MUST be updated immediately and kept synchronized with the live codebase.
-   - Proactively update [`Documentation/Fixinglist.md`](file:///D:/Couple_fit/CoupleFit/Documentation/Fixinglist.md), [`Documentation/triage.md`](file:///D:/Couple_fit/CoupleFit/Documentation/triage.md), [`Documentation/INDEX.md`](file:///D:/Couple_fit/CoupleFit/Documentation/INDEX.md), [`Documentation/phases.md`](file:///D:/Couple_fit/CoupleFit/Documentation/phases.md), and associated domain specifications at every step.
-   - **Never delete any `.md` file** during cleanup or refactoring.
+## 4. Execution lifecycle (GSD mandate)
 
----
+> Mandatory for every fix, refactor and feature. Use `/gsd-next` to oversee phase progression and `/gsd-plan-phase` to draft a plan with acceptance criteria, task dependencies and test bars. Use `/gsd-execute-phase` to carry it out in dependency order with a lean context, and `/impeccable` throughout so the work is high-quality, intentional and free of AI slop. Use `/gsd-verify-work` for deterministic checks, `/gsd-ship` to commit and tag, `/gsd-cleanup` to remove dead files and code, `/gsd-inbox` to triage notes into milestones, and `/gsd-graphify` for the knowledge graph.
 
-## 2. Key Specialist Agents Reference
+1. **Oversee (`/gsd-next`).** Check [`TASKS.md`](Documentation/TASKS.md) and [`PLAN.md`](Documentation/PLAN.md) for the next priority.
+2. **Plan (`/gsd-plan-phase`).** Write explicit acceptance criteria, dependencies and test bars (the brief template is in [`PROMPTS.md`](Documentation/PROMPTS.md) §2).
+3. **Execute (`/gsd-execute-phase` with `/impeccable`).** Work in dependency order. After execution, update the documents in §1.
+4. **Verify (`/gsd-verify-work`).** Run `.\gradlew.bat testDebugUnitTest` and `.\gradlew.bat compileDebugAndroidTestKotlin`, plus the device checks in [`EVALS.md`](Documentation/EVALS.md) §4.
+5. **Ship (`/gsd-ship`).** Check `git status`, commit with a conventional message, and tag a release (see the release skill).
+6. **Clean up (`/gsd-cleanup`).** Remove unused files, orphan stubs, commented-out code and stale artifacts. Keep the documents in §1.
+7. **Triage (`/gsd-inbox`).** Capture new notes and ideas as rows in [`TASKS.md`](Documentation/TASKS.md). Do not create a separate `triage.md`.
+8. **Graph (`/gsd-graphify`).** Rebuild the local knowledge graph (`graphify-out/`, gitignored).
 
-- `kotlin-reviewer`: Verifies Kotlin coroutines, Flow lifecycle, Compose state hoisting, Room database queries, and architectural purity.
-- `a11y-architect`: Verifies accessibility touch targets, semantics, color contrast (4.5:1 for body, 3:1 for large), and screen reader flow.
-- `security-reviewer`: Audits Health Connect permissions (strictly read-only), Firestore security rules, Firebase auth, and sensitive user vitals.
-- `firestore-rules-author`: Mandatory specialist agent for Cloud Firestore Security Rules (`firestore.rules`) authoring, refactoring, and adversarial testing.
-- `code-reviewer`: Reviews code quality, maintainability, defensive design, and idiomatic patterns.
-- `build-error-resolver`: Quickly diagnoses and resolves Gradle compilation and dependency issues with minimal diffs.
-- `performance-optimizer`: Analyzes Compose recomposition bounds, GPU overdraw, memory leaks, and frame rate stability.
-- `motion-reviewer`: Audits animation performance, MotionScore tiers (S/A/B/C/F), and frame budgets.
-- `egm-review`: Coordinates multi-persona documentation review swarms (`egm-design`, `egm-codebase-details`, `egm-style`, etc.).
+## 5. Code conventions
 
----
+- Kotlin with explicit types on public APIs. Hilt for DI. Coroutines and `Flow`, never raw threads. Catch `CancellationException` first or rethrow it.
+- Compose: state hoisted, stable parameters, no allocation in a draw pass, tokens from `ui/theme` (`VeriPalette`, `AppSpacing`, `Shapes`, `VeriMotion`). No hard-coded colours, paddings or curves.
+- Room is the single source of truth. Screens and the widget read Room. The network only syncs it.
+- Surgical changes: touch what the task needs, and do not refactor neighbours. Delete dead code you create. Nothing speculative.
+- Dates in tests are relative to now, never fixed.
 
-## 3. GSD Project Management & Execution Lifecycle Mandate
+## 6. Tool-managed block
 
-> **Mandatory Universal Rule for All Fixes & Features**:
-> "As you manage this project, begin by leveraging /gsd-next to oversee the overall phase progression, and use /gsd-plan-phase to draft a structured milestone plan that clearly defines explicit acceptance criteria, task dependencies, and test bars. Once the plan is solid, employ /gsd-execute-phase to carry out the planned milestone tasks in strict dependency order, ensuring the context remains lean and appropriately right-sized throughout execution, and apply /impeccable throughout to ensure all generated work is high-quality, intentional, and free of AI slop. After execution, update the Markdown (.md) files in the documentation folder, and if any new .md file is created, move it into the documentation folder. After implementation, use /gsd-verify-work to execute automated test suites and deterministic verification checks against the established milestone criteria, confirming that all work meets the required standards. When the work is fully verified, finalize it by using /gsd-ship to check git status, commit with conventional messaging, and tag the release appropriately. Following shipment, run /gsd-cleanup to identify and safely eliminate unused files, orphan stubs, commented code, and stale artifacts—while ensuring that no Markdown (.md) files are deleted. Additionally, use /gsd-inbox to create a triage.md file and organize captured notes, tickets, and ideas into actionable milestones, then move that triage.md file into the documentation folder. Finally, apply /gsd-graphify to build a local knowledge graph that links files, symbols, documentation, and dependencies, providing a comprehensive view of the project’s structure."
-
-As you manage this project, adhere strictly to the following 8-step execution lifecycle for every fix, refactor, and feature:
-1. **Oversee Phase Progression (`/gsd-next`)**: Begin by leveraging `/gsd-next` to oversee overall phase progression and determine immediate priorities.
-2. **Draft Milestone Plan (`/gsd-plan-phase`)**: Use `/gsd-plan-phase` to draft a structured milestone plan clearly defining explicit acceptance criteria, task dependencies, and test bars.
-3. **Execute Milestone Tasks (`/gsd-execute-phase` with `/impeccable`)**: Once the plan is solid, employ `/gsd-execute-phase` to carry out planned milestone tasks in strict dependency order, ensuring context remains lean and appropriately right-sized throughout execution, and apply `/impeccable` throughout to ensure all generated work is high-quality, intentional, and free of AI slop. After execution, update the Markdown (`.md`) files in `Documentation/`, and if any new `.md` file is created, move it into `Documentation/`.
-4. **Deterministic Verification (`/gsd-verify-work`)**: After implementation, use `/gsd-verify-work` to execute automated test suites (`.\gradlew.bat testDebugUnitTest`, `.\gradlew.bat compileDebugAndroidTestKotlin`) and deterministic verification checks against established milestone criteria, confirming that all work meets the required standards.
-5. **Shipment & Tagging (`/gsd-ship`)**: When work is fully verified, finalize it by using `/gsd-ship` to check git status, commit with conventional messaging, and tag releases appropriately.
-6. **Post-Shipment Cleanup (`/gsd-cleanup`)**: Following shipment, run `/gsd-cleanup` to safely eliminate unused files, orphan stubs, commented code, and stale artifacts—**while ensuring that no Markdown (`.md`) files are deleted**.
-7. **Inbox Triage (`/gsd-inbox`)**: Additionally, use `/gsd-inbox` to create a `triage.md` file and organize captured notes, tickets, and ideas into actionable milestones, then move that `triage.md` file into `Documentation/`.
-8. **Knowledge Graph (`/gsd-graphify`)**: Finally, apply `/gsd-graphify` to build a local knowledge graph linking files, symbols, documentation, and dependencies, providing a comprehensive view of the project’s structure.
+The block below is written and updated by the Astryx CLI for the web design-system tooling in `package.json`. It does **not** apply to the Android app. Leave it unchanged.
 
 <!-- ASTRYX:START -->
 Astryx v0.7.13 · 174 components

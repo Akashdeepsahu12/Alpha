@@ -1,0 +1,37 @@
+---
+description: Kotlin and Compose rules for the Alpha Android app
+globs: app/src/main/**/*.kt
+alwaysApply: false
+---
+
+# Kotlin and Compose (Alpha)
+
+Full rules: `AGENTS.md`. Design tokens: `Documentation/DESIGN.md`. Architecture: `Documentation/ARCHITECTURE.md`.
+
+## Architecture
+- Clean Architecture with MVVM and one-way data flow. **Room is the single source of truth**: screens and the Glance widget read Room, and the network only syncs it.
+- Packages: `data/` (healthconnect, sensor, local, remote, repository, pairing), `domain/`, `di/`, `service/`, `widget/`, `ui/<feature>/`. Keep UI out of `data/` and Android framework types out of `domain/`.
+- Hilt for DI. View models expose `StateFlow` and take events as function calls.
+
+## Kotlin
+- Explicit types on public APIs. Coroutines and `Flow`, never raw threads.
+- A `catch (e: Exception)` around suspend code **must rethrow `CancellationException` first**.
+- Collect flows with lifecycle awareness (`collectAsStateWithLifecycle`, `repeatOnLifecycle`) so collectors do not leak.
+- Health Connect is **read-only**. Never add a `WRITE_*` health permission.
+
+## Compose
+- Hoist state. Pass stable parameters. Keep composables small.
+- **No allocation in a draw pass** (paths, brushes, shaders): hoist and `remember` them.
+- Use tokens, never literals: colours from `VeriPalette` and the metric accents, spacing from `AppSpacing` (4, 8, 12, 16, 24, 32 dp), shapes from `Shapes`, motion from `VeriMotion`.
+- You are Jade, your partner is Magenta, together is Lime. Never swap or blend them.
+- Reuse `AuraCard`, `Modifier.veriGlass` and the Veri components before writing a new one. Never apply `RenderEffect` to a container that holds text.
+- Interactive targets are at least 44 x 44 dp (48 dp preferred). Give every control a role, a state and a spoken label. Honour reduce motion and the glass-off setting. Reserve 96 dp at the bottom of lists for the dock.
+
+## Honest UI
+- A control appears only if it works end to end. No invented numbers.
+- Partner data counts as today only if dated today. Older: "Last synced <date>". Missing: "—", never 0.
+
+## Before you finish
+- `.\gradlew.bat testDebugUnitTest` passes and `compileDebugAndroidTestKotlin` compiles.
+- Ask the owner before any visible UI change, and batch such changes into one question.
+- Update `Documentation/TASKS.md` and any document the change touches.

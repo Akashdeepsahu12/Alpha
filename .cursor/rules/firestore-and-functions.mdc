@@ -1,0 +1,30 @@
+---
+description: Firestore rules and Cloud Functions rules for Alpha
+globs: firestore.rules,firestore.indexes.json,functions/**
+alwaysApply: false
+---
+
+# Firestore rules and Cloud Functions (Alpha)
+
+Trust model, the rules table and the checklist: `Documentation/SECURITY.md`. Data model: `Documentation/ARCHITECTURE.md` sections 6 to 9.
+
+## Mode
+The Firebase project `couplefit-6053a` is on the **Spark plan, so no function is deployed**. The app does the server's work (pair, unlink, delete, score, nudge) and `firestore.rules` is the security boundary. The functions in `functions/` must behave the same way when deployed on Blaze.
+
+## Rules
+- A client may only do what the rules allow. Pairing is one atomic write set, checked with `getAfter` and `existsAfter`.
+- Invite codes: one-at-a-time `get` for any signed-in user, never a `list` of others' codes. 6 digits (`^[1-9][0-9]{5}$`), valid at most 25 h. A couple has at most 2 members and is never deleted by a client.
+- Clients never write challenge progress or winners (`allow update: if false`) and never write milestones.
+- `rateLimits` and limiter state are Admin SDK only (denied to clients).
+- Any change to a write path changes **three places together**: `firestore.rules`, the Kotlin transaction in `CoupleLinkManager` (or the repository that writes), and the tests. Use the `firestore-rules-author` role and write adversarial cases: wrong user, wrong couple, third member, expired invite, replayed redeem, client-written score.
+- Rules do nothing until deployed with the Firebase CLI (pin `npx firebase-tools@13.35.1`).
+
+## Functions (`functions/src/index.ts`)
+- TypeScript, Node 22, `firebase-functions` 4.x, `firebase-admin` 12. Eight functions: `createInvite`, `redeemInvite`, `unlinkCouple`, `deleteUserData`, `onDailyAggregateUpdated`, `onNudgeCreated`, `evaluateChallengesScheduled`, `evaluateChallengesNow`.
+- `redeemInvite` limits 10 attempts per user per hour. `onNudgeCreated` has a per-sender cooldown. Codes come from `crypto.randomInt`.
+- Tests: `npm test`, and `npm run test:rules` under the Firestore emulator.
+- Do not edit `firebase/functions/` (a legacy, undeployed copy). It is to be removed once `SecurityContractTest` is pointed at `functions/src/index.ts` (`TEST-CONTRACT-01`).
+
+## Never
+- Commit secrets, service accounts or the live `google-services.json`.
+- Weaken a rule to make a test pass. Fix the code or the test's expectation, and explain why.

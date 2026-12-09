@@ -2,7 +2,7 @@
 // headline's underline redraws, and a highlight walks down the changelog lighting each check.
 import { Svg, F, C, RELEASE, frame, kicker, dotLayout, litDots, star, check, smooth, windowKeyframes, trackKeyframes, r1, EASE_IN_OUT } from '../kit.mjs';
 
-// One row per user-visible change in this release (Documentation/RELEASE_NOTES_v2.0.3.md).
+// One row per user-visible change in this release (the v2.0.3 row in Documentation/PLAN.md).
 export const RELEASE_ROWS = [
   ['FIX', 'Pairing that leads somewhere', 'Switch partner now opens the pairing page.'],
   ['HONEST', 'Today means today', 'Old partner data reads “last synced”, never today.'],

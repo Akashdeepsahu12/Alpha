@@ -27,7 +27,7 @@ export const EASE_IN_OUT = 'cubic-bezier(.65,0,.35,1)';
 
 // ---- release facts -------------------------------------------------------------
 // The numbers the artwork repeats, in one place. Check them against the build and
-// `app/src/test` on every release (see Documentation/README_ARTWORK.md).
+// `app/src/test` on every release (see .agents/skills/alpha-release/SKILL.md).
 export const RELEASE = {
   version: '2.0.3',
   code: 5,
