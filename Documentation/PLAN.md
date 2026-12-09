@@ -8,24 +8,27 @@
 
 | | |
 | :-- | :-- |
-| **Current release** | **v2.0.3**, December 2, 2026 (`versionCode 5`) |
+| **Current release** | **v2.1.0**, December 10, 2026 (`versionCode 6`), on [GitHub Releases](https://github.com/Akashdeepsahu12/Alpha/releases) |
 | **Branch** | `alpha`. Published to `Akashdeepsahu12/Alpha` as `main` with `git push alpha-repo alpha:main`. |
 | **Backend** | Firebase project `couplefit-6053a` on the Spark plan. No Cloud Function is deployed. |
-| **Quality** | 290 unit tests in 47 suites pass (working tree with the in-app update, 2026-12-09). `lintDebug` 0 errors, 179 warnings. CI green since 2026-12-02. |
+| **Quality** | 290 unit tests in 47 suites pass at v2.1.0. `lintDebug` 0 errors, 179 warnings. CI green since 2026-12-02. |
 | **Next release** | Not scheduled. Candidates are in §5. |
 
 ## 2. Releases
 
 | Version | Date | Code | What it is |
 | :-- | :-- | :-- | :-- |
+| **2.1.0** | 2026-12-10 | 6 | **Updates, built in.** Release builds check the latest GitHub Release at launch and offer a newer one with the hold-to-charge prompt; only an APK signed with Alpha's key and a higher `versionCode` reaches the installer (`UPD-01`, AD-16). Settings rebuilt: couple hero, sliding four-tab bar, Veri plates, "Saved" pinned while scrolling (`SET-REDESIGN-84`). Light-theme contrast fixed in the shared Veri pieces. Adds `REQUEST_INSTALL_PACKAGES`. The first release published as a GitHub Release (`REL-GH-01`). Updates v2.0.2 and v2.0.3 in place (same key). APK 37,885,801 bytes, SHA-256 `f5edb8310b455ba9caa5442c19e6137075e91945035d9ceb76148ed5afc2ce45`. |
 | **2.0.3** | 2026-12-02 | 5 | **Honest by default.** *Switch partner* opens the pairing page. Partner data counts only if dated today, otherwise "Last synced <date>". Real past duels replace invented history. Settings that did nothing are hidden. Every list clears the dock. One card per Health Connect blocker. Two Flow collector leaks fixed. APK 37,737,981 bytes, SHA-256 `b52e4ae55d3b5e882850345b634c2fadae3ebbc209d818703725049065cb7f13`. |
 | **2.0.2** | 2026-12-02 | 4 | **Google sign-in restored.** Signed for the first time with Alpha's own release key (kept outside the repo). A clear message when Google refuses a sign-in. Upgrading from 2.0.1 needs an uninstall because the signing key changed. APK SHA-256 `82527d6821e1c2fe50a5f3134401f7ec1d1c0da58589ecfaa0e745bffb2c0dd3`. |
 | **2.0.1** | 2026-10-22 | 3 | First public APK. It was signed with a development machine's debug key. |
 | **2.0.0** | 2026-10-22 | 2 | Live couple sync, Health Connect ingestion, home-screen widget, challenges, nudges. |
 
-Signing certificate SHA-1 for 2.0.2 and later: `A1:0D:A0:9C:A4:94:C1:1A:77:C9:B1:9C:F0:DC:0B:3D:41:40:5F:C0`. Every APK is at `release/Alpha-vX.Y.Z.apk` for the current one, and at its git tag for older ones.
+Signing certificate SHA-1 for 2.0.2 and later: `A1:0D:A0:9C:A4:94:C1:1A:77:C9:B1:9C:F0:DC:0B:3D:41:40:5F:C0`. The current APK is at `release/Alpha-vX.Y.Z.apk`, and older ones at their git tags. From v2.1.0 each release is also a GitHub Release with its APK attached.
 
 **Earlier tags** (the CoupleFit era, before the Alpha fork): `v2.9.x` up to `v2.9.60-sync-diagnostics-hardware-fallback`. Alpha tags: `v3.0.0-alpha-veri` and `v3.1.0-alpha-veri-parity` (2026-11-19). The public version line restarted at 2.0.0 for the APK releases above.
+
+**Verification limits at v2.1.0.** 290 unit tests in 47 suites, instrumented tests compile, `lintDebug` 0 errors. `apksigner` shows one signer (`CN=CoupleFit Release`, the SHA-1 above) and `aapt2` shows `versionCode 6`, `versionName 2.1.0`. Not installed on `emulator-5554` for this release: the emulator shut down during the check and was not restarted. Not run on a physical phone. The update prompt has not run end to end, because no build older than v2.1.0 has the updater (`UPD-VER-01`).
 
 **Verification limits at v2.0.3.** Installed over v2.0.2 on `emulator-5554` as an update, signed in to Today with the pair intact. Not verified on a physical phone, with TalkBack speech, or on the pairing page after a real unlink (the emulator pair was kept on purpose).
 
@@ -97,7 +100,8 @@ Many passes on the old cyan/coral look. Most were superseded by Veri; what survi
 | 82 | 2026-11-25 | **Bug Hunter data and pairing fixes** (`PAIR-BH-01` to `05`, `SHARE-BH-01`, `STEP-BH-01`): a deep link only prefills, an invite is always finished once, a revoked share is backfilled, a reboot cannot lower steps |
 | 83 | 2026-11-26 | **Aera / Hydroflask glass kit** (`GLASS-01` to `06`, `DETAIL-CRASH-01`, `BLUR-01` to `04`). `AGSL-01` partially done. |
 | v2.0.2 / v2.0.3 | 2026-12-01 to 02 | Google sign-in fix and release signing (`AUTH-SHA-01` to `03`); the honest-UI audit; lint and CI fixes; README rewrite |
-| 84 | 2026-12-04 | **Settings redesign** (`SET-REDESIGN-84`): a couple hero, a sliding four-tab bar, Veri plates and icon tiles, measured motion with a full Reduce-motion path, "Saved" pinned while scrolling. Light-theme contrast fixed in the shared Veri pieces. Not yet committed. |
+| 84 | 2026-12-04 | **Settings redesign** (`SET-REDESIGN-84`): a couple hero, a sliding four-tab bar, Veri plates and icon tiles, measured motion with a full Reduce-motion path, "Saved" pinned while scrolling. Light-theme contrast fixed in the shared Veri pieces. Shipped in v2.1.0. |
+| v2.1.0 | 2026-12-09 to 10 | In-app updates (`UPD-01`); the first GitHub Release (`REL-GH-01`) |
 
 Phases 81 to 83 were committed together on 2026-11-30 (`2c8c1fe`), when the Alpha repository was created. Phases 77 and 78 are not recorded in the repository.
 
@@ -130,8 +134,8 @@ Ordered by value to a real couple using the app. Each row maps to open items in 
 
 | Item | State |
 | :-- | :-- |
-| **Phase 84, Settings redesign** (`SET-REDESIGN-84`) | Built and verified 2026-12-04: 261 unit tests, lint, 15 Settings UI tests on `alpha_api35`, screens in both themes. Committed 2026-12-09. The decisions in `SET-84-ASK` are still open. |
-| **In-app updates** (`UPD-01`, AD-16) | Built and verified 2026-12-09: the GitHub Releases source, the hold-to-charge prompt, 290 unit tests, 14 instrumented tests on `alpha_api35`. Committed 2026-12-09. It shows nothing until GitHub Releases carry the APK (`REL-GH-01`), and the end-to-end check waits on that (`UPD-VER-01`). |
+| **Phase 84, Settings redesign** (`SET-REDESIGN-84`) | Shipped in v2.1.0. The decisions in `SET-84-ASK` are still open. |
+| **In-app updates** (`UPD-01`, AD-16) | Shipped in v2.1.0, the first build with the updater. The end-to-end check needs the next release (`UPD-VER-01`). |
 
 ### Next (needs a decision from the owner)
 
@@ -141,8 +145,6 @@ Ordered by value to a real couple using the app. Each row maps to open items in 
 | Hidden settings (`SET-FAKE-02`): notifications, units, biometric lock, JSON export, sync cadence | Which comes first |
 | Trophies (`TROPHY-01`) | What counts as a trophy |
 | Pairing accessibility and polish (`PAIR-A11Y-01` to `05`, `PAIR-NAV-01`) | Some are visible changes, so they are asked in one batch |
-| Publish GitHub Releases per tag (`REL-GH-01`) | Needs the owner's repository settings. The in-app updater depends on it. |
-
 ### Later
 
 - Two-phone NFC and torch verification on real hardware (`PAIR-VER-01`).

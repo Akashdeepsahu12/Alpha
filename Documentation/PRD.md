@@ -48,7 +48,7 @@ Out of scope users: groups, friends, coaches, clinicians, and anyone who wants a
 | **Widget** | Home-screen Glance widget with both rings | Reads local data only, never the network. |
 | **Settings and privacy** | Per-metric sharing, appearance, reduce motion, glass switch, data transparency screen, delete my data | Each control that is visible works. |
 | **Diagnostics** | A Sync banner and dialog show permission, connectivity and last-sync problems | The banner does not cover content and clears on success. |
-| **In-app update** (built after v2.0.3, not yet released) | When a newer GitHub Release has the APK attached, a release build offers it at launch: hold the badge to download, then tap to install through Android's installer. "Remind me later" hides that version for 24 h. | Only an APK signed with Alpha's own key and newer than the running build can reach the installer; anything else is deleted. TalkBack, Switch Access and a keyboard can start it with no hold. A mandatory update (Remote Config `update_min_version_code`) has no "Remind me later". Debug builds never check. Nothing shows until releases are published with the APK attached (`REL-GH-01`). |
+| **In-app update** (from v2.1.0) | When a newer GitHub Release has the APK attached, a release build offers it at launch: hold the badge to download, then tap to install through Android's installer. "Remind me later" hides that version for 24 h. | Only an APK signed with Alpha's own key and newer than the running build can reach the installer; anything else is deleted. TalkBack, Switch Access and a keyboard can start it with no hold. A mandatory update (Remote Config `update_min_version_code`) has no "Remind me later". Debug builds never check. Releases are published with the APK attached from v2.1.0, so the first offer comes with the release after it. |
 
 ### Out of scope today
 
@@ -113,4 +113,3 @@ Check 1 on real NFC hardware is not yet verified (`PAIR-VER-01`).
 | Move to the Blaze plan to close the redeem-guessing risk? | `SPK-01`, `PAIR-SEC-01` in [TASKS.md](TASKS.md) |
 | Which hidden settings are worth building first? | `SET-FAKE-02` |
 | What should trophies be derived from? | `TROPHY-01` |
-| Publish GitHub Releases for each tag? | `REL-GH-01` |

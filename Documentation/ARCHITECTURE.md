@@ -57,7 +57,7 @@ Versions come from `gradle/libs.versions.toml` and `app/build.gradle.kts`.
 | `functions/` | Cloud Functions in TypeScript (`src/index.ts`) with mocha tests (`test/`) |
 | `firestore.rules`, `firestore.indexes.json`, `firebase.json` | Security rules, 2 composite indexes plus 2 collection-group overrides, emulator and deploy config |
 | `gradle/`, `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties` | Build configuration. `gradle.properties` pins `org.gradle.java.home` to the release machine's JDK. |
-| `release/` | The current signed APK, `Alpha-v2.0.3.apk` (older APKs live at their git tags) |
+| `release/` | The current signed APK, `Alpha-v2.1.0.apk`, also attached to its GitHub Release (older APKs live at their git tags) |
 | `scripts/generate_app_icons.ps1` | Launcher icon generation from `icon.png` |
 | `.github/workflows/android.yml` | CI: lint, unit tests, debug and R8 release builds |
 | `.github/readme/` | Generated README artwork: `src/*.mjs` generators and the output SVGs and JPGs |
@@ -226,7 +226,7 @@ Tests: `functions/test/{rules,scoring,nudges_and_milestones}.test.ts`, run with 
   3. **Verify.** `PackageManager.getPackageArchiveInfo` must show the same package, a higher `versionCode`, and the same signing certificates as the installed app. A failed check deletes the file.
   4. **Install.** The system installer opens through the FileProvider (`ACTION_VIEW`, `REQUEST_INSTALL_PACKAGES`), and Android asks the user to allow installs from Alpha the first time.
 
-  Nothing is offered until a GitHub Release exists with the APK attached (`REL-GH-01`). See [SECURITY.md](SECURITY.md) §5 and §7.
+  Releases are published on GitHub with the APK attached from v2.1.0, the first build that has the updater, so the first offer comes with the release after it. See [SECURITY.md](SECURITY.md) §5 and §7.
 
 ## 13. Drift and debt found in this analysis
 

@@ -154,7 +154,7 @@ Use ARTEMIS where available (`mobile_get_device_state(view_type="hierarchy")` to
 
 | Verified | Not verified |
 | :-- | :-- |
-| 290 unit tests green in 47 suites. `lintDebug` 0 errors, 179 warnings (unchanged). The instrumented tests compile. | The real flow end to end: no GitHub Release exists, and debug builds never check (`UPD-VER-01`) |
+| 290 unit tests green in 47 suites. `lintDebug` 0 errors, 179 warnings (unchanged). The instrumented tests compile. | The real flow end to end: v2.1.0 is the first build with the updater, so it needs the next Release, and debug builds never check (`UPD-VER-01`) |
 | `HoldToChargeUpdateOverlayComposeUiTest` 14 of 14 on `alpha_api35`. The quick-tap and retry tests were rewritten after the Kotlin review found they could pass without the behaviour. | The `PackageManager` signature check and the installer hand-off on a device (no unit test can reach them) |
 | Measured contrast on the card: pill 4.55, subtitle 5.2, "Remind me later" 4.7, release notes 12.8, chips 8.1, error 5.2, badge at full charge 9.0, "Install" on Lime 15.4 (all :1). The pill was 3.99:1 until its glass got a charcoal base. | TalkBack speech, Switch Access, and a hardware keyboard on a real device (semantics and key events are tested; speech is not) |
 | Frames of every state, reviewed. They caught the card growing a line mid-hold (fixed: the subtitle keeps two lines, now pinned by a test) and a hard edge where the ring's glow starts (fixed: it fades in). | A physical phone, haptic feel, and the Android 12+ blur behind the dialog (the frames capture the dialog window only) |
@@ -206,7 +206,7 @@ No frame-time, startup or battery measurement is recorded in the repository for 
 | Frame rate through reveal, glass and scroll | 60 fps, no jank on a mid-range phone | `adb shell dumpsys gfxinfo com.couplefit framestats`, or Android Studio profiler |
 | Startup | Set after the first measurement | `adb shell am start -W com.couplefit/.MainActivity` |
 | Background cost | Sync every 6 hours only, with a network and battery not low | WorkManager inspector |
-| APK size | About 36 MB (37,737,981 bytes at v2.0.3) | `release/Alpha-v2.0.3.apk` |
+| APK size | About 36 MB (37,885,801 bytes at v2.1.0; 37,737,981 at v2.0.3) | `release/Alpha-v2.1.0.apk` |
 
 ## 8. Recording a verification run
 

@@ -5,7 +5,7 @@ description: Cut a release of the Alpha (CoupleFit) Android app. Bump the versio
 
 # Alpha release
 
-Alpha has no GitHub Release object and the release machine has no `gh` CLI. A release is: **a signed APK committed at `release/Alpha-vX.Y.Z.apk`, updated README art and links, a row in `Documentation/PLAN.md`, and an annotated git tag**, pushed to the `alpha-repo` remote. Open question for the owner: also publish GitHub Release pages and the repository About box (`REL-GH-01` in `Documentation/TASKS.md`). The in-app updater reads GitHub Releases, so from the release after v2.0.3 step 12 is how installed phones hear about a new version.
+A release is: **a signed APK committed at `release/Alpha-vX.Y.Z.apk`, updated README art and links, a row in `Documentation/PLAN.md`, an annotated git tag pushed to the `alpha-repo` remote, and a GitHub Release on that tag with the APK attached** (published with the GitHub CLI since v2.1.0). The README download button links to the Release asset. The in-app updater reads the latest GitHub Release, so step 12 is how installed phones (v2.1.0 and later) hear about a new version.
 
 Claude Code does not auto-discover `.agents/skills/`. Read this file and follow it.
 
@@ -14,7 +14,8 @@ Claude Code does not auto-discover `.agents/skills/`. Read this file and follow 
 - On branch `alpha`, working tree understood (`git status`). Do not release over unrelated uncommitted work.
 - `keystore.properties` exists in the repo root (gitignored) and points at `~/.couplefit/couplefit-release.jks`. **Without it the APK is unsigned and unusable.** Never read, print or commit it.
 - The emulator `emulator-5554` is running and signed in. Never unlink its pair.
-- Decide the version: patch for fixes, minor for features. Current: `2.0.3`, `versionCode 5` (increase `versionCode` by 1 every release).
+- Decide the version: patch for fixes, minor for features. Current: `2.1.0`, `versionCode 6` (increase `versionCode` by 1 every release).
+- The GitHub CLI is installed (`C:\Program Files\GitHub CLI\gh.exe`, from `winget install GitHub.cli`) and signed in (`gh auth status`). If it is not signed in, the owner runs `gh auth login --web`. Never handle the token.
 
 ## Steps
 
@@ -45,7 +46,7 @@ Claude Code does not auto-discover `.agents/skills/`. Read this file and follow 
    ```powershell
    node .github/readme/src/build.mjs
    ```
-8. **README text.** Update the download link, size, SHA-256, version badge, test badge, the "What's new" caption and the release-history table. Link "Release notes" to `Documentation/PLAN.md` (the release table), not to a per-version file.
+8. **README text.** Point both download buttons at `https://github.com/Akashdeepsahu12/Alpha/releases/download/vX.Y.Z/Alpha-vX.Y.Z.apk` (the Release asset from step 12). Update the size, SHA-256, version badge, test badge, the "What's new" caption and the release-history table. Link "Release notes" to `Documentation/PLAN.md` (the release table), not to a per-version file.
 9. **Documents.** Add the version's row to `Documentation/PLAN.md` section 2 (what changed, APK size and SHA-256, what was and was not verified). Move finished items in `Documentation/TASKS.md` to "Recently resolved". Update counts in `EVALS.md` and `AGENTS.md` if the test numbers changed. Do not create a `RELEASE_NOTES_*.md` file.
 10. **Commit and tag.**
     ```powershell
@@ -60,7 +61,12 @@ Claude Code does not auto-discover `.agents/skills/`. Read this file and follow 
     git push alpha-repo vX.Y.Z
     ```
     CI (`.github/workflows/android.yml`) runs on push. Its release artifact is unsigned by design.
-12. **Publish the GitHub Release (the in-app update source, `REL-GH-01`).** After the tag is pushed, the owner does this on github.com (there is no `gh` here). Under Releases, draft a new release on tag `vX.Y.Z`. Write the notes with `- ` bullets: the app shows the first three as highlight chips. Attach `release/Alpha-vX.Y.Z.apk`, leave "pre-release" off, and publish. Every release build of Alpha offers it on its next launch.
+12. **Publish the GitHub Release (the in-app update source).** After the tag is pushed, with the owner's go-ahead for the release:
+    ```powershell
+    & 'C:\Program Files\GitHub CLI\gh.exe' release create vX.Y.Z release\Alpha-vX.Y.Z.apk --repo Akashdeepsahu12/Alpha --verify-tag --latest --title "Alpha vX.Y.Z" --notes-file <notes.md>
+    ```
+    Write the notes with `- ` bullets: the app shows the first three as highlight chips. Never mark it pre-release. Then check `https://api.github.com/repos/Akashdeepsahu12/Alpha/releases/latest` names the new tag with one `.apk` asset, and that the README download URL answers. Every release build from v2.1.0 offers it on its next launch.
+    - GitHub picks "latest" by creation date. When publishing a Release for an older tag, pass `--latest=false`.
     - The tag must be `vX.Y.Z` and newer than what people run, or nothing is offered.
     - The APK must be the one signed with Alpha's release key. Any other APK is deleted on the phone as "not a genuine Alpha update".
     - To force an update, set Remote Config `update_min_version_code` to the new `versionCode`, and only after the release is published. Builds below it then lose "Remind me later".

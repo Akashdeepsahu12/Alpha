@@ -29,12 +29,12 @@ export const EASE_IN_OUT = 'cubic-bezier(.65,0,.35,1)';
 // The numbers the artwork repeats, in one place. Check them against the build and
 // `app/src/test` on every release (see .agents/skills/alpha-release/SKILL.md).
 export const RELEASE = {
-  version: '2.0.3',
-  code: 5,
-  date: 'Dec 2, 2026',
+  version: '2.1.0',
+  code: 6,
+  date: 'Dec 10, 2026',
   size: '36 MB',
-  tests: 244,
-  suites: 43,
+  tests: 290,
+  suites: 47,
   buildTime: '8m 8s', // `assembleRelease` on the release machine, 2026-12-02
 };
 

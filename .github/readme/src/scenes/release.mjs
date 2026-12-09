@@ -2,14 +2,15 @@
 // headline's underline redraws, and a highlight walks down the changelog lighting each check.
 import { Svg, F, C, RELEASE, frame, kicker, dotLayout, litDots, star, check, smooth, windowKeyframes, trackKeyframes, r1, EASE_IN_OUT } from '../kit.mjs';
 
-// One row per user-visible change in this release (the v2.0.3 row in Documentation/PLAN.md).
+// One row per user-visible change in this release (the v2.1.0 row in Documentation/PLAN.md).
 export const RELEASE_ROWS = [
-  ['FIX', 'Pairing that leads somewhere', 'Switch partner now opens the pairing page.'],
-  ['HONEST', 'Today means today', 'Old partner data reads “last synced”, never today.'],
-  ['HONEST', 'Trophies you earned', 'Real finished duels replace invented history.'],
-  ['HONEST', 'No dead switches', 'Controls that did nothing stay hidden until they work.'],
-  ['FIX', 'Nothing under the dock', 'One card per blocker, and every card clears the dock.'],
+  ['NEW', 'Updates inside the app', 'A newer version appears in Alpha. Hold to get it.'],
+  ['NEW', 'Genuine updates only', 'An APK not signed with Alpha’s key is deleted.'],
+  ['NEW', 'Settings, rebuilt', 'Your couple up top and a sliding four-tab bar.'],
+  ['NEW', '“Saved” stays in view', 'The confirmation stays pinned while you scroll.'],
+  ['FIX', 'Readable in light mode', 'Text contrast fixed in the shared Veri parts.'],
 ];
+const HEADLINE = 'Updates, built in.';
 
 export function release() {
   const W = 1200;
@@ -17,7 +18,7 @@ export function release() {
   const doc = new Svg(W, H, {
     title: `What’s new in Alpha ${RELEASE.version}`,
     label:
-      `What’s new in Alpha ${RELEASE.version}: honest by default. ` +
+      `What’s new in Alpha ${RELEASE.version}: ${HEADLINE.toLowerCase()} ` +
       RELEASE_ROWS.map(([, t, d]) => `${t}: ${d}`).join(' ') +
       ` ${RELEASE.tests} unit tests, release-signed, ${RELEASE.size}.`,
   });
@@ -65,11 +66,11 @@ export function release() {
     `<path class="tw" style="animation-delay:-.9s" d="${star(vx + 56, 160, 6)}" fill="${C.cream}"/>`,
     `<path class="tw" style="animation-delay:-1.7s" d="${star(vx + 26, 198, 7)}" fill="${C.pink}"/>`,
   );
-  doc.add(doc.text(F.mono, 'UPDATES v2.0.2 IN PLACE · SAME SIGNING KEY', { x: X, y: 244, size: 12, fill: C.mute, tracking: 0.16 }));
+  doc.add(doc.text(F.mono, 'UPDATES v2.0.3 IN PLACE · SAME SIGNING KEY', { x: X, y: 244, size: 12, fill: C.mute, tracking: 0.16 }));
 
   // ---- headline with a hand-drawn underline that redraws ----------------------------------------
   const hSize = 56;
-  const head = 'Honest by default.';
+  const head = HEADLINE;
   const hw = doc.measure(F.serif, head, hSize);
   doc.add(doc.text(F.serif, head, { x: X, y: 306, size: hSize, fill: C.cream }));
   doc.style(
@@ -79,8 +80,8 @@ export function release() {
   const ul = smooth([[X + 2, 323], [X + hw * 0.32, 318], [X + hw * 0.64, 324], [X + hw + 4, 317]]);
   doc.add(`<path class="ul" d="${ul}" pathLength="1" fill="none" stroke="${C.lime}" stroke-width="3.5" stroke-linecap="round"/>`);
   doc.add(
-    doc.text(F.text, 'Today means today, trophies are earned,', { x: X, y: 358, size: 19, fill: C.soft, tracking: -0.01 }),
-    doc.text(F.text, 'and every switch does what it says.', { x: X, y: 385, size: 19, fill: C.soft, tracking: -0.01 }),
+    doc.text(F.text, 'New versions arrive inside the app,', { x: X, y: 358, size: 19, fill: C.soft, tracking: -0.01 }),
+    doc.text(F.text, 'and Settings is rebuilt for the two of you.', { x: X, y: 385, size: 19, fill: C.soft, tracking: -0.01 }),
     doc.text(F.mono, `${RELEASE.tests} UNIT TESTS · RELEASE-SIGNED · ${RELEASE.size.toUpperCase()}`, { x: X, y: 412, size: 12, fill: C.mute, tracking: 0.16 }),
   );
   doc.add(`<line x1="584" y1="100" x2="584" y2="410" stroke="${C.line}" stroke-dasharray="2 6"/>`);

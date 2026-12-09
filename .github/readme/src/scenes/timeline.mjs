@@ -8,7 +8,8 @@ export const RELEASES = [
   ['2.0.0', 'OCT 22', 'Live couple sync'],
   ['2.0.1', 'OCT 22', 'First public APK'],
   ['2.0.2', 'DEC 2', 'Google sign-in fixed'],
-  [RELEASE.version, 'DEC 2', 'Honest by default'],
+  ['2.0.3', 'DEC 2', 'Honest by default'],
+  [RELEASE.version, 'DEC 10', 'In-app updates'],
 ];
 export const PLANNED = ['Biometric app lock', 'Notification settings', 'Imperial units', 'Data export', 'Trophies', 'Sync cadence'];
 
@@ -29,7 +30,7 @@ export function timeline() {
 
   const nodes = [...RELEASES, ['Next', 'PLANNED', 'Settings that work']];
   const lineY = 200;
-  const x = (i) => 150 + i * 225;
+  const x = (i) => 120 + (i * 960) / (nodes.length - 1); // spread across the card, however many nodes
   const now = RELEASES.length - 1;
 
   // ---- the line: shipped part redraws now and then; the future part marches ---------------------

@@ -5,7 +5,7 @@
 
 ## 0. Project snapshot
 
-**Alpha** (codename *CoupleFit*, `applicationId com.couplefit`) is an Android couple-fitness app. Two people pair their phones and see both of their days side by side. Version 2.0.3, branch `alpha`.
+**Alpha** (codename *CoupleFit*, `applicationId com.couplefit`) is an Android couple-fitness app. Two people pair their phones and see both of their days side by side. Version 2.1.0, branch `alpha`.
 
 - **Stack:** Kotlin 2.0.21, Jetpack Compose (Material 3), Hilt, Room (offline-first single source of truth), DataStore, WorkManager, Glance widget, Health Connect (**read-only**), Firebase (Auth, Firestore, FCM, App Check, Crashlytics, Remote Config), optional Cloud Functions in `functions/` (TypeScript). `minSdk 29`, target 35.
 - **Backend mode:** the Firebase project is on the Spark plan, so **no Cloud Function is deployed**. The app pairs, unlinks, scores challenges and delivers nudges itself, and `firestore.rules` is the security boundary.
