@@ -7,9 +7,10 @@ import { Svg, F, C, RELEASE, frame, kicker, windowKeyframes, r1, EASE_IN_OUT } f
 export const RELEASES = [
   ['2.0.0', 'OCT 22', 'Live couple sync'],
   ['2.0.1', 'OCT 22', 'First public APK'],
-  ['2.0.2', 'DEC 2', 'Google sign-in fixed'],
+  ['2.0.2', 'DEC 2', 'Sign-in fixed'],
   ['2.0.3', 'DEC 2', 'Honest by default'],
-  [RELEASE.version, 'DEC 10', 'In-app updates'],
+  ['2.1.0', 'DEC 10', 'In-app updates'],
+  [RELEASE.version, 'DEC 17', 'Simpler pairing'],
 ];
 export const PLANNED = ['Biometric app lock', 'Notification settings', 'Imperial units', 'Data export', 'Trophies', 'Sync cadence'];
 

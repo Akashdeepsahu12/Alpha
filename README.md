@@ -6,17 +6,17 @@
 
 <br/><br/>
 
-<a href="https://github.com/Akashdeepsahu12/Alpha/releases/download/v2.1.0/Alpha-v2.1.0.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.1.0, 36 MB, Android 10 and newer"/></a>
+<a href="https://github.com/Akashdeepsahu12/Alpha/releases/download/v2.2.0/Alpha-v2.2.0.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.2.0, 36 MB, Android 10 and newer"/></a>
 
 <br/><br/>
 
-![Version](https://img.shields.io/badge/version-2.1.0-E3F23C?style=flat-square&labelColor=121413)
+![Version](https://img.shields.io/badge/version-2.2.0-E3F23C?style=flat-square&labelColor=121413)
 ![Android](https://img.shields.io/badge/Android-10%2B%20(API%2029)-3F6152?style=flat-square&logo=android&logoColor=white&labelColor=121413)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-E0409A?style=flat-square&logo=kotlin&logoColor=white&labelColor=121413)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-3F6152?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=121413)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20·%20Firestore%20·%20Functions-E0409A?style=flat-square&logo=firebase&logoColor=white&labelColor=121413)
 ![Health Connect](https://img.shields.io/badge/Health%20Connect-read--only-E3F23C?style=flat-square&labelColor=121413)
-![Unit tests](https://img.shields.io/badge/unit%20tests-290%20passing-3F6152?style=flat-square&labelColor=121413)
+![Unit tests](https://img.shields.io/badge/unit%20tests-291%20passing-3F6152?style=flat-square&labelColor=121413)
 ![License](https://img.shields.io/badge/license-MIT-EEEAE0?style=flat-square&labelColor=121413)
 
 <br/>
@@ -38,9 +38,9 @@
 <br/>
 
 <a id="whats-new"></a>
-<a href="Documentation/PLAN.md#2-releases"><img src=".github/readme/release.svg" width="100%" alt="What's new in Alpha 2.1.0: updates, built in. Updates inside the app: a newer version appears in Alpha, hold to get it. Genuine updates only: an APK not signed with Alpha's key is deleted. Settings, rebuilt: your couple up top and a sliding four-tab bar. Saved stays in view: the confirmation stays pinned while you scroll. Readable in light mode: text contrast fixed in the shared Veri parts."/></a>
+<a href="Documentation/PLAN.md#2-releases"><img src=".github/readme/release.svg" width="100%" alt="What's new in Alpha 2.2.0: simpler to pair. A new app icon: a soft A, the two of you joined by three steps. One Share invite: QR image, link and code in a single share. Scan, then confirm: a scanned QR fills in the code for one tap. A calmer sign-in: fewer links, and no logo inside the app. No double codes: a second tap can't mint a second invite code."/></a>
 
-<p align="center"><sub><b>v2.1.0</b> &nbsp;·&nbsp; December 10, 2026 &nbsp;·&nbsp; <a href="Documentation/PLAN.md#2-releases">Release notes</a> &nbsp;·&nbsp; <a href="https://github.com/Akashdeepsahu12/Alpha/releases">All releases</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#next">Release history</a></sub></p>
+<p align="center"><sub><b>v2.2.0</b> &nbsp;·&nbsp; December 17, 2026 &nbsp;·&nbsp; <a href="Documentation/PLAN.md#2-releases">Release notes</a> &nbsp;·&nbsp; <a href="https://github.com/Akashdeepsahu12/Alpha/releases">All releases</a> &nbsp;·&nbsp; <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#next">Release history</a></sub></p>
 
 <br/>
 
@@ -79,7 +79,7 @@ Every screen reads a local database first. The network only syncs it.
 </tr>
 </table>
 
-<img src=".github/readme/stats.svg" width="100%" alt="By the numbers: 2 people per couple, 5 sharing toggles, 0 writes to Health Connect, 24-hour invite codes, 8 Cloud Functions, 290 unit tests in 47 suites."/>
+<img src=".github/readme/stats.svg" width="100%" alt="By the numbers: 2 people per couple, 5 sharing toggles, 0 writes to Health Connect, 24-hour invite codes, 8 Cloud Functions, 291 unit tests in 47 suites."/>
 
 <br/>
 
@@ -263,21 +263,21 @@ firestore.rules          Firestore security rules
 <img src=".github/readme/chapter-install.svg" width="100%" alt="Chapter 8. Get the APK. Sideload it on Android 10 or newer."/>
 
 <div align="center">
-<a href="https://github.com/Akashdeepsahu12/Alpha/releases/download/v2.1.0/Alpha-v2.1.0.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.1.0, 36 MB, Android 10 and newer"/></a>
+<a href="https://github.com/Akashdeepsahu12/Alpha/releases/download/v2.2.0/Alpha-v2.2.0.apk"><img src=".github/readme/download.svg" width="400" alt="Download the Alpha APK: version 2.2.0, 36 MB, Android 10 and newer"/></a>
 </div>
 
 <br/>
 
-<img src=".github/readme/install.svg" width="100%" alt="Install in four steps: 1, download Alpha-v2.1.0.apk, 36 MB. 2, allow your browser to install apps. 3, sign in with Google, or explore the demo. 4, pair up by code, QR scan or NFC tap."/>
+<img src=".github/readme/install.svg" width="100%" alt="Install in four steps: 1, download Alpha-v2.2.0.apk, 36 MB. 2, allow your browser to install apps. 3, sign in with Google, or explore the demo. 4, pair up by code, QR scan or NFC tap."/>
 
 | | |
 | :-- | :-- |
-| **File** | [`Alpha-v2.1.0.apk`](https://github.com/Akashdeepsahu12/Alpha/releases/download/v2.1.0/Alpha-v2.1.0.apk) on the [v2.1.0 release](https://github.com/Akashdeepsahu12/Alpha/releases/tag/v2.1.0), also at [`release/Alpha-v2.1.0.apk`](release/Alpha-v2.1.0.apk) |
-| **Version** | 2.1.0 (version code 6) |
+| **File** | [`Alpha-v2.2.0.apk`](https://github.com/Akashdeepsahu12/Alpha/releases/download/v2.2.0/Alpha-v2.2.0.apk) on the [v2.2.0 release](https://github.com/Akashdeepsahu12/Alpha/releases/tag/v2.2.0), also at [`release/Alpha-v2.2.0.apk`](release/Alpha-v2.2.0.apk) |
+| **Version** | 2.2.0 (version code 7) |
 | **Package** | `com.couplefit` |
-| **Size** | 36 MB (37,885,801 bytes) |
+| **Size** | 36 MB (38,025,745 bytes) |
 | **Requires** | Android 10 (API 29) or newer, plus [Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata) on Android 10–13 (it's built into Android 14+) |
-| **SHA-256** | `f5edb8310b455ba9caa5442c19e6137075e91945035d9ceb76148ed5afc2ce45` |
+| **SHA-256** | `c46ea293ab3dd8310723bdfc56d34c67ce0841bcff425e6ae1f867a5191cc74b` |
 | **Signing certificate** | SHA-1 `A1:0D:A0:9C:A4:94:C1:1A:77:C9:B1:9C:F0:DC:0B:3D:41:40:5F:C0` |
 
 1. Download the APK on your Android phone using the button above.
@@ -286,18 +286,18 @@ firestore.rules          Firestore security rules
 4. Pair with your partner using a code, a QR scan or an NFC tap.
 
 > [!NOTE]
-> This is a sideload build, not a Play Store release. **Coming from v2.0.2 or v2.0.3?** Install over it: it's signed with the same key, so your data stays. From v2.1.0 on, Alpha offers each new release itself: hold the update badge when it appears. **Coming from v2.0.1?** Uninstall it first. It was signed with a different key, and Android won't update an app across signing keys.
+> This is a sideload build, not a Play Store release. **On v2.1.0?** Alpha offers this update itself: hold the update badge when it appears, or install over it. **Coming from v2.0.2 or v2.0.3?** Install over it: it's signed with the same key, so your data stays. **Coming from v2.0.1?** Uninstall it first. It was signed with a different key, and Android won't update an app across signing keys.
 
 <details>
 <summary><b>Verify the download (optional)</b></summary>
 <br/>
 
 ```powershell
-Get-FileHash .\Alpha-v2.1.0.apk -Algorithm SHA256
+Get-FileHash .\Alpha-v2.2.0.apk -Algorithm SHA256
 ```
 ```bash
-sha256sum Alpha-v2.1.0.apk
-apksigner verify --print-certs Alpha-v2.1.0.apk   # Android SDK build-tools
+sha256sum Alpha-v2.2.0.apk
+apksigner verify --print-certs Alpha-v2.2.0.apk   # Android SDK build-tools
 ```
 The hash should match the SHA-256 above, and `apksigner` should print the signing certificate's SHA-1 from the table.
 
@@ -308,7 +308,7 @@ The hash should match the SHA-256 above, and `apksigner` should print the signin
 <a id="build"></a>
 <img src=".github/readme/chapter-build.svg" width="100%" alt="Chapter 9. Build from source. Clone it, add Firebase, run Gradle."/>
 
-<img src=".github/readme/terminal.svg" width="100%" alt="Build from source: git clone, then ./gradlew testDebugUnitTest runs 290 unit tests in 47 suites with none failing, and ./gradlew assembleRelease builds the R8-minified 36 MB APK."/>
+<img src=".github/readme/terminal.svg" width="100%" alt="Build from source: git clone, then ./gradlew testDebugUnitTest runs 291 unit tests in 47 suites with none failing, and ./gradlew assembleRelease builds the R8-minified 36 MB APK."/>
 
 **Prerequisites:** JDK 17, Android Studio Ladybug (2024.2.1) or newer, and an Android 10+ device or emulator with Google Play Services and Health Connect.
 
@@ -328,7 +328,7 @@ cd Alpha
 
 **Build and test**
 ```bash
-./gradlew testDebugUnitTest            # unit tests (290 tests in 47 suites)
+./gradlew testDebugUnitTest            # unit tests (291 tests in 47 suites)
 ./gradlew compileDebugAndroidTestKotlin
 ./gradlew assembleDebug                # debug APK
 ./gradlew assembleRelease              # R8-minified release APK with Baseline Profiles
@@ -380,7 +380,7 @@ See [`.agents/skills/alpha-release/SKILL.md`](.agents/skills/alpha-release/SKILL
 <a id="next"></a>
 <img src=".github/readme/chapter-next.svg" width="100%" alt="Chapter 10. What's next. Releases, roadmap and credits."/>
 
-<img src=".github/readme/timeline.svg" width="100%" alt="Releases and roadmap: 2.0.0 on October 22, live couple sync; 2.0.1 on October 22, first public APK; 2.0.2 on December 2, Google sign-in fixed; 2.0.3 on December 2, honest by default; 2.1.0 on December 10, in-app updates. Planned, not yet in the app: biometric app lock, notification settings, imperial units, data export, trophies, sync cadence."/>
+<img src=".github/readme/timeline.svg" width="100%" alt="Releases and roadmap: 2.0.0 on October 22, live couple sync; 2.0.1 on October 22, first public APK; 2.0.2 on December 2, sign-in fixed; 2.0.3 on December 2, honest by default; 2.1.0 on December 10, in-app updates; 2.2.0 on December 17, simpler pairing. Planned, not yet in the app: biometric app lock, notification settings, imperial units, data export, trophies, sync cadence."/>
 
 ### 🗺️ Roadmap
 
@@ -401,13 +401,14 @@ These are tracked as `SET-FAKE-02` and `TROPHY-01` in [`Documentation/TASKS.md`]
 
 | Version | Date | Highlights | Notes |
 | :-- | :-- | :-- | :-- |
+| **2.2.0** | Dec&nbsp;17,&nbsp;2026 | A new app icon; one "Share invite" for QR, link and code; scan-then-confirm pairing; a calmer sign-in with no logo inside the app | [Release](https://github.com/Akashdeepsahu12/Alpha/releases/tag/v2.2.0) · [Notes](Documentation/PLAN.md#2-releases) |
 | **2.1.0** | Dec&nbsp;10,&nbsp;2026 | Updates inside the app (hold to update, genuine APKs only); Settings rebuilt; light-mode contrast fixed | [Release](https://github.com/Akashdeepsahu12/Alpha/releases/tag/v2.1.0) · [Notes](Documentation/PLAN.md#2-releases) |
 | **2.0.3** | Dec&nbsp;2,&nbsp;2026 | Honest by default: a working pairing path, today-only partner data, real past duels, no dead switches | [Notes](Documentation/PLAN.md#2-releases) |
 | **2.0.2** | Dec&nbsp;2,&nbsp;2026 | Google sign-in restored; signed with Alpha's own release key | [Notes](Documentation/PLAN.md#2-releases) |
 | **2.0.1** | Oct&nbsp;22,&nbsp;2026 | First public APK | [Notes](Documentation/PLAN.md#2-releases) |
 | **2.0.0** | Oct&nbsp;22,&nbsp;2026 | Live couple sync, Health Connect ingestion, home-screen widget | [Notes](Documentation/PLAN.md#2-releases) |
 
-From v2.1.0 every release is on the [Releases page](https://github.com/Akashdeepsahu12/Alpha/releases) with its APK attached. The previous APK stays available from its tag: [v2.0.3](https://github.com/Akashdeepsahu12/Alpha/blob/v2.0.3/release/Alpha-v2.0.3.apk).
+From v2.1.0 every release is on the [Releases page](https://github.com/Akashdeepsahu12/Alpha/releases) with its APK attached. Earlier APKs stay available from their releases and tags: [v2.1.0](https://github.com/Akashdeepsahu12/Alpha/releases/tag/v2.1.0), [v2.0.3](https://github.com/Akashdeepsahu12/Alpha/blob/v2.0.3/release/Alpha-v2.0.3.apk).
 
 ### 🙏 Credits
 
