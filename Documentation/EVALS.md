@@ -7,7 +7,7 @@
 
 | # | Gate | Command (PowerShell, repo root) | Result at v2.0.3 |
 | :-- | :-- | :-- | :-- |
-| 1 | Unit tests | `.\gradlew.bat testDebugUnitTest` | **290 tests, 47 suites, 0 failures, 0 skipped** (working tree with the in-app update, 2026-12-09) |
+| 1 | Unit tests | `.\gradlew.bat testDebugUnitTest` | **291 tests, 47 suites, 0 failures, 0 skipped** (invite-screen clean-up, 2026-12-16) |
 | 2 | Instrumented tests compile | `.\gradlew.bat compileDebugAndroidTestKotlin` | Compiles |
 | 3 | Lint | `.\gradlew.bat lintDebug` | **0 errors**, 179 warnings (`LINT-WARN-01`) |
 | 4 | Debug and release builds | `.\gradlew.bat assembleDebug assembleRelease` | Build (release about 8 minutes) |
@@ -17,11 +17,11 @@
 
 Rules: never remove or skip a test to get green. Fix the code to match the contract. Record what was **not** verified next to what was.
 
-## 2. Unit-test inventory (290 tests, 47 suites)
+## 2. Unit-test inventory (291 tests, 47 suites)
 
 | Area | Suites (tests) | What they protect |
 | :-- | :-- | :-- |
-| **Pairing** | `InviteCodesTest` (8), `NfcInviteTest` (12), `QrCodesTest` (4), `AuthViewModelPairingTest` (22), `AuthFlowStateTest` (7), `FirebaseAuthManagerLinkResolverTest` (5), `CoupleLinkManagerSparkTest` (5), `CoupleLinkingSecurityTest` (5) | One strict parser for every input, the NFC APDU protocol, QR encode and decode, the idempotent `completeLink`, the Spark in-app transaction |
+| **Pairing** | `InviteCodesTest` (8), `NfcInviteTest` (12), `QrCodesTest` (4), `AuthViewModelPairingTest` (23), `AuthFlowStateTest` (7), `FirebaseAuthManagerLinkResolverTest` (5), `CoupleLinkManagerSparkTest` (5), `CoupleLinkingSecurityTest` (5) | One strict parser for every input, the NFC APDU protocol, QR encode and decode, the idempotent `completeLink`, the Spark in-app transaction |
 | **Security and privacy** | `SecurityContractTest` (5), `Phase6PrivacyAndReadinessTest` (4) | Read-only Health Connect, rules and function contracts. Caution: part of `SecurityContractTest` checks the legacy `firebase/functions/index.js` (`TEST-CONTRACT-01`). |
 | **Sign-in** | `FirebaseAuthManagerSignInErrorTest` (7) | The message shown for each Google error code |
 | **Sync and repositories** | `SyncRepositoryTest` (10), `PartnerRepositoryTest` (11), `HealthRepositoryImplTest` (3), `FirebaseSyncManagerTest` (4), `HealthConnectChangesTest` (3), `BackgroundSyncWorkerTest` (3), `UserDrivenForegroundSyncTest` (3), `Phase74SyncDiagnosticsTest` (15), `PartnerTelemetrySyncTest` (5) | Changes API, upload payloads, revoke, worker retries, diagnostics, partner pulls |

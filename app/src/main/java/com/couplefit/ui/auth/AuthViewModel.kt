@@ -317,8 +317,10 @@ class AuthViewModel @Inject constructor(
      * Forces generation of a brand new 6-digit invite pairing code.
      */
     fun regenerateInviteCode() {
+        // Set before launching: a second tap on the card's refresh icon must not mint an orphan invite.
+        if (_uiState.value.isLoading) return
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             val result = coupleLinkManager.createInvite()
             result.onSuccess { inviteResult ->
                 _uiState.value = _uiState.value.copy(

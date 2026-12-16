@@ -20,6 +20,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -41,8 +42,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Nfc
-import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -56,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +69,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,11 +78,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.couplefit.data.pairing.InviteCodes
 import com.couplefit.data.pairing.NfcInvite
 import com.couplefit.data.pairing.NfcInviteEvent
 import com.couplefit.data.pairing.NfcStatus
 import com.couplefit.data.pairing.QrCodes
 import com.couplefit.data.pairing.nfcStatus
+import com.couplefit.data.pairing.scanInviteQr
 import com.couplefit.data.pairing.shareInviteQr
 import com.couplefit.ui.theme.VeriPalette
 import com.couplefit.ui.veri.APP_DISPLAY_NAME
@@ -91,8 +98,10 @@ import com.couplefit.ui.veri.VeriPillButton
 import com.couplefit.ui.veri.VeriRise
 import com.couplefit.ui.veri.VeriSegmented
 import com.couplefit.ui.veri.VeriTextAction
+import com.couplefit.ui.veri.veriPress
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 private val QR_SIZE = 240.dp
@@ -122,6 +131,8 @@ fun InvitePartnerScreen(
     val invite = uiState.activeInvite
     val inviteCode = invite?.inviteCode?.takeIf { it.isNotBlank() && it.length == 6 }
     val inviteUrl = invite?.inviteUrl ?: inviteCode?.let { "https://couplefit.app/invite/$it" } ?: ""
+    val qrCode = inviteCode?.takeIf { showQr }
+    val scope = rememberCoroutineScope()
 
     // Live link listener plus a periodic one-shot check in case the socket drops.
     val activeCoupleId = invite?.coupleId
@@ -238,16 +249,28 @@ fun InvitePartnerScreen(
                         )
                         Spacer(Modifier.height(12.dp))
                     }
-                    val qrCode = inviteCode?.takeIf { showQr }
                     AuraCard(
                         fill = Brush.verticalGradient(listOf(VeriPalette.Jade, VeriPalette.Jade.copy(alpha = 0.85f))),
                         reduceMotion = reduceMotion,
                         modifier = if (qrCode != null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().height(230.dp)
                     ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (qrCode != null) "Scan to pair" else "Pairing code", color = VeriPalette.Paper, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                            if (inviteCode != null) {
+                                CardIconButton(Icons.Filled.ContentCopy, label = "Copy code", action = "copy", reduceMotion = reduceMotion) {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    clipboard.setPrimaryClip(ClipData.newPlainText("$APP_DISPLAY_NAME pairing code", inviteCode))
+                                    Toast.makeText(context, "Code copied", Toast.LENGTH_SHORT).show()
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                CardIconButton(Icons.Filled.Refresh, label = "Generate a new code", action = "replace the code", reduceMotion = reduceMotion) {
+                                    authViewModel.regenerateInviteCode()
+                                }
+                            }
+                        }
                         if (qrCode != null) {
                             InviteQr(inviteCode = qrCode, inviteUrl = inviteUrl)
                         } else {
-                            Text("Pairing code", color = VeriPalette.Paper, fontSize = 16.sp)
                             Spacer(Modifier.weight(1f))
                             when {
                                 inviteCode != null -> BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -286,48 +309,47 @@ fun InvitePartnerScreen(
                         VeriPillButton(text = "Try again", filled = true, onClick = { authViewModel.generateInviteCode() }, modifier = Modifier.fillMaxWidth())
                     } else {
                         VeriPillButton(
-                            text = "Share QR code",
-                            icon = Icons.Filled.QrCode2,
-                            enabled = inviteCode != null,
-                            reduceMotion = reduceMotion,
-                            onClick = {
-                                inviteCode?.let { code ->
-                                    // Writes the PNG on this thread; a full disk must not take the screen down.
-                                    try {
-                                        shareInviteQr(context, code, inviteUrl)
-                                    } catch (e: Exception) {
-                                        Timber.w(e, "Invite QR share failed")
-                                        Toast.makeText(context, "Couldn't prepare the QR image. Share the link instead.", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        VeriPillButton(
-                            text = "Share invite link",
+                            text = "Share invite",
                             filled = true,
                             icon = Icons.Filled.Share,
                             enabled = inviteCode != null,
+                            reduceMotion = reduceMotion,
+                            onClick = { inviteCode?.let { shareInvite(context, it, inviteUrl) } },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    // The joiner's side of the open tab; kept outside the branch above so it survives a failed invite.
+                    if (qrCode != null) {
+                        VeriPillButton(
+                            text = "Scan QR code",
+                            icon = Icons.Filled.QrCodeScanner,
+                            reduceMotion = reduceMotion,
                             onClick = {
-                                val shareText = "Let's move together on $APP_DISPLAY_NAME.\n\nTap to pair: $inviteUrl\n\nOr open $APP_DISPLAY_NAME and enter code $inviteCode"
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, "$APP_DISPLAY_NAME invite")
-                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                scope.launch {
+                                    // success(null) is a cancelled scan: nothing to report.
+                                    scanInviteQr(context)
+                                        .onSuccess { raw ->
+                                            if (raw == null) return@onSuccess
+                                            // A scanned code only prefills Enter code; the person still taps to pair.
+                                            val parsed = InviteCodes.parse(raw)
+                                            if (parsed == null) {
+                                                authViewModel.reportPairingFailure("That QR isn't an $APP_DISPLAY_NAME invite.")
+                                            } else {
+                                                authViewModel.updateEnteredCode(parsed, requireConfirm = true)
+                                                onNavigateToEnterCode()
+                                            }
+                                        }
+                                        .onFailure { authViewModel.reportPairingFailure("The QR scanner isn't available. Use Enter code on the Code tab instead.") }
                                 }
-                                context.startActivity(Intent.createChooser(intent, "Share $APP_DISPLAY_NAME invite"))
                             },
                             modifier = Modifier.fillMaxWidth()
                         )
+                    } else {
                         VeriPillButton(
-                            text = "Copy code",
-                            icon = Icons.Filled.ContentCopy,
-                            enabled = inviteCode != null,
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("$APP_DISPLAY_NAME pairing code", inviteCode))
-                                Toast.makeText(context, "Code copied", Toast.LENGTH_SHORT).show()
-                            },
+                            text = "Enter code",
+                            icon = Icons.Filled.Dialpad,
+                            reduceMotion = reduceMotion,
+                            onClick = onNavigateToEnterCode,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -350,17 +372,43 @@ fun InvitePartnerScreen(
             AnimatedVisibility(visible = uiState.errorMessage != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 uiState.errorMessage?.let { PairingErrorCard(error = it, modifier = Modifier.padding(top = 16.dp)) }
             }
-
             Spacer(Modifier.height(12.dp))
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (inviteCode != null) {
-                    VeriTextAction(lead = "Partner already entered it?", action = "Check now", onClick = { authViewModel.checkManualPartnerLinkStatus(activeCoupleId, inviteCode) })
-                    VeriTextAction(lead = "", action = "Generate a new code", onClick = { authViewModel.regenerateInviteCode() })
-                }
-                VeriTextAction(lead = "Got a code instead?", action = "Enter code", onClick = onNavigateToEnterCode)
-                VeriTextAction(lead = "Just looking?", action = "Explore the demo", onClick = { authViewModel.enterDemoDashboard() })
-            }
         }
+    }
+}
+
+/**
+ * A round glyph button for the code card's top-right corner. The Ink disc keeps the Paper glyph above
+ * 3:1 on both the light Jade edge and the dark aura core; 44 dp keeps the touch target. [label] is the
+ * spoken name and [action] the "double tap to …" verb, so TalkBack doesn't say the name twice.
+ */
+@Composable
+private fun CardIconButton(icon: ImageVector, label: String, action: String, reduceMotion: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(VeriPalette.Ink.copy(alpha = 0.6f))
+            .veriPress(onClickLabel = action, reduceMotion = reduceMotion, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = VeriPalette.Paper, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** One share: the QR image with the link and code as text. A failed PNG write (full disk) falls back to the text alone. */
+private fun shareInvite(context: Context, code: String, url: String) {
+    try {
+        shareInviteQr(context, code, url)
+    } catch (e: Exception) {
+        Timber.w(e, "Invite QR share failed; sharing the link only")
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "$APP_DISPLAY_NAME invite")
+            putExtra(Intent.EXTRA_TEXT, "Let's move together on $APP_DISPLAY_NAME.\n\nTap to pair: $url\n\nOr open $APP_DISPLAY_NAME and enter code $code")
+        }
+        context.startActivity(Intent.createChooser(intent, "Share $APP_DISPLAY_NAME invite"))
     }
 }
 
@@ -370,7 +418,6 @@ private fun ColumnScope.InviteQr(inviteCode: String, inviteUrl: String) {
     // One pixel per module (~41 px) keeps encoding off the frame budget; FilterQuality.None scales it crisp.
     val qr = remember(inviteUrl) { QrCodes.bitmap(inviteUrl, 0).asImageBitmap() }
     val spoken = inviteCode.toCharArray().joinToString(" ")
-    Text("Scan to pair", color = VeriPalette.Paper, fontSize = 16.sp)
     Spacer(Modifier.height(16.dp))
     Image(
         bitmap = qr,

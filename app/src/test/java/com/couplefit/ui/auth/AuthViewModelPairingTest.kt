@@ -201,6 +201,23 @@ class AuthViewModelPairingTest {
         coVerify(exactly = 2) { coupleLinkManager.createInvite() }
     }
 
+    /** The card's refresh icon: a second tap while a new code is minting must not leave an orphan invite. */
+    @Test
+    fun regenerateInviteCode_doubleTap_createsOneInvite() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Result<InviteResult>>()
+        coEvery { coupleLinkManager.createInvite() } coAnswers { gate.await() }
+        val viewModel = signedInViewModel()
+
+        viewModel.regenerateInviteCode()
+        viewModel.regenerateInviteCode()
+        advanceUntilIdle()
+        gate.complete(Result.success(invite("444444")))
+        advanceUntilIdle()
+
+        assertEquals("444444", viewModel.uiState.value.activeInvite?.inviteCode)
+        coVerify(exactly = 1) { coupleLinkManager.createInvite() }
+    }
+
     /** SET-PAIR-01: a local demo has no account to pair, so "Pair with partner" asks for sign-in and mints nothing. */
     @Test
     fun openPairing_withoutAccount_goesToSignIn() = runTest(dispatcher) {

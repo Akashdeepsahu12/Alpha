@@ -47,13 +47,11 @@ import com.couplefit.ui.veri.VeriLeadTitle
 import com.couplefit.ui.veri.VeriPillButton
 import com.couplefit.ui.veri.VeriRhythmDots
 import com.couplefit.ui.veri.VeriRise
-import com.couplefit.ui.veri.VeriTextAction
 
 /** Veri "Human synergy" opener: brand voice, a breathing aura, and the two ways in. */
 @Composable
 fun SignInScreen(
     authViewModel: AuthViewModel,
-    onNavigateToEnterCode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -149,18 +147,6 @@ fun SignInScreen(
                         enabled = !uiState.isLoading,
                         onClick = { authViewModel.signInAsGuest("Demo Partner") },
                         modifier = Modifier.fillMaxWidth()
-                    )
-                    VeriTextAction(
-                        lead = "Got an invite from your partner?",
-                        action = "Enter code",
-                        onClick = onNavigateToEnterCode,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
-                    VeriTextAction(
-                        lead = "Just looking?",
-                        action = "Explore the demo",
-                        onClick = { authViewModel.enterDemoDashboard() },
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                 }
             }

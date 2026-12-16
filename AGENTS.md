@@ -13,7 +13,7 @@
 - **Design language:** Veri (charcoal canvas, Jade for you, Magenta for your partner, Lime for together, Helvetica Neue). Tokens live in `ui/theme`, motion in `ui/veri/VeriMotion.kt`.
 
 ```powershell
-.\gradlew.bat testDebugUnitTest               # must pass: 290 tests, 47 suites
+.\gradlew.bat testDebugUnitTest               # must pass: 291 tests, 47 suites
 .\gradlew.bat compileDebugAndroidTestKotlin   # must compile
 .\gradlew.bat lintDebug                       # 0 errors expected
 .\gradlew.bat assembleDebug

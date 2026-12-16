@@ -62,11 +62,11 @@ Out of scope users: groups, friends, coaches, clinicians, and anyone who wants a
 
 ## 5. Key flows
 
-**First run.** Open the app, sign in, choose Invite or Enter code, pair, see the confirmation, land on Today.
+**First run.** Open the app and sign in. On "Invite your partner", share your invite, or tap Enter code (Scan QR code on the QR tab) if your partner invited you. Pair, see the confirmation, land on Today.
 
-**Pair (inviter).** Invite your partner, get a 6-digit code and QR, share a link or hold the phones together. Both phones show the pairing animation. The torch blinks once, on NFC pairings only.
+**Pair (inviter).** Invite your partner and get a 6-digit code and QR. The card's corner icons copy the code or make a new one. One Share invite sends the QR image with the link and code, or you hold the phones together. Both phones show the pairing animation. The torch blinks once, on NFC pairings only.
 
-**Pair (joiner).** Type or paste the six digits, scan the QR or pick a QR image. A deep link prefills the field and you confirm.
+**Pair (joiner).** Type or paste the six digits, scan the QR (from Enter code, or Scan QR code on the invite screen's QR tab) or pick a QR image. A scanned code or a deep link prefills the field and you confirm.
 
 **Daily use.** Open Today. The app syncs on open and every 6 hours in the background. Tap a card for its detail. Slide to cheer.
 

@@ -195,12 +195,7 @@ class MainActivity : ComponentActivity() {
                             // Main Routing Decision: Auth & Couple Linking Flow vs Dashboard
                             when (val step = authUiState.currentStep) {
                             is AuthFlowStep.SignIn -> {
-                                SignInScreen(
-                                    authViewModel = authViewModel,
-                                    onNavigateToEnterCode = {
-                                        authViewModel.navigateToStep(AuthFlowStep.EnterCode)
-                                    }
-                                )
+                                SignInScreen(authViewModel = authViewModel)
                             }
                             is AuthFlowStep.InvitePartner -> {
                                 InvitePartnerScreen(
