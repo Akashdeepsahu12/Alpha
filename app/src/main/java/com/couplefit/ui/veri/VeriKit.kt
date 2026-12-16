@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.couplefit.ui.theme.CoupleFitHaptics
@@ -63,25 +62,6 @@ const val APP_DISPLAY_NAME = "Alpha"
 fun veriHaptic(action: () -> Unit): () -> Unit {
     val context = LocalContext.current
     return { CoupleFitHaptics.performClick(context); action() }
-}
-
-/** The Alpha app mark: Veri's cream squircle with the lowercase wordmark set in Helvetica Neue. */
-@Composable
-fun AlphaMark(size: Dp, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(size * 0.26f))
-            .background(VeriPalette.Paper),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "alpha",
-            color = Color(0xFF1B1B1B),
-            fontSize = (size.value * 0.27f).sp,
-            letterSpacing = (-0.02 * size.value * 0.27f).sp
-        )
-    }
 }
 
 /** The grey of [VeriLeadTitle]'s lead word: the theme's secondary text (Muted in dark), readable on either page. */

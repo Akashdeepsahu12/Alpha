@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Alpha themed-icon layer (Android 13+ Material You). The launcher tints this silhouette, so it
-    is the lowercase "alpha" wordmark of the cream app tile drawn as strokes, centred inside the
-    66dp adaptive-icon safe zone. Baseline y=58, x-height 49.3, ascender 44, descender 63.
+    Alpha themed-icon layer (Android 13+ Material You). The launcher tints this silhouette: the "Path" mark of the
+    launcher icon (a soft A whose crossbar is you and your partner joined by three small steps), drawn at the same
+    size and position as ic_launcher_foreground, inside the 66dp adaptive-icon safe zone.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -10,34 +10,15 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- a -->
+    <!-- the soft A -->
     <path
-        android:pathData="M32.8,53.6 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0 M41.2,49.4 L41.2,58"
+        android:pathData="M36.99 67.45 L48.88 42.36 A5.67 5.67 0 0 1 59.12 42.36 L71.01 67.45"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round" />
-    <!-- l -->
+        android:strokeWidth="4.72"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- you, the three steps, your partner -->
     <path
-        android:pathData="M44.6,44 L44.6,58"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round" />
-    <!-- p -->
-    <path
-        android:pathData="M48.2,49.4 L48.2,63 M48.2,53.6 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round" />
-    <!-- h -->
-    <path
-        android:pathData="M59.6,44 L59.6,58 M59.6,52.4 C59.6,50.3 61.1,49.3 63,49.3 C64.9,49.3 66.4,50.4 66.4,52.6 L66.4,58"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round" />
-    <!-- a -->
-    <path
-        android:pathData="M69.2,53.6 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0 M77.6,49.4 L77.6,58"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2"
-        android:strokeLineCap="round" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M45.73,57.06 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 M57.07,57.06 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 M51.16,57.06 a0.94,0.94 0 1,0 1.89,0 a0.94,0.94 0 1,0 -1.89,0 M53.05,57.06 a0.94,0.94 0 1,0 1.89,0 a0.94,0.94 0 1,0 -1.89,0 M54.95,57.06 a0.94,0.94 0 1,0 1.89,0 a0.94,0.94 0 1,0 -1.89,0" />
 </vector>

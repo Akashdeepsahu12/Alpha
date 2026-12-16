@@ -66,7 +66,6 @@ import com.couplefit.ui.auth.AuthViewModel
 import com.couplefit.ui.components.AnimatedCheckIcon
 import com.couplefit.ui.healthconnect.HealthConnectViewModel
 import com.couplefit.ui.theme.*
-import com.couplefit.ui.veri.AlphaMark
 import com.couplefit.ui.veri.VeriBackChip
 import com.couplefit.ui.veri.VeriLeadTitle
 import com.couplefit.ui.veri.VeriRhythmDots
@@ -1101,12 +1100,10 @@ internal fun AboutAndSupportFooter(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)
     ) {
-        AlphaMark(size = 40.dp)
         Text(
             "Alpha v${BuildConfig.VERSION_NAME}",
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = AppSpacing.xs)
+            color = MaterialTheme.colorScheme.onSurface
         )
         Text(
             "Offline-First Dual Telemetry Platform",

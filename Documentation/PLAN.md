@@ -102,6 +102,7 @@ Many passes on the old cyan/coral look. Most were superseded by Veri; what survi
 | v2.0.2 / v2.0.3 | 2026-12-01 to 02 | Google sign-in fix and release signing (`AUTH-SHA-01` to `03`); the honest-UI audit; lint and CI fixes; README rewrite |
 | 84 | 2026-12-04 | **Settings redesign** (`SET-REDESIGN-84`): a couple hero, a sliding four-tab bar, Veri plates and icon tiles, measured motion with a full Reduce-motion path, "Saved" pinned while scrolling. Light-theme contrast fixed in the shared Veri pieces. Shipped in v2.1.0. |
 | v2.1.0 | 2026-12-09 to 10 | In-app updates (`UPD-01`); the first GitHub Release (`REL-GH-01`) |
+| (unreleased) | 2026-12-16 to 17 | Pairing clean-up (`INVITE-UI-01`); the new launcher icon "Path" and no logo inside the app (`ICON-G5-01`, AD-17) |
 
 Phases 81 to 83 were committed together on 2026-11-30 (`2c8c1fe`), when the Alpha repository was created. Phases 77 and 78 are not recorded in the repository.
 

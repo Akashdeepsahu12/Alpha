@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.couplefit.ui.theme.VeriPalette
 import com.couplefit.ui.veri.APP_DISPLAY_NAME
-import com.couplefit.ui.veri.AlphaMark
 import com.couplefit.ui.veri.AuraCard
 import com.couplefit.ui.veri.DotMatrixNumber
 import com.couplefit.ui.veri.PairingErrorCard
@@ -69,8 +68,7 @@ fun SignInScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
             VeriRise(index = 0, reduceMotion = false) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    AlphaMark(size = 48.dp)
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
                     Text("For him / For her", color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp)
                 }
             }

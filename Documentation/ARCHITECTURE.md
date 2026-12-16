@@ -58,7 +58,7 @@ Versions come from `gradle/libs.versions.toml` and `app/build.gradle.kts`.
 | `firestore.rules`, `firestore.indexes.json`, `firebase.json` | Security rules, 2 composite indexes plus 2 collection-group overrides, emulator and deploy config |
 | `gradle/`, `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties` | Build configuration. `gradle.properties` pins `org.gradle.java.home` to the release machine's JDK. |
 | `release/` | The current signed APK, `Alpha-v2.1.0.apk`, also attached to its GitHub Release (older APKs live at their git tags) |
-| `scripts/generate_app_icons.ps1` | Launcher icon generation from `icon.png` |
+| `scripts/generate_app_icons.ps1` | The Phase 73 launcher-icon generator, from `icon.png`. Stale: it does not produce the current "Path" icon (DESIGN §6), and running it would overwrite it (`ICON-GEN-01`). |
 | `.github/workflows/android.yml` | CI: lint, unit tests, debug and R8 release builds |
 | `.github/readme/` | Generated README artwork: `src/*.mjs` generators and the output SVGs and JPGs |
 | `.github/ci/google-services.placeholder.json` | Dummy Firebase config so CI can build without secrets |
