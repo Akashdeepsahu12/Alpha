@@ -5,22 +5,22 @@
 
 ## 0. Project snapshot
 
-**Alpha** (codename *CoupleFit*, `applicationId com.couplefit`) is an Android couple-fitness app. Two people pair their phones and see both of their days side by side. Version 2.1.0, branch `alpha`.
+**Alpha** (codename *CoupleFit*, `applicationId com.couplefit`) is an Android couple-fitness app. Two people pair their phones and see both of their days side by side. The build is v2.2.0 (code 7). Work on `release/v2.3.0` is unreleased.
 
 - **Stack:** Kotlin 2.0.21, Jetpack Compose (Material 3), Hilt, Room (offline-first single source of truth), DataStore, WorkManager, Glance widget, Health Connect (**read-only**), Firebase (Auth, Firestore, FCM, App Check, Crashlytics, Remote Config), optional Cloud Functions in `functions/` (TypeScript). `minSdk 29`, target 35.
 - **Backend mode:** the Firebase project is on the Spark plan, so **no Cloud Function is deployed**. The app pairs, unlinks, scores challenges and delivers nudges itself, and `firestore.rules` is the security boundary.
 - **Package map:** `app/src/main/java/com/couplefit/` has `data/` (healthconnect, sensor, local, remote, repository, pairing), `domain/`, `di/`, `service/`, `widget/`, `ui/` (auth, dashboard, veri, glass, challenge, trends, hub, settings, healthconnect, components, theme, navigation).
-- **Design language:** Veri (charcoal canvas, Jade for you, Magenta for your partner, Lime for together, Helvetica Neue). Tokens live in `ui/theme`, motion in `ui/veri/VeriMotion.kt`.
+- **Design language:** Veri (Cobalt Shift background, charcoal surfaces, Jade for you, Magenta for your partner, Lime for together, Helvetica Neue). Tokens live in `ui/theme`, motion in `ui/veri/VeriMotion.kt`.
 
 ```powershell
-.\gradlew.bat testDebugUnitTest               # must pass: 291 tests, 47 suites
+.\gradlew.bat testDebugUnitTest               # must pass: 293 tests, 48 suites
 .\gradlew.bat compileDebugAndroidTestKotlin   # must compile
 .\gradlew.bat lintDebug                       # 0 errors expected
 .\gradlew.bat assembleDebug
 .\gradlew.bat assembleRelease                 # signed only if keystore.properties exists
 ```
 
-Use `.\gradlew.bat` in PowerShell. `cmd /c gradlew.bat` does not work.
+Use JDK 17 with the Gradle 8.14.9 wrapper. Keep local JDK paths out of version control. Use `.\gradlew.bat` in PowerShell. `cmd /c gradlew.bat` does not work.
 
 ## 1. Document map (read before you change anything)
 

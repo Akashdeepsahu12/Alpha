@@ -46,7 +46,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageShader
@@ -91,7 +95,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -663,49 +666,96 @@ private fun DrawScope.drawWave(time: Float, kick: Float, accent: Color) {
 }
 
 // ---------------------------------------------------------------------------
-// Ambient background: dark canvas, breathing jade glow, film grain
+// Cobalt Shift — a native approximation of the GetGradients silk preset.
 // ---------------------------------------------------------------------------
 
 @Composable
 fun VeriAmbientBackground(
-    isDarkTheme: Boolean,
+    isDarkTheme: Boolean = androidx.compose.material3.MaterialTheme.colorScheme.background == VeriPalette.Canvas,
     reduceMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val t = rememberInfiniteTransition(label = "veriBg")
-    val breathe by if (reduceMotion) remember { mutableFloatStateOf(0.5f) } else t.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(6000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "glow"
-    )
-    val orbit by if (reduceMotion) remember { mutableFloatStateOf(0f) } else t.animateFloat(
-        0f, (2 * PI).toFloat(), infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "orbit"
-    )
+    val silk = remember { CobaltSilk() }
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(silk, reduceMotion) {
+        if (!reduceMotion && !ready) {
+            silk.prepare()
+            ready = true
+        }
+    }
+    val seconds = if (reduceMotion || !ready) null else rememberInfiniteTransition(label = "Cobalt Shift")
+        .animateFloat(0f, 8f, infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "flow")
     val grain = remember { grainBrush() }
-    val canvas = if (isDarkTheme) VeriPalette.Canvas else VeriPalette.Paper
-    val glowA = if (isDarkTheme) 0.55f else 0.65f
-    Canvas(modifier) {
-        drawRect(canvas)
-        val w = size.width; val h = size.height
-        val jadeC = Offset(w * (0.5f + 0.08f * cos(orbit)), h * (0.02f + 0.03f * breathe))
-        drawRect(
-            Brush.radialGradient(
-                listOf(Color(0xFF6B9783).copy(alpha = glowA), Color(0xFF1D2B26).copy(alpha = glowA * 0.6f), Color.Transparent),
-                center = jadeC, radius = w * (1.05f + 0.1f * breathe)
-            )
-        )
-        val magC = Offset(w * (0.95f + 0.05f * sin(orbit)), h * (0.86f - 0.04f * breathe))
-        drawRect(
-            Brush.radialGradient(
-                listOf(VeriPalette.Magenta.copy(alpha = 0.18f), Color.Transparent),
-                center = magC, radius = w * 0.75f
-            )
-        )
-        drawRect(grain, alpha = if (isDarkTheme) 0.07f else 0.05f, size = Size(w, h))
+    val veil = if (isDarkTheme) Color(0xFF03081A).copy(alpha = 0.45f) else VeriPalette.Paper.copy(alpha = 0.82f)
+    Canvas(modifier.graphicsLayer()) {
+        val time = seconds?.value ?: 0f
+        drawIntoCanvas { silk.draw(it.nativeCanvas, size.width, size.height, time) }
+        drawRect(veil)
+        // The grain tile repeats every 128 pixels, so its translation also loops exactly.
+        val dx = time * 16f
+        translate(dx, -dx) {
+            drawRect(grain, topLeft = Offset(-dx, dx), size = size, alpha = 0.035f)
+        }
+    }
+}
+
+/** Each vertex carries the local silk colour. Android interpolates across the triangles. */
+private class CobaltSilk {
+    private val columns = 16
+    private val rows = 40
+    private val colors = IntArray((columns + 1) * (rows + 1))
+    private val vertices = FloatArray(colors.size * 2)
+    private var width = 0f
+    private var height = 0f
+    private val white = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+    private val palette = run {
+        val stops = listOf(Color(0xFF03081A), Color(0xFF0B2F7A), Color(0xFF3A7FD9), Color(0xFFA9D4FF))
+        IntArray(256) { i ->
+            val index = (i / 85).coerceAtMost(2)
+            lerp(stops[index], stops[index + 1], i / 85f - index).toArgb()
+        }
+    }
+
+    // Only light coefficients are cached. Interpolate at the display's actual frame time.
+    private fun lighting(time: Float) = FloatArray(colors.size) { i ->
+        val x = (i % (columns + 1)).toFloat() / columns
+        val y = (i / (columns + 1)).toFloat() / rows
+        cobaltLight(x, y, time) * 255f
+    }
+
+    private val opening = lighting(0f)
+    private var keys = arrayOf(opening)
+
+    suspend fun prepare() {
+        keys = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            Array(96) { if (it == 0) opening else lighting(it / 12f) }
+        }
+    }
+
+    fun draw(canvas: android.graphics.Canvas, width: Float, height: Float, time: Float) {
+        if (width != this.width || height != this.height) {
+            this.width = width
+            this.height = height
+            for (i in colors.indices) {
+                vertices[2 * i] = width * (i % (columns + 1)) / columns
+                vertices[2 * i + 1] = height * (i / (columns + 1)) / rows
+            }
+        }
+        val position = time * 12f
+        val key = position.toInt()
+        val from = keys[key % keys.size]
+        val to = keys[(key + 1) % keys.size]
+        val fraction = position - key
+        for (i in colors.indices) {
+            colors[i] = palette[lerp(from[i], to[i], fraction).roundToInt()]
+        }
+        canvas.drawBitmapMesh(white, columns, rows, vertices, 0, colors, 0, null)
     }
 }
 
 private fun grainBrush(): Brush {
     val n = 128
-    val rnd = java.util.Random(7)
+    val rnd = java.util.Random(28)
     val px = IntArray(n * n) { val v = rnd.nextInt(256); (0xFF shl 24) or (v shl 16) or (v shl 8) or v }
     val bmp = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888).asImageBitmap()
     return ShaderBrush(ImageShader(bmp, TileMode.Repeated, TileMode.Repeated))

@@ -154,7 +154,7 @@ fun VeriMetricDetailHost(
                     clip = true
                 }
         ) {
-            VeriAmbientBackground(isDarkTheme = true, reduceMotion = reduceMotion, modifier = Modifier.fillMaxSize())
+            VeriAmbientBackground(reduceMotion = reduceMotion, modifier = Modifier.fillMaxSize())
             MetricDetailContent(
                 metric = current,
                 days = week,
@@ -222,16 +222,16 @@ private fun MetricDetailContent(
                     DotMatrixNumber(
                         value = total.toString(),
                         dotSize = if (total < 100_000) 6.dp else 5.dp,
-                        color = VeriPalette.Paper,
+                        color = MaterialTheme.colorScheme.onBackground,
                         contentDescription = "Together ${"%,d".format(total)} ${metric.unit}",
                         reduceMotion = reduceMotion
                     )
                     Spacer(Modifier.height(8.dp))
-                    Text("${metric.unit} together", fontSize = 13.sp, color = VeriPalette.Muted)
+                    Text("${metric.unit} together", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    PersonValue(userName.ifBlank { "You" }, mine, metric, VeriPalette.Paper, reduceMotion)
+                    PersonValue(userName.ifBlank { "You" }, mine, metric, MaterialTheme.colorScheme.onBackground, reduceMotion)
                     PersonValue(partnerName, theirs, metric, PartnerLine, reduceMotion)
                 }
             }
@@ -247,7 +247,7 @@ private fun MetricDetailContent(
         )
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Legend("You", VeriPalette.Paper)
+            Legend("You", MaterialTheme.colorScheme.onBackground)
             Spacer(Modifier.width(20.dp))
             Legend(partnerName, PartnerLine)
         }
@@ -275,7 +275,7 @@ private fun PersonValue(name: String, value: Long?, metric: VeriMetric, tint: Co
             reduceMotion = reduceMotion
         )
         Spacer(Modifier.height(6.dp))
-        Text(if (value == null) "no data" else metric.unit, fontSize = 12.sp, color = VeriPalette.Muted)
+        Text(if (value == null) "no data" else metric.unit, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -284,7 +284,7 @@ private fun Legend(label: String, tint: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(16.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(tint))
         Spacer(Modifier.width(8.dp))
-        Text(label, fontSize = 12.sp, color = VeriPalette.Muted)
+        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -297,7 +297,7 @@ private fun DayChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fg by animateColorAsState(if (isSelected) VeriPalette.Ink else VeriPalette.Paper, if (reduceMotion) snap() else tween(200), label = "dayFg")
+    val fg by animateColorAsState(if (isSelected) VeriPalette.Ink else MaterialTheme.colorScheme.onBackground, if (reduceMotion) snap() else tween(200), label = "dayFg")
     val scale by animateFloatAsState(
         if (isSelected) 1f else 0.9f,
         if (reduceMotion) snap() else spring(dampingRatio = 0.55f, stiffness = 380f),
@@ -334,6 +334,7 @@ private fun CoupleLineGraph(
     partnerName: String
 ) {
     val context = LocalContext.current
+    val myLine = MaterialTheme.colorScheme.onBackground
     val drawIn = remember(metric) { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(metric) {
         if (!reduceMotion) {
@@ -402,7 +403,7 @@ private fun CoupleLineGraph(
 
         clipRect(right = size.width * drawIn.value) {
             drawSeries(theirs, ::x, ::y, PartnerLine, chartBottom, fill = true)
-            drawSeries(mine, ::x, ::y, VeriPalette.Paper, chartBottom, fill = false)
+            drawSeries(mine, ::x, ::y, myLine, chartBottom, fill = false)
         }
 
         // selected day: dashed guide, lime marker, breathing halo on both points
@@ -416,7 +417,7 @@ private fun CoupleLineGraph(
         }
         drawPath(tri, VeriPalette.Lime)
         if (drawIn.value >= 0.98f) {
-            listOf(theirs to PartnerLine, mine to VeriPalette.Paper).forEach { (series, tint) ->
+            listOf(theirs to PartnerLine, mine to myLine).forEach { (series, tint) ->
                 series.getOrNull(selected)?.let { v ->
                     val c = Offset(x(selected), y(v))
                     drawCircle(tint.copy(alpha = 0.18f + 0.12f * halo), radius = (9f + 5f * halo).dp.toPx(), center = c)
@@ -528,9 +529,9 @@ private fun SummaryPlate(title: String, mine: String, theirs: String, modifier: 
             .border(1.dp, VeriPalette.Hairline, RoundedCornerShape(22.dp))
             .padding(14.dp)
     ) {
-        Text(title, fontSize = 12.sp, color = VeriPalette.Muted, maxLines = 1)
+        Text(title, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Spacer(Modifier.height(10.dp))
-        Text(mine, fontSize = 18.sp, fontWeight = FontWeight.Light, color = VeriPalette.Paper, maxLines = 1)
+        Text(mine, fontSize = 18.sp, fontWeight = FontWeight.Light, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
         Text(theirs, fontSize = 18.sp, fontWeight = FontWeight.Light, color = PartnerLine, maxLines = 1)
     }
 }

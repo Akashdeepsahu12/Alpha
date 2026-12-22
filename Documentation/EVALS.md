@@ -1,23 +1,31 @@
 # Evals
 
 > How Alpha is judged. Alpha has no ML model, so "evals" here means quality gates, the test inventory, edge-case inputs, device verification and review rubrics.
-> Numbers are from the 2026-12-02 run at HEAD `f438170` (unchanged on 2026-12-04). Related: [TASKS.md](TASKS.md) (gaps), [SECURITY.md](SECURITY.md), [DESIGN.md](DESIGN.md).
+> The current branch check is dated 2026-12-22. Older results retain their original release context. Related: [TASKS.md](TASKS.md) (gaps), [SECURITY.md](SECURITY.md), [DESIGN.md](DESIGN.md).
 
 ## 1. Gates (a change is not done until these hold)
 
-| # | Gate | Command (PowerShell, repo root) | Result at v2.0.3 |
+| # | Gate | Command (PowerShell, repo root) | Latest recorded evidence |
 | :-- | :-- | :-- | :-- |
-| 1 | Unit tests | `.\gradlew.bat testDebugUnitTest` | **291 tests, 47 suites, 0 failures, 0 skipped** (invite-screen clean-up, 2026-12-16) |
-| 2 | Instrumented tests compile | `.\gradlew.bat compileDebugAndroidTestKotlin` | Compiles |
-| 3 | Lint | `.\gradlew.bat lintDebug` | **0 errors**, 179 warnings (`LINT-WARN-01`) |
-| 4 | Debug and release builds | `.\gradlew.bat assembleDebug assembleRelease` | Build (release about 8 minutes) |
+| 1 | Unit tests | `.\gradlew.bat testDebugUnitTest` | **293 tests, 48 suites, 0 failures, 0 skipped** (2026-12-22) |
+| 2 | Instrumented tests compile | `.\gradlew.bat compileDebugAndroidTestKotlin` | Compiled on 2026-12-22. Device tests were not executed in this check. |
+| 3 | Lint | `.\gradlew.bat lintDebug` | v2.2.0 recorded 0 errors and 179 warnings (`LINT-WARN-01`). No new lint run. |
+| 4 | Debug and release builds | `.\gradlew.bat assembleDebug assembleRelease` | Debug preview built on 2026-12-22. No release build in this check. |
 | 5 | Functions tests (when `functions/` changed) | `cd functions; npm test` and `npm run test:rules` (Firestore emulator) | Not run in the v2.0.3 cycle |
 | 6 | Device check for anything visible | Emulator `emulator-5554` (the `Pixel_10_Pro` AVD with the shared paired account). Instrumented tests run only on the separate `alpha_api35` AVD (see [MEMORY.md](MEMORY.md)). | See §5 |
 | 7 | CI | `.github/workflows/android.yml` on push and PR | Green since 2026-12-02 (run 46774641125, about 12 minutes) |
 
 Rules: never remove or skip a test to get green. Fix the code to match the contract. Record what was **not** verified next to what was.
 
-## 2. Unit-test inventory (291 tests, 47 suites)
+### Cobalt Shift verification · 2026-12-22
+
+The Gradle 8.14.9 wrapper built a separate debug preview (`com.couplefit.cobaltcheck`) with temporary Firebase settings. A read-only Pixel 10 Pro emulator on API 37 displayed the sign-in screen. The paired installation was left untouched. This check did not exercise authentication or live sync.
+
+With GPU acceleration, Android reported 183 of 237 frames as janky in a ten-second sample after the lighting optimization. The median frame time was 81 ms. This measures the entire sign-in screen under emulator load. It does not isolate rendering cost or establish performance on a phone. Track follow-up under `PERF-COBALT-01` in [TASKS.md](TASKS.md).
+
+To repeat the visual check, compare the lower-left light at the start, the bright right edge around 3.3 seconds and the dark interval around 4.7 seconds. Watch the transition at eight seconds. Verify both themes and enable Reduce Motion to check that the background and grain stop.
+
+## 2. Unit-test inventory (293 tests, 48 suites)
 
 | Area | Suites (tests) | What they protect |
 | :-- | :-- | :-- |
@@ -31,6 +39,7 @@ Rules: never remove or skip a test to get green. Fix the code to match the contr
 | **Design system** | `VeriMotionBlurTest` (3), `VeriGlassTest` (3), `DotMatrixGlyphTest` (2), `AdaptiveTypographyTest` (4), `ReadableMeasureArchitectureTest` (3), `TextColorContrastTest` (14), `TactileMotionArchitectureTest` (5), `ExpoGlassEffectTest` (5), `MeshGradientTest` (4), `AmbientVideoRegistryTest` (5), `Phase69FeatureRefinementTest` (6), `Phase73AppIconSuiteTest` (5) | Reveal blur maths, glass tokens, type scale, contrast, motion tokens, video registry, icon suite |
 | **Settings (Phase 84)** | `SettingsModelTest` (10), plus 7 of the `TextColorContrastTest` cases | Tab order and slide direction, the sharing flags, the sync label ("Synced <time>" today, "Last synced <date>" before, dates relative to now), the tab resize without bounce, the two-row tab bar at large text, the hero's ink core under its text, and the contrast of what Settings draws in both themes (danger red, Delete words, off switch track, tab capsule, label and rim, the title's lead word) |
 | **In-app update** | `AppUpdateFeedTest` (10), `HoldToChargeTest` (5), `AppUpdateViewModelTest` (14) | Only a newer, non-draft release with an APK under this repository's `releases/download/` path is offered (numeric version compare, path tricks, size, digest, release-notes link); the haptic tick spacing, the accelerating charge curve, whole percents and each state's copy; launch check, snooze, mandatory, charge to download to ready, errors, a cleared cache, no re-download once ready, and a late progress tick after "Remind me later" |
+| **Cobalt Shift** | `CobaltLightTest` (2) | Light values and slope at the loop boundary, opening wash and moving highlight. These tests do not measure device frame rate. |
 | **Build** | `BuildVerificationTest` (3) | Version and configuration sanity |
 
 Test names use the old `PhaseNN` prefix for historical reasons. Rename a suite only when it is rewritten.

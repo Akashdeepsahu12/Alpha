@@ -15,7 +15,7 @@ Written in October 2026 for CoupleFit and still binding unless marked. "Alpha st
 | **002** | **Zero-trust, read-only privacy.** No `WRITE_*` health permission, ever. The user chooses what the partner sees. | **Holds.** No health write permission exists. The manifest now requests 10 read types and the code reads 4 of them (`HC-PERM-01`). The ADR's own list was 4. |
 | **003** | **Four tabs and a floating dock.** Today, Challenges, Trends, Couple Hub. Content renders full-bleed with 96 dp bottom padding. The dock floats at bottom centre. | **Holds.** The Trends medication schedule is gone (`MED-01`). |
 | **004** | **Optical glass without container blur.** Never apply `RenderEffect` to a container with text. Glass is a layered painted material (shadow, tint, curvature, specular rim). Glass is for passive surfaces. Interactive calls to action are solid. | **Principle holds; the recipe changed.** Veri uses `veriGlass` (painted) with optional backdrop-only sampling, 30 dp cards, Paper and Ink solids. |
-| **005** | **One global ambient video** (hardware-decoded loop) hoisted to the root, with transparent scaffolds. It pauses on stop and falls back to a gradient under reduce motion. | **Holds.** Three clips: `green1`, `blue`, `green`. |
+| **005** | **One global ambient video** (hardware-decoded loop) hoisted to the root, with transparent scaffolds. It pauses on stop and falls back to a gradient under reduce motion. | **Superseded.** Cobalt Shift now renders procedurally on the shared canvas. |
 | **006** | **Spring physics and heartbeat haptics.** `BounceClick` (instant press, snappy release) and a two-pulse "lub-dub" haptic used only for intimate gestures (cheers, pairing success). | **Holds** (`BounceClick.kt`, `CoupleFitHaptics.kt`). The pill celebration part is dead code (`MED-01`). |
 | **007** | **Adaptive layout.** Single centred column below 840 dp. Master-detail from 840 dp. Reading measure is capped. | **Holds.** The cap is now 620 dp (the ADR said 640). |
 | **008** | **Bilateral single-canvas chart with touch-slop gating.** Both people on one canvas, and vertical scrolling is never consumed by the chart. No third-party chart library. | **Holds** (`InteractiveChart.kt`, `VeriMetricDetail.kt`). Colours are now Jade and Magenta. |
@@ -62,7 +62,7 @@ Written in October 2026 for CoupleFit and still binding unless marked. "Alpha st
 **Build and environment**
 
 - Use `.\gradlew.bat` in PowerShell. `cmd /c gradlew.bat` fails with "not recognized".
-- `gradle.properties` pins `org.gradle.java.home` to a Windows JDK. CI overrides it with the runner's JDK (the fix that made CI green on 2026-12-02).
+- Keep local JDK paths out of version control. CI selects JDK 17 using setup-java.
 - `assembleRelease` takes about 8 minutes. In CI it skips `uploadCrashlyticsMappingFileRelease`.
 - Builds need `app/google-services.json`. CI uses `.github/ci/google-services.placeholder.json` unless the `GOOGLE_SERVICES_JSON` secret is set.
 - Pin the Firebase CLI: `npx firebase-tools@13.35.1`.

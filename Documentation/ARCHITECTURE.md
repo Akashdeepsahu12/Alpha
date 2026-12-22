@@ -1,6 +1,6 @@
 # Architecture
 
-> Verified against the code at commit `f438170` (v2.0.3, `versionCode 5`) on 2026-12-04.
+> Updated 2026-12-22 for the Cobalt Shift preview on `release/v2.3.0`. The build still declares v2.2.0 (code 7). The original architecture review covered `f438170` on 2026-12-04.
 > Product intent: [PRD.md](PRD.md). Visual language: [DESIGN.md](DESIGN.md). Trust model and rules: [SECURITY.md](SECURITY.md).
 
 Alpha (codename *CoupleFit*, `applicationId com.couplefit`) is a single-module Android app plus an optional Firebase backend. It follows Clean Architecture with MVVM, unidirectional data flow, and an **offline-first single source of truth**: every screen and the home-screen widget read Room, and the network only syncs it.
@@ -33,7 +33,7 @@ Versions come from `gradle/libs.versions.toml` and `app/build.gradle.kts`.
 
 | Layer | Technology |
 | :-- | :-- |
-| Language and build | Kotlin 2.0.21, KSP 2.0.21-1.0.28, AGP 8.7.2, JVM 17, Gradle version catalog |
+| Language and build | Kotlin 2.0.21, KSP 2.0.21-1.0.28, AGP 8.7.2, JVM 17, Gradle 8.14.9 |
 | UI | Jetpack Compose (BOM 2024.10.00), Material 3, Navigation Compose 2.8.3 (type-safe `@Serializable` routes), kotlinx-serialization 1.7.3 |
 | Widget | Jetpack Glance 1.1.1 |
 | DI | Hilt 2.51.1, `androidx.hilt` 1.2.0 (WorkManager and Navigation integration) |
@@ -43,7 +43,7 @@ Versions come from `gradle/libs.versions.toml` and `app/build.gradle.kts`.
 | Pairing | ZXing core 3.5.4 (QR encode and decode), Google Code Scanner 16.1.0 (no camera permission), Android NFC host card emulation |
 | Cloud | Firebase BOM 33.5.1: Auth, Firestore, Functions client, Messaging, App Check (Play Integrity), Analytics, Crashlytics 3.0.2 plugin, Performance 1.4.2 plugin, Remote Config |
 | Auth | Credential Manager 1.3.0 and googleid 1.1.1 (Google sign-in), plus a guest/demo mode |
-| Media and imaging | Media3 ExoPlayer 1.4.1 (ambient video), Coil 2.7.0, AGSL shaders (API 33+) |
+| Media and imaging | Media3 ExoPlayer 1.4.1 (optional video component), Coil 2.7.0, AGSL shaders (API 33+) |
 | Logging | Timber 5.0.1 (debug builds only) |
 | Tests | JUnit 4.13.2, MockK 1.13.13, Turbine 1.2.0, coroutines-test, Compose UI test, Espresso |
 | Backend code | `functions/`: TypeScript, Node 22, `firebase-functions` 4.6, `firebase-admin` 12, mocha |
@@ -53,10 +53,10 @@ Versions come from `gradle/libs.versions.toml` and `app/build.gradle.kts`.
 
 | Path | Role |
 | :-- | :-- |
-| `app/` | The Android app (121 main Kotlin files, about 26,500 non-blank lines; 43 unit-test files; 7 instrumented-test files) |
+| `app/` | The Android app (130 main Kotlin files, 28,435 non-blank lines, 48 unit-test files and 9 instrumented-test files) |
 | `functions/` | Cloud Functions in TypeScript (`src/index.ts`) with mocha tests (`test/`) |
 | `firestore.rules`, `firestore.indexes.json`, `firebase.json` | Security rules, 2 composite indexes plus 2 collection-group overrides, emulator and deploy config |
-| `gradle/`, `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties` | Build configuration. `gradle.properties` pins `org.gradle.java.home` to the release machine's JDK. |
+| `gradle/`, `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties` | Gradle 8.14.9 wrapper with a pinned distribution checksum. Use JDK 17 in Android Studio or set `JAVA_HOME` for command-line builds. |
 | `release/` | The current signed APK, `Alpha-v2.1.0.apk`, also attached to its GitHub Release (older APKs live at their git tags) |
 | `scripts/generate_app_icons.ps1` | The Phase 73 launcher-icon generator, from `icon.png`. Stale: it does not produce the current "Path" icon (DESIGN §6), and running it would overwrite it (`ICON-GEN-01`). |
 | `.github/workflows/android.yml` | CI: lint, unit tests, debug and R8 release builds |
@@ -75,32 +75,32 @@ Counts are non-blank lines under `app/src/main/java/com/couplefit/`.
 
 | Package | Files | Lines | Responsibility |
 | :-- | --: | --: | :-- |
-| (root) | 2 | 463 | `CoupleFitApplication` (Firebase, App Check, notification channels, 6-hour worker, FCM token), `MainActivity` (auth flow, nav shell, deep links, pairing overlay, torch, update prompt) |
-| `data/healthconnect` | 2 | 500 | `HealthConnectManager` (permissions, aggregate reads, Changes API sync), legacy `HealthConnectSyncWorker` |
+| (root) | 2 | 461 | `CoupleFitApplication` (Firebase, App Check, notification channels, 6-hour worker, FCM token), `MainActivity` (auth flow, nav shell, deep links, pairing overlay, torch, update prompt) |
+| `data/healthconnect` | 2 | 496 | `HealthConnectManager` (permissions, aggregate reads, Changes API sync), legacy `HealthConnectSyncWorker` |
 | `data/sensor` | 1 | 116 | `HardwareStepSensorManager`: step-counter fallback with reboot-safe daily baseline |
-| `data/local` | 4 | 586 | Room database, DAO, entities, `CoupleFitPreferencesDataStore` |
+| `data/local` | 4 | 583 | Room database, DAO, entities, `CoupleFitPreferencesDataStore` |
 | `data/remote` | 3 | 1,383 | `FirebaseAuthManager` (sign-in, session, link fields), `CoupleLinkManager` (invite, redeem, unlink, in-app and callable paths), `FirebaseSyncManager` (upload payload) |
 | `data/repository` | 4 | 802 | Health, Partner, Sync and Challenge repositories |
 | `data/pairing` | 4 | 271 | `InviteCodes` (strict parser), `QrCodes`, `NfcInvite` (APDU protocol), `PairingDevice` (share, scan, torch) |
-| `data/update` | 2 | 239 | `AppUpdateFeed` (pure: GitHub release to `AppUpdateInfo`, version compare, highlights), `AppUpdateRepository` (check, download, verify, installer intent, snooze) |
+| `data/update` | 2 | 280 | `AppUpdateFeed` (pure: GitHub release to `AppUpdateInfo`, version compare, highlights), `AppUpdateRepository` (check, download, verify, installer intent, snooze) |
 | `data/model`, `domain/model`, `domain/repository` | 10 | 327 | Session and auth models, `ChallengeScoring`, `PartnerNames`, repository interfaces |
 | `di` | 4 | 106 | Hilt modules: database, Firebase, network, repository bindings |
 | `service` | 3 | 193 | `SyncWorker`, `CoupleFitFirebaseMessagingService`, `PairingApduService` |
 | `util` | 5 | 373 | Notification helper and channels, Remote Config (including `update_min_version_code`), connectivity, Health Connect intent helper |
-| `widget` | 4 | 357 | Glance widget, poke action callback, Hilt entry point |
-| `ui/auth` | 7 | 2,108 | Sign-in, invite, enter-code, tap-to-pair, linked confirmation, `PairingVisuals`, `AuthViewModel` |
-| `ui/dashboard` | 8 | 2,293 | Today screen, adaptive two-pane layout, sync diagnostic banner and dialog |
-| `ui/veri` | 10 | 3,073 | The Veri kit: couple pulse grid, live hero, live monitor, full-screen metric detail, glass material, motion spec |
+| `widget` | 4 | 356 | Glance widget, poke action callback, Hilt entry point |
+| `ui/auth` | 7 | 2,140 | Sign-in, invite, enter-code, tap-to-pair, linked confirmation, `PairingVisuals`, `AuthViewModel` |
+| `ui/dashboard` | 8 | 2,290 | Today screen, adaptive two-pane layout, sync diagnostic banner and dialog |
+| `ui/veri` | 11 | 3,166 | Cobalt Shift lighting, couple pulse grid, live hero, live monitor, full-screen metric detail, glass material, motion spec |
 | `ui/challenge` | 4 | 1,123 | Challenges screen, components, view model |
 | `ui/trends` | 2 | 794 | Trends screen and view model |
 | `ui/hub` | 2 | 808 | Couple Hub screen and view model |
-| `ui/settings` | 5 | 2,685 | Settings (screen, Veri building blocks, couple hero, pure rules in `SettingsModel`) and the privacy transparency screen |
-| `ui/healthconnect` | 4 | 1,036 | Health Connect screen, `HealthConnectViewModel` (834 lines), `PartnerToday` |
-| `ui/glass` | 3 | 955 | Backdrop recorder and AGSL lens engine |
-| `ui/components` | 18 | 4,928 | Shared widgets: activity ring, ambient video, charts, switches, nudges, mesh gradient |
-| `ui/theme` | 12 | 1,720 | Palette, type, shapes, spacing, haptics, motion and glass tokens, theme reveal |
+| `ui/settings` | 5 | 2,561 | Settings (screen, Veri building blocks, couple hero, pure rules in `SettingsModel`) and the privacy transparency screen |
+| `ui/healthconnect` | 4 | 1,021 | Health Connect screen, `HealthConnectViewModel` (828 lines), `PartnerToday` |
+| `ui/glass` | 3 | 940 | Backdrop recorder and AGSL lens engine |
+| `ui/components` | 18 | 4,924 | Shared widgets: activity ring, ambient video, charts, switches, nudges, mesh gradient |
+| `ui/theme` | 12 | 1,723 | Palette, type, shapes, spacing, haptics, motion and glass tokens, theme reveal |
 | `ui/navigation`, `ui/network` | 3 | 412 | Destinations and the floating dock shell, connectivity view model |
-| `ui/update` | 3 | 723 | `UpdateUiState` and the `HoldToCharge` rules (ticks, curve, copy), `AppUpdateViewModel`, `HoldToChargeUpdateOverlay` |
+| `ui/update` | 3 | 786 | `UpdateUiState` and the `HoldToCharge` rules (ticks, curve, copy), `AppUpdateViewModel`, `HoldToChargeUpdateOverlay` |
 
 ## 5. Data layer
 
@@ -194,7 +194,7 @@ Tests: `functions/test/{rules,scoring,nudges_and_milestones}.test.ts`, run with 
 ## 10. UI architecture
 
 - **Shell.** `MainActivity` switches on `AuthFlowStep`. After pairing it hosts `CoupleFitNavigationSuite`: four top-level destinations (`Today`, `Challenges`, `HealthTrends`, `CoupleHub`) plus `Settings`, `HealthConnect` and `ChallengeDetail`. A floating glass dock sits over full-bleed content, and lists reserve 96 dp at the bottom plus the gesture-bar inset.
-- **Ambient background.** `AmbientVideoBackground` (Media3, hardware-decoded loop) is hoisted to the root with a registry of three clips (`green1`, `blue`, `green` in `res/raw`). It pauses on stop and falls back to a static gradient under reduce motion.
+- **Ambient background.** `VeriAmbientBackground` draws Cobalt Shift behind navigation. A background coroutine samples `cobaltLight` at 12 intervals per second of the loop. Each redraw interpolates the vertex colours of a 16 × 40 mesh at the current display time. Reduce motion uses the opening frame.
 - **Veri kit** (`ui/veri`). Aura (colour-field) cards, cream pill buttons, `VeriSegmented`, dot-matrix numerals, the tick-ruler sync dial, live hero (You / Us / Partner), live monitor strip, and a full-screen metric detail with a seven-day two-person graph. Motion is specified once in `VeriMotion` (see [DESIGN.md](DESIGN.md)).
 - **Glass.** `Modifier.veriGlass` paints the material (tint, sheen, glint, inner edge, specular rim) on every API level. When an `AuraCard(glassBackdrop = true)` provides `LocalVeriBackdrop`, it also samples the backdrop through `ui/glass`: saturation ×1.6, an 8 dp blur and, on API 33+, an AGSL rounded-rect lens with chromatic dispersion. Without a backdrop, below API 31, or with glass switched off in Settings, it stays painted. The engine compiles its shaders once per node.
 - **Adaptive layout.** Compact and medium widths use one centred column. At 840 dp and wider, `DashboardAdaptiveScreen` splits into master and detail panes. Reading containers use `readableMeasure`.
@@ -210,14 +210,14 @@ Tests: `functions/test/{rules,scoring,nudges_and_milestones}.test.ts`, run with 
 ## 12. Build, CI and release
 
 ```powershell
-.\gradlew.bat testDebugUnitTest               # 286 tests in 47 suites
+.\gradlew.bat testDebugUnitTest               # 293 tests in 48 suites
 .\gradlew.bat compileDebugAndroidTestKotlin   # instrumented tests compile
 .\gradlew.bat lintDebug                       # 0 errors, 179 warnings at v2.0.3
 .\gradlew.bat assembleDebug
 .\gradlew.bat assembleRelease                 # R8 + resource shrinking, about 8 min
 ```
 
-- **CI** (`.github/workflows/android.yml`, runs on push and PR to `main` or `master`): JDK 17 Temurin, Gradle setup, a runner-level `org.gradle.java.home` override (the tracked `gradle.properties` points at a Windows JDK), the Firebase config from the `GOOGLE_SERVICES_JSON` secret or the placeholder, then `lintDebug`, `testDebugUnitTest`, `assembleDebug`, `assembleRelease -x uploadCrashlyticsMappingFileRelease`, and artifact uploads. First green run: 2026-12-02, about 12 minutes.
+- **CI** (`.github/workflows/android.yml`, runs on push and PR to `main` or `master`): JDK 17 Temurin, Gradle setup, the Firebase config from the `GOOGLE_SERVICES_JSON` secret or the placeholder, then `lintDebug`, `testDebugUnitTest`, `assembleDebug`, `assembleRelease -x uploadCrashlyticsMappingFileRelease`, and artifact uploads. First green run: 2026-12-02, about 12 minutes.
 - **Signing.** `assembleRelease` signs only if `keystore.properties` exists in the repo root; otherwise it produces an unsigned APK and never falls back to a debug key. CI artifacts are therefore unsigned. See [SECURITY.md](SECURITY.md).
 - **Release steps** are in `.agents/skills/alpha-release/SKILL.md`.
 - **In-app updates** (release builds only; a debug build never checks, because its key cannot update a release install):
@@ -238,7 +238,7 @@ Each item was checked in the code on 2026-12-04. They are tracked in [TASKS.md](
 | Samsung leftovers: a manifest permission `com.samsung.android.providers.context.permission.WRITE_USE_APP_FEATURE_SURVEY`, `<queries>` entries, and a Settings "Samsung Health Bridge" switch that stores a flag nothing reads, then says telemetry is bridged. Also `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is declared but no `.kt` file requests it (Phase 52 had removed both) | `AndroidManifest.xml:18-24`; `SettingsScreen.kt:1040`, `AuthViewModel.kt:82,105` (`MAN-PERM-01`, `SET-FAKE-03`) |
 | `dev.chrisbanes.haze:haze` and `haze-materials` 1.3.1 are declared (as string literals, outside the catalog) but nothing imports them | `app/build.gradle.kts`; only a comment in `LiquidGlassEngine.kt:87` mentions Haze |
 | App-wide backdrop refraction is not wired: no `LocalAppBackdrop` provider exists. Refraction works only inside `AuraCard(glassBackdrop = true)` | `GLASS-01`, `GLASS-06` in [MEMORY.md](MEMORY.md) |
-| Large files: `HealthConnectViewModel` 834 lines, `FirebaseAuthManager` 708, `CoupleHubScreen` 642, `CoupleLinkManager` 624, `HealthTrendsScreen` 607, `SettingsScreen` 1,210 (Phase 84 moved the building blocks, hero and rules into three new files) | line counts above |
+| Large files: `HealthConnectViewModel` 828 lines, `FirebaseAuthManager` 708, `CoupleHubScreen` 642, `CoupleLinkManager` 624, `HealthTrendsScreen` 607, `SettingsScreen` 1,152 (Phase 84 moved the building blocks, hero and rules into three new files) | line counts above |
 | Pre-Veri tokens remain next to the Veri palette (`SystemRed…`, `GlassTokens`, `LiquiGlassTokens`, `InterFontFamily` aliasing Helvetica Neue) | `ui/theme` |
 | `HealthConnectSyncWorker` is kept only so upgraded installs can cancel the old `HealthConnectPeriodicSync` work | `DEAD-01` note in [MEMORY.md](MEMORY.md) |
 | `allowBackup="true"` and both backup rule files include the whole `sharedpref` domain, so `couplefit_session_cache` (couple id, partner id, partner name and birthday) and SDK preference files go to cloud backup. Room and DataStore files are not included. | `AndroidManifest.xml`, `res/xml/backup_rules.xml`, `data_extraction_rules.xml` (`BACKUP-01`) |

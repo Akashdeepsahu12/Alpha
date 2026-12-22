@@ -16,7 +16,7 @@
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-3F6152?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=121413)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20·%20Firestore%20·%20Functions-E0409A?style=flat-square&logo=firebase&logoColor=white&labelColor=121413)
 ![Health Connect](https://img.shields.io/badge/Health%20Connect-read--only-E3F23C?style=flat-square&labelColor=121413)
-![Unit tests](https://img.shields.io/badge/unit%20tests-291%20passing-3F6152?style=flat-square&labelColor=121413)
+![Unit tests](https://img.shields.io/badge/unit%20tests-293%20passing-3F6152?style=flat-square&labelColor=121413)
 ![License](https://img.shields.io/badge/license-MIT-EEEAE0?style=flat-square&labelColor=121413)
 
 <br/>
@@ -254,7 +254,7 @@ firestore.rules          Firestore security rules
 | Background | **WorkManager** 2.9.1 |
 | Pairing | **ZXing** 3.5.4 (QR), Android NFC host card emulation |
 | Cloud | **Firebase** BOM 33.5.1: Auth, Firestore, Cloud Functions, FCM, App Check (Play Integrity), Crashlytics, Analytics, Performance, Remote Config |
-| Build | AGP 8.7.2, Gradle version catalog, R8 with Baseline Profiles |
+| Build | AGP 8.7.2, Gradle 8.14.9 wrapper, R8 with Baseline Profiles |
 | SDK | `minSdk 29` · `targetSdk 35` · `compileSdk 35` |
 
 <br/>
@@ -310,6 +310,8 @@ The hash should match the SHA-256 above, and `apksigner` should print the signin
 
 <img src=".github/readme/terminal.svg" width="100%" alt="Build from source: git clone, then ./gradlew testDebugUnitTest runs 291 unit tests in 47 suites with none failing, and ./gradlew assembleRelease builds the R8-minified 36 MB APK."/>
 
+**Current branch** · The unreleased Cobalt Shift background draws animated bands in Kotlin. It uses an eight-second loop and freezes on the opening frame with Reduce Motion. The v2.2.0 artwork above shows the published release's test counts. See [verification results](Documentation/EVALS.md) for the latest tests and emulator performance.
+
 **Prerequisites:** JDK 17, Android Studio Ladybug (2024.2.1) or newer, and an Android 10+ device or emulator with Google Play Services and Health Connect.
 
 ```bash
@@ -318,7 +320,7 @@ cd Alpha
 ```
 
 **Firebase setup**
-1. Create a Firebase project and put your `google-services.json` in `app/`.
+1. Download the Android configuration for `com.couplefit` from your Firebase project and save it as `app/google-services.json`. The CI placeholder can fail at startup. Keep the live file out of Git.
 2. Enable **Authentication**, **Cloud Firestore**, **Cloud Messaging** and **App Check**.
 3. Deploy the rules (required) and, on the Blaze plan, the functions (optional):
    ```bash
@@ -326,9 +328,13 @@ cd Alpha
    cd functions && npm install && npm run deploy
    ```
 
+**Run in Android Studio**
+
+Open the directory containing `settings.gradle.kts`. Set **Gradle JDK** to JDK 17 under **Settings → Build, Execution, Deployment → Build Tools → Gradle**. Sync the project, select the `app` configuration and your device, then click **Run**. For terminal builds, set `JAVA_HOME` to your JDK 17 installation.
+
 **Build and test**
 ```bash
-./gradlew testDebugUnitTest            # unit tests (291 tests in 47 suites)
+./gradlew testDebugUnitTest            # unit tests (293 tests in 48 suites)
 ./gradlew compileDebugAndroidTestKotlin
 ./gradlew assembleDebug                # debug APK
 ./gradlew assembleRelease              # R8-minified release APK with Baseline Profiles

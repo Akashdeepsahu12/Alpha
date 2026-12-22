@@ -7,6 +7,10 @@ graphify-out/
 *.mp4
 *.png
 *.jpg
+# Generated SVG scenes are already described in README.md and their .mjs sources.
+.github/readme/*.svg
+# ART method signatures are generated build input, not project prose.
+app/src/main/baseline-prof.txt
 # Root-level duplicates of Documentation/ copies
 /liquideffect.md
 /refraction.md

@@ -110,8 +110,8 @@ fun CoupleFitNavigationSuite(
                     .height(statusTop + 18.dp)
                     .background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
-                            0f to VeriPalette.Canvas.copy(alpha = 0.94f),
-                            0.6f to VeriPalette.Canvas.copy(alpha = 0.7f),
+                            0f to MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+                            0.6f to MaterialTheme.colorScheme.background.copy(alpha = 0.7f),
                             1f to Color.Transparent
                         )
                     )

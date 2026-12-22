@@ -9,10 +9,16 @@
 | | |
 | :-- | :-- |
 | **Current release** | **v2.2.0**, December 17, 2026 (`versionCode 7`), on [GitHub Releases](https://github.com/Akashdeepsahu12/Alpha/releases) |
-| **Branch** | `alpha`. Published to `Akashdeepsahu12/Alpha` as `main` with `git push alpha-repo alpha:main`. |
+| **Working branch** | `release/v2.3.0`. The app still declares v2.2.0 (code 7). |
 | **Backend** | Firebase project `couplefit-6053a` on the Spark plan. No Cloud Function is deployed. |
 | **Quality** | 291 unit tests in 47 suites pass at v2.2.0. `lintDebug` 0 errors, 179 warnings. CI green since 2026-12-02. |
 | **Next release** | Not scheduled. Candidates are in §5. |
+
+### Unreleased work · 2026-12-22
+
+Cobalt Shift now draws diagonal folds and moving grain in Compose. The 6.61-second portrait reference ends before the loop closes, so the renderer follows the preset's eight-second duration. The WebM is not bundled. The Gradle wrapper moved from 8.9 to 8.14.9 and the machine-specific JDK path was removed.
+
+The debug preview built and 293 unit tests passed across 48 suites. Android test sources compiled. [Emulator frame timing](EVALS.md) remains an open issue.
 
 ## 2. Releases
 

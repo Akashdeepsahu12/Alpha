@@ -185,7 +185,7 @@ class MainActivity : ComponentActivity() {
                         reduceMotion = effectiveReduceMotion
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            // Veri canvas: charcoal, breathing jade glow and film grain behind every screen.
+                            // Keep the shared silk animation behind the entire navigation stack.
                             com.couplefit.ui.veri.VeriAmbientBackground(
                                 isDarkTheme = isDarkTheme,
                                 reduceMotion = effectiveReduceMotion,

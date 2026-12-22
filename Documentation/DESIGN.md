@@ -5,7 +5,7 @@
 
 ## 1. Principles
 
-1. **Dark, calm, one signal.** A charcoal canvas, soft colour fields with a dark breathing core, and lime as the single "this is the thing" colour.
+1. **Dark, calm, one signal.** A cobalt background, charcoal surfaces, and lime as the single "this is the thing" colour.
 2. **Hierarchy from size and colour, not weight.** One typeface. Cream means primary, grey means secondary.
 3. **Two people, always legible.** You are Jade, your partner is Magenta, together is Lime. This holds on every chart, ring and tile.
 4. **Honest empty states.** A missing partner value is "—", a stale one is "Last synced <date>". Never a fake zero (see [PRD.md](PRD.md)).
@@ -18,7 +18,7 @@
 
 | Token | Value | Use |
 | :-- | :-- | :-- |
-| `Canvas` | `#161616` | App background |
+| `Canvas` | `#161616` | Base behind Cobalt Shift |
 | `Surface` / `SurfaceHigh` | `#1E1E1E` / `#262626` | Cards, pills, chart tracks |
 | `Hairline` | `#ECE9E0` at 8% | Card and pill rims |
 | `Muted` | `#8C8B86` | Secondary text. 5.3:1 on Canvas. |
@@ -81,7 +81,7 @@ One family: **Helvetica Neue**, bundled (`res/font/helvetica_neue`, `helvetica_n
 - **Backdrop refraction** appears only inside `AuraCard(glassBackdrop = true)`: saturation ×1.6, an 8 dp blur, and on API 33+ an AGSL rounded-rect lens with chromatic dispersion. Below API 31, with glass off in Settings, or without a backdrop provider, the card stays painted.
 - **Text is never blurred.** Blur applies to the backdrop only, never to a container holding text (ADR-004).
 - **Floating dock.** Four destinations (Today, Challenges, Trends, Couple Hub) in a glass pill that floats over full-bleed content (ADR-003).
-- **Ambient video.** One hardware-decoded loop behind everything, chosen from `green1`, `blue`, `green`. It pauses when the app stops and becomes a static gradient under reduce motion (ADR-005).
+- **Cobalt Shift.** Broad diagonal bands of navy and blue flow downward over eight seconds. A moving highlight and fine grain repeat seamlessly. A navy or paper overlay protects text contrast in each theme.
 
 ## 6. Components
 
@@ -123,7 +123,7 @@ Other motion: spring physics for presses (`BounceClick`) and sheets (ADR-006), `
 
 **Haptics** (`CoupleFitHaptics`): a heartbeat pattern for a received nudge and for pairing success; a short tick for toggles and presses. The update hold ticks at every 12% of charge, then every 6% from 70%, and lands a heavy click at 100%.
 
-**Reduce motion.** The Settings switch and the system "remove animations" setting both turn off the ambient video, reveal blur and rise, wave draw-in and spring overshoot. Content then fades in or appears at once.
+**Reduce motion.** The Settings switch and the system "remove animations" setting both freeze the background and turn off reveal blur and rise, wave draw-in and spring overshoot. Content then fades in or appears at once.
 
 **Frame budget.** Reveal blur and the AGSL lens must hold 60 fps on a mid-range device. Report any miss as a MotionScore regression (see [EVALS.md](EVALS.md)).
 
@@ -155,6 +155,6 @@ Target: WCAG 2.2 Level AA.
 | Use `AppSpacing` tokens and `Shapes` | Hard-code padding or corner radii |
 | Use `VeriPalette` and the metric accents | Introduce a new accent colour or a gradient between You and Partner colours |
 | Keep text sharp on glass | Blur or tint a container that holds text |
-| Check reduce motion, 200% text, TalkBack and the 96 dp clearance on every new screen | Ship a screen that only works with the video on |
+| Check reduce motion, 200% text, TalkBack and the 96 dp clearance on every new screen | Ship a screen that requires motion to be legible |
 
 Before changing anything visible, follow the approval rule in [AGENTS.md](../AGENTS.md): batch noticeable UI changes into one question.
