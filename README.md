@@ -16,7 +16,7 @@
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-3F6152?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=121413)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20·%20Firestore%20·%20Functions-E0409A?style=flat-square&logo=firebase&logoColor=white&labelColor=121413)
 ![Health Connect](https://img.shields.io/badge/Health%20Connect-read--only-E3F23C?style=flat-square&labelColor=121413)
-![Unit tests](https://img.shields.io/badge/unit%20tests-293%20passing-3F6152?style=flat-square&labelColor=121413)
+![Unit tests](https://img.shields.io/badge/unit%20tests-296%20passing-3F6152?style=flat-square&labelColor=121413)
 ![License](https://img.shields.io/badge/license-MIT-EEEAE0?style=flat-square&labelColor=121413)
 
 <br/>
@@ -47,6 +47,10 @@
 <a id="overview"></a>
 <img src=".github/readme/chapter-overview.svg" width="100%" alt="Chapter 1. What is Alpha? A fitness app built for two."/>
 
+**[Explore the screen designs and seven architecture diagrams](.archify/index.html)** · [CodeBread source map](.codebread/index.html) · [Audit findings](Documentation/TASKS.md) · [Verification](Documentation/EVALS.md)
+
+Open the HTML files from a local checkout. The working branch `release/2.3.2` still builds version 2.2.0 (7). Release artwork and download links describe the December 17 APK. The current source includes later design, privacy and tooling work.
+
 **Alpha** (project codename *CoupleFit*) is an Android fitness app built for two. You and your partner pair your phones once. From then on, each of you sees both of your days side by side: steps, active minutes, heart rate and calories, updating live.
 
 <img src=".github/readme/manifesto.svg" width="100%" alt="Not a leaderboard against strangers. A shared daily pulse: two people, one number."/>
@@ -66,14 +70,14 @@ Today leads with your combined steps, then splits them into *You* and *Partner*.
 
 **🔒 Your data stays yours**
 
-Alpha only *reads* Health Connect. You choose, metric by metric, what your partner sees.
+Alpha reads Health Connect. See the [sharing limits](Documentation/SECURITY.md) before pairing.
 
 </td>
 <td width="33%" valign="top">
 
 **📴 Works offline**
 
-Every screen reads a local database first. The network only syncs it.
+Room keeps daily history available offline. Pairing and live updates need a connection.
 
 </td>
 </tr>
@@ -121,7 +125,8 @@ Every screen reads a local database first. The network only syncs it.
 - **Slide to cheer.** Swipe to nudge your partner. They see it live in the app, or as a push notification when Cloud Functions are deployed.
 
 ### 📈 Trends and metric detail
-- Tap any card for a **full-screen detail** of that metric, with a day picker across the last week.
+- In **Trends**, compare both people or focus on one. Tap or drag across daily bars for Week and Month, or monthly totals for Year.
+- Tap a Today card for a **full-screen detail** of that metric, with a day picker across the last week.
 - A **you-vs-partner graph** for the last 7 days, with *7-day total*, *daily average* and *days ahead* for each of you.
 - A plain-language summary at the bottom, for example *"This week Partner led on 1 of 7 days."*
 - The sensor card shows the **real Health Connect status** and the time of the last sync.
@@ -134,11 +139,11 @@ Every screen reads a local database first. The network only syncs it.
 ### 💞 Couple Hub
 - Your partner's profile, birthday and personalization in one place.
 - The sharing card mirrors your **actual sharing switches**, row by row.
-- Milestones (10k steps, closed goals, streaks) are awarded server-side by `onDailyAggregateUpdated`, once per day with no duplicates.
+- Milestone awards depend on the optional `onDailyAggregateUpdated` backend. The Hub heartbeat is local feedback.
 
 ### 🏠 Home-screen widget
 - A **Jetpack Glance** widget shows both of your rings on the home screen.
-- It reads **only** the local database and never touches the network, so it's fast and battery-friendly.
+- The display reads Room. **Poke** sends a nudge when linked. Its immediate confirmation is optimistic.
 
 <br/>
 
@@ -166,9 +171,9 @@ Alpha follows **Clean Architecture + MVVM** with **unidirectional data flow** an
 
 | Step | What happens | Where in the code |
 | :-- | :-- | :-- |
-| **1. Ingest** | Steps, active minutes, calories, heart rate and SpO₂ are read incrementally through the Health Connect *Changes API*, plus the phone's own step sensor as a fallback. | `data/healthconnect`, `data/sensor` |
-| **2. Store** | Everything lands in **Room** first. The UI and the widget observe Room `Flow`s, so screens never wait on the network. | `data/local`, `data/repository` |
-| **3. Sync** | `SyncWorker` uploads *daily aggregates only* to Firestore when the app opens and every 6 hours in the background, then refreshes the widget. | `service`, `widget` |
+| **1. Ingest** | Health Connect provides steps, heart rate, total calories and oxygen readings. Foreground sync can fall back to the hardware step counter. Active minutes are estimated. | `data/healthconnect`, `data/sensor` |
+| **2. Store** | Room v4 stores samples and daily aggregates for screens and the widget. | `data/local`, `data/repository` |
+| **3. Sync** | Foreground refresh and constrained six-hour work exchange summaries. Separate writes carry preferences and diagnostics. | `service`, `widget` |
 | **4. Secure** | Firestore rules let you write **only your own** daily documents. Pairing is one atomic transaction the rules check end to end, and invite codes can be looked up one at a time but never listed. | [`firestore.rules`](firestore.rules) |
 | **5. React** | With Cloud Functions deployed: hourly challenge scoring, milestones and **FCM** pushes. On the free Spark plan, the app scores challenges and delivers nudges itself, under the same rules. | [`functions/src/index.ts`](functions/src/index.ts) |
 
@@ -181,13 +186,13 @@ Alpha follows **Clean Architecture + MVVM** with **unidirectional data flow** an
 | `createInvite` | Callable | Mints a 6-digit invite code, valid for 24 h |
 | `redeemInvite` | Callable | Validates the code and links the two accounts (max 2 per couple) |
 | `unlinkCouple` | Callable | Dissolves the pairing for both partners |
-| `deleteUserData` | Callable | Erases all of a user's data |
+| `deleteUserData` | Callable | Requests server-side deletion when deployed |
 | `onDailyAggregateUpdated` | Firestore write | Detects milestones (10k steps, goals, streaks) once per day |
 | `onNudgeCreated` | Firestore write | Sends the partner an FCM push, with a cooldown |
 | `evaluateChallengesScheduled` | Hourly cron | Scores active challenges and declares winners |
 | `evaluateChallengesNow` | Callable | On-demand challenge evaluation |
 
-The functions are optional. Without them (the free Spark plan), the app pairs, unlinks, deletes data, scores challenges and delivers nudges itself, and `firestore.rules` enforces the same limits.
+The Spark path supports in-app pairing, unlink, best-effort cleanup, scoring and foreground nudges. Firestore rules govern direct writes. The callable rate limiter and closed-app pushes require separate backend support.
 
 </details>
 
@@ -225,16 +230,16 @@ firestore.rules          Firestore security rules
 <br/>
 
 <a id="privacy"></a>
-<img src=".github/readme/chapter-privacy.svg" width="100%" alt="Chapter 6. Your data stays yours. Read-only health access. Daily totals only."/>
+<img src=".github/readme/chapter-privacy.svg" width="100%" alt="Chapter 6. Your data stays yours. Health access, sharing and its limits."/>
 
-<img src=".github/readme/privacy.svg" width="100%" alt="Raw heart-rate samples, GPS routes and sensor events stay on your phone; only daily totals sync. Your partner sees steps, workouts and calories by default; heart rate and SpO2 are opt-in."/>
+<img src=".github/readme/privacy.svg" width="100%" alt="Raw heart-rate samples, GPS routes and sensor events stay on your phone; daily totals sync. Your partner sees steps, workouts and calories by default; heart rate and SpO2 are opt-in."/>
 
 - **Read-only Health Connect.** Alpha asks only for read permissions and never writes health data.
 - **Per-metric sharing.** Steps, workouts and calories are shared by default. Heart rate and SpO₂ stay off until you turn them on.
-- **Daily totals only.** Raw sensor waveforms and GPS routes never leave your phone.
+- **Sharing limits.** Raw heart and oxygen samples stay local. Workouts also shares calories. Diagnostics can include steps with step sharing off. Older partner data can remain cached.
 - **Owner-only writes.** You can write only your own daily documents. Milestones and challenge results are never client-writable.
-- **No switches that lie.** A setting appears only once it does something. Controls without a real implementation are hidden until they work.
-- **Leave any time.** Unlink with one action, and delete all of your data (`deleteUserData`, or in-app on the Spark plan).
+- **Review before use.** The [audit](Documentation/TASKS.md) covers account isolation, synthetic tablet readings, disabled metrics and stale data.
+- **Account removal.** Unlink and cloud deletion are separate actions. The direct deletion path can leave cloud records, the Auth account and local data behind.
 
 <br/>
 
@@ -325,8 +330,21 @@ cd Alpha
 3. Deploy the rules (required) and, on the Blaze plan, the functions (optional):
    ```bash
    firebase deploy --only firestore:rules,firestore:indexes
-   cd functions && npm install && npm run deploy
+   cd functions && npm ci && npm run deploy
    ```
+
+**Local development tools**
+
+From the app root, run the following commands as needed. The optional Three.js diorama watches local edits. It stays outside the Android APK.
+
+```powershell
+npm ci --prefix .diorama
+node .diorama/serve.mjs
+```
+
+Open [the live diorama](http://127.0.0.1:5173/) on the same computer. Press **C** to simulate a change or **Space** to pause. Stop the foreground server with Ctrl+C.
+
+Run `python .archify/render.py` with Python 3.10+ to render the seven local candidate files. Read the [CodeBread guide](.codebread/CODEBREAD.md) before refreshing the source map. It embeds code. Keep it private.
 
 **Run in Android Studio**
 
@@ -334,7 +352,7 @@ Open the directory containing `settings.gradle.kts`. Set **Gradle JDK** to JDK 1
 
 **Build and test**
 ```bash
-./gradlew testDebugUnitTest            # unit tests (293 tests in 48 suites)
+./gradlew testDebugUnitTest            # unit tests (296 tests in 48 suites)
 ./gradlew compileDebugAndroidTestKotlin
 ./gradlew assembleDebug                # debug APK
 ./gradlew assembleRelease              # R8-minified release APK with Baseline Profiles
@@ -346,7 +364,7 @@ On Windows, use `.\gradlew.bat` instead of `./gradlew`. Release builds are signe
 <br/>
 
 - **Security contracts:** zero-trust couple linking, the 2-member cap, invite expiry, and Firestore ownership rules.
-- **Data layer:** Room DAOs and migrations, partner-metric caching, sync behaviour.
+- **Data layer:** Room DAO queries (migration coverage remains open), partner-metric caching, sync behaviour.
 - **Honest numbers:** partner data counts as today's only when it is from today (`PartnerTodayTest`).
 - **Privacy:** permission minimization (read-only health access, no write permissions).
 - **Pairing:** invite code parsing, QR payloads, NFC invites and the switch-partner path.
@@ -359,9 +377,9 @@ On Windows, use `.\gradlew.bat` instead of `./gradlew`. Release builds are signe
 <br/>
 
 - Dot-matrix counters and the spinning-digit reels animate only the digits that changed, on the GPU via `graphicsLayer`, with tabular numerals so widths never jitter.
-- All motion respects the system **Remove animations** setting (`ANIMATOR_DURATION_SCALE == 0`).
+- Reduce Motion and the Android animation setting control most effects. Couple Hub still needs to apply the effective preference.
 - Animated numbers expose their full value to TalkBack once, instead of reading each reel.
-- Touch targets are at least 44×44 dp, and text meets WCAG 2.2 AA contrast.
+- The design targets 44 dp minimum controls and accessible contrast. Verify real touch bounds and TalkBack on a device.
 - Every animated image in this README honours `prefers-reduced-motion`: with motion turned off, each one shows its finished frame.
 
 </details>

@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +52,13 @@ import androidx.compose.ui.unit.sp
 import com.couplefit.ui.components.AmbientVideoBackground
 import com.couplefit.ui.components.AmbientVideoRegistry
 import com.couplefit.ui.glass.GlassEffectStyle
+import com.couplefit.ui.glass.LocalAppBackdrop
+import com.couplefit.ui.glass.LocalLiquidGlassEnabled
+import com.couplefit.ui.glass.expoGlassEffect
+import com.couplefit.ui.glass.isGlassSupported
+import com.couplefit.ui.glass.layerBackdrop
+import com.couplefit.ui.glass.rememberLayerBackdrop
 import com.couplefit.ui.theme.CoupleFitHaptics
-import com.couplefit.ui.theme.VeriPalette
 import com.couplefit.ui.theme.glassDock
 import com.couplefit.ui.theme.iosMomentumClickable
 
@@ -64,7 +70,7 @@ import com.couplefit.ui.theme.iosMomentumClickable
  *   slight stretch-and-squash, with a haptic tick on every change.
  * - Medium/Expanded (≥600dp): a charcoal NavigationRail with the same cream indicator.
  *
- * Glass-era parameters stay in the signature so callers keep compiling; they no longer change the look.
+ * The compact dock samples only the screen behind it, keeping tab icons and labels sharp.
  */
 @Composable
 fun CoupleFitNavigationSuite(
@@ -96,7 +102,12 @@ fun CoupleFitNavigationSuite(
         }
 
         if (isCompact) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            val useGlass = liquidGlassEnabled && LocalLiquidGlassEnabled.current &&
+                glassEffectStyle != GlassEffectStyle.None && isGlassSupported()
+            val backdrop = if (useGlass) rememberLayerBackdrop() else null
+            Box(modifier = Modifier.fillMaxSize().then(
+                if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
+            )) {
                 content(PaddingValues(bottom = 96.dp))
             }
 
@@ -117,18 +128,26 @@ fun CoupleFitNavigationSuite(
                     )
             )
 
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp)
-                    .navigationBarsPadding()
-            ) {
+            CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
+                val dock = if (backdrop != null) {
+                    Modifier.expoGlassEffect(
+                        shape = pillShape,
+                        glassEffectStyle = glassEffectStyle,
+                        isInteractive = isInteractive,
+                        tintColor = glassTintColor ?: MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
+                        reduceMotion = reduceMotion
+                    )
+                } else {
+                    Modifier.glassDock(shape = pillShape)
+                }
                 BoxWithConstraints(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                        .navigationBarsPadding()
                         .height(68.dp)
-                        .glassDock(shape = pillShape)
+                        .then(dock)
                         .padding(6.dp)
                 ) {
                     val tabWidth = maxWidth / destinations.size
@@ -151,7 +170,7 @@ fun CoupleFitNavigationSuite(
                             }
                             .padding(horizontal = 3.dp)
                             .clip(pillShape)
-                            .background(VeriPalette.Paper)
+                            .background(MaterialTheme.colorScheme.primary)
                     )
 
                     Row(
@@ -183,11 +202,11 @@ fun CoupleFitNavigationSuite(
                     header = { Spacer(modifier = Modifier.height(16.dp)) }
                 ) {
                     val railColors = NavigationRailItemDefaults.colors(
-                        selectedIconColor = VeriPalette.Ink,
-                        selectedTextColor = VeriPalette.Paper,
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        indicatorColor = VeriPalette.Paper
+                        indicatorColor = MaterialTheme.colorScheme.primary
                     )
                     destinations.forEach { destination ->
                         val isSelected = destination == selectedDestination
@@ -222,7 +241,7 @@ private fun DockTab(
     modifier: Modifier = Modifier
 ) {
     val tint by animateColorAsState(
-        targetValue = if (isSelected) VeriPalette.Ink else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = if (reduceMotion) snap() else tween(180),
         label = "tabTint"
     )
@@ -235,11 +254,15 @@ private fun DockTab(
         modifier = modifier
             .fillMaxHeight()
             .clip(RoundedCornerShape(percent = 50))
-            .iosMomentumClickable(pressedScale = 0.92f, onClickLabel = destination.contentDescription, onClick = onClick)
+            .iosMomentumClickable(
+                pressedScale = if (reduceMotion) 1f else 0.92f,
+                pressedAlpha = if (reduceMotion) 1f else 0.85f,
+                onClick = onClick
+            )
             .semantics {
                 role = Role.Tab
                 selected = isSelected
-                contentDescription = "${destination.label} tab, ${if (isSelected) "selected" else "not selected"}"
+                contentDescription = destination.contentDescription
             },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

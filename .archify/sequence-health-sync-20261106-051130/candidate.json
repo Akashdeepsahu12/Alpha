@@ -2,336 +2,178 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "CoupleFit Daily Health Sync & Partner Relay",
+    "title": "A refresh from end to end",
     "output": ".archify/sequence-health-sync-20261106-051130/health-sync.html",
     "viewBox": [
-      1085,
-      695
+      1280,
+      720
     ],
-    "visual_preset": "signal-flow",
-    "quality_profile": "showcase",
-    "repository": {
-      "url": "https://github.com/Akashdeepsahu12/CoupleFit.git",
-      "revision": "fd269b1f4b6d96e4f700cbaaf8d28d207d1642fd"
-    }
+    "description": "Foreground refresh reads local health data, merges the selected fields and pulls the partner summary.",
+    "reviewed": "2026-12-28"
   },
   "participants": [
     {
-      "id": "user",
-      "type": "external",
-      "label": "User",
-      "sublabel": "Android Client",
-      "icon": "person",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/MainActivity.kt",
-          "line": 8,
-          "end_line": 35
-        }
-      ]
-    },
-    {
-      "id": "ui",
-      "type": "frontend",
+      "id": "n0",
       "label": "Dashboard",
-      "sublabel": "Astryx Indicator",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/ui/dashboard/DashboardScreen.kt",
-          "line": 110,
-          "end_line": 160
-        },
-        {
-          "path": "app/src/main/java/com/couplefit/ui/components/AstryxRefreshIndicator.kt",
-          "line": 20,
-          "end_line": 80
-        }
-      ]
-    },
-    {
-      "id": "vm",
-      "type": "frontend",
-      "label": "Health VM",
-      "sublabel": "StateFlow",
+      "sublabel": "Refresh request",
+      "tag": "ANDROID",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/ui/healthconnect/HealthConnectViewModel.kt",
-          "line": 40,
-          "end_line": 120
+          "line": 1,
+          "end_line": 889
         }
-      ]
+      ],
+      "type": "frontend"
     },
     {
-      "id": "hc",
-      "type": "backend",
-      "label": "Connect Mgr",
-      "sublabel": "Aggregator",
+      "id": "n1",
+      "label": "Health Connect",
+      "sublabel": "Read grants",
+      "tag": "INPUT",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
-          "line": 41,
-          "end_line": 70
+          "line": 1,
+          "end_line": 453
         }
-      ]
+      ],
+      "type": "frontend"
     },
     {
-      "id": "hc_api",
-      "type": "external",
-      "label": "Health API",
-      "sublabel": "Android OS",
+      "id": "n2",
+      "label": "Room",
+      "sublabel": "Local day",
+      "tag": "STORE",
       "sources": [
         {
-          "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
-          "line": 8,
-          "end_line": 25
+          "path": "app/src/main/java/com/couplefit/data/local/HealthDao.kt",
+          "line": 1,
+          "end_line": 114
         }
-      ]
+      ],
+      "type": "frontend"
     },
     {
-      "id": "db",
-      "type": "database",
-      "label": "Health DB",
-      "sublabel": "Room v4 SSOT",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/local/HealthDatabase.kt",
-          "line": 9,
-          "end_line": 25
-        }
-      ]
-    },
-    {
-      "id": "sync",
-      "type": "backend",
-      "label": "Sync & Partner Repos",
-      "sublabel": "Canonical Sync",
+      "id": "n3",
+      "label": "Sync repository",
+      "sublabel": "Sharing preferences",
+      "tag": "POLICY",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/data/repository/SyncRepositoryImpl.kt",
-          "line": 30,
-          "end_line": 90
-        },
-        {
-          "path": "app/src/main/java/com/couplefit/data/repository/PartnerRepositoryImpl.kt",
-          "line": 35,
-          "end_line": 110
-        },
-        {
-          "path": "app/src/main/java/com/couplefit/service/SyncWorker.kt",
-          "line": 25,
-          "end_line": 85
+          "line": 1,
+          "end_line": 142
         }
-      ]
+      ],
+      "type": "frontend"
     },
     {
-      "id": "cloud",
-      "type": "cloud",
+      "id": "n4",
       "label": "Firestore",
-      "sublabel": "couples/{id}",
+      "sublabel": "Linked couple",
+      "tag": "REMOTE",
       "sources": [
         {
-          "path": "app/src/main/java/com/couplefit/data/remote/FirebaseSyncManager.kt",
-          "line": 8,
-          "end_line": 28
+          "path": "firestore.rules",
+          "line": 1,
+          "end_line": 289
         }
-      ]
-    },
-    {
-      "id": "partner",
-      "type": "external",
-      "label": "Partner",
-      "sublabel": "FCM Push",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/service/NotificationSystem.kt",
-          "line": 12,
-          "end_line": 48
-        }
-      ]
-    }
-  ],
-  "segments": [
-    {
-      "from": 140,
-      "to": 280,
-      "label": "On-device Ingestion"
-    },
-    {
-      "from": 295,
-      "to": 405,
-      "label": "Local Room Cache"
-    },
-    {
-      "from": 425,
-      "to": 585,
-      "label": "Cloud Sync & Relay"
+      ],
+      "type": "external"
     }
   ],
   "messages": [
     {
-      "from": "user",
-      "to": "ui",
-      "label": "Pull-to-refresh swipe gesture",
-      "type": "sync"
+      "id": "e0",
+      "from": "n0",
+      "to": "n1",
+      "label": "READ CHANGES",
+      "variant": "normal"
     },
     {
-      "from": "ui",
-      "to": "vm",
-      "label": "checkStatusAndFetchData(force = true)",
-      "type": "sync"
+      "id": "e1",
+      "from": "n1",
+      "to": "n2",
+      "label": "SAVE DAY",
+      "variant": "normal"
     },
     {
-      "from": "vm",
-      "to": "hc",
-      "label": "syncViaChangesApi(dataStore, healthDao)",
-      "type": "sync"
+      "id": "e2",
+      "from": "n0",
+      "to": "n3",
+      "label": "REQUEST SYNC",
+      "variant": "normal"
     },
     {
-      "from": "hc",
-      "to": "hc_api",
-      "label": "getChanges(token) [Read-Only]",
-      "type": "sync"
+      "id": "e3",
+      "from": "n3",
+      "to": "n2",
+      "label": "READ TODAY",
+      "variant": "normal"
     },
     {
-      "from": "hc_api",
-      "to": "hc",
-      "label": "incremental steps / heart rate",
-      "type": "return"
+      "id": "e4",
+      "from": "n2",
+      "to": "n3",
+      "label": "AGGREGATE",
+      "variant": "return"
     },
     {
-      "from": "hc",
-      "to": "db",
-      "label": "insertAggregate(today)",
-      "type": "sync"
+      "id": "e5",
+      "from": "n3",
+      "to": "n4",
+      "label": "MERGE DAILY",
+      "variant": "emphasis"
     },
     {
-      "from": "db",
-      "to": "hc",
-      "label": "confirmed Room SSOT commit",
-      "type": "return"
+      "id": "e6",
+      "from": "n4",
+      "to": "n3",
+      "label": "ACK",
+      "variant": "return"
     },
     {
-      "from": "hc",
-      "to": "vm",
-      "label": "AggregatedHealthData",
-      "type": "return"
+      "id": "e7",
+      "from": "n0",
+      "to": "n4",
+      "label": "PARTNER PULL",
+      "variant": "normal"
     },
     {
-      "from": "vm",
-      "to": "sync",
-      "label": "uploadMyDailyAggregate(force = true)",
-      "type": "async"
+      "id": "e8",
+      "from": "n4",
+      "to": "n2",
+      "label": "CACHE ROW",
+      "variant": "return"
     },
     {
-      "from": "sync",
-      "to": "cloud",
-      "label": "set(couples/{coupleId}/daily/{uid}_{date})",
-      "type": "sync"
-    },
-    {
-      "from": "cloud",
-      "to": "sync",
-      "label": "200 OK merge written",
-      "type": "return"
-    },
-    {
-      "from": "sync",
-      "to": "cloud",
-      "label": "get(couples/.../partner_{date}) with -1d fallback",
-      "type": "sync"
-    },
-    {
-      "from": "cloud",
-      "to": "sync",
-      "label": "partner daily telemetry payload",
-      "type": "return"
-    },
-    {
-      "from": "sync",
-      "to": "db",
-      "label": "insertPartnerDaily(cachedPartner)",
-      "type": "sync"
-    },
-    {
-      "from": "db",
-      "to": "vm",
-      "label": "getLatestPartnerDailyFlow() emission",
-      "type": "return"
-    },
-    {
-      "from": "vm",
-      "to": "ui",
-      "label": "StateFlow<HealthDashboardUiState> (live & cached)",
-      "type": "return"
+      "id": "e9",
+      "from": "n2",
+      "to": "n0",
+      "label": "ROOM FLOW",
+      "variant": "return"
     }
   ],
-  "activations": [
-    {
-      "participant": "ui",
-      "from": 154,
-      "to": 424,
-      "type": "frontend"
-    },
-    {
-      "participant": "vm",
-      "from": 182,
-      "to": 468,
-      "type": "frontend"
-    },
-    {
-      "participant": "hc",
-      "from": 210,
-      "to": 396,
-      "type": "backend"
-    },
-    {
-      "participant": "hc_api",
-      "from": 238,
-      "to": 296,
-      "type": "external"
-    },
-    {
-      "participant": "db",
-      "from": 312,
-      "to": 368,
-      "type": "database"
-    },
-    {
-      "participant": "sync",
-      "from": 456,
-      "to": 540,
-      "type": "backend"
-    },
-    {
-      "participant": "cloud",
-      "from": 484,
-      "to": 568,
-      "type": "cloud"
-    }
-  ],
+  "segments": [],
+  "activations": [],
   "cards": [
     {
-      "dot": "cyan",
-      "title": "Device-Bound Ingestion",
+      "title": "When it runs",
       "items": [
-        "Pull-to-refresh triggers asynchronous Health Connect record queries",
-        "Revoked permissions gracefully fall back to local cached snapshots without crashes"
+        "Foreground checks, manual refresh and constrained six-hour work are separate triggers. Non-forced uploads throttle within a day for 15 minutes."
       ]
     },
     {
-      "dot": "emerald",
-      "title": "Local Cache First",
+      "title": "After a merge",
       "items": [
-        "Raw sensor records are aggregated immediately and persisted into Room v4",
-        "UI StateFlow updates before network sync, ensuring instant responsive feedback"
+        "The repository records a successful timestamp only after confirmation. The partner repository handles the separate pull, snapshot listener and Room upsert."
       ]
     },
     {
-      "dot": "rose",
-      "title": "Zero-Raw-Vitals Cloud Relay",
+      "title": "On failure",
       "items": [
-        "FirebaseSyncManager enforces strict metric filtering before cloud transmission",
-        "Cloud Firestore dispatches silent push notifications to update partner metrics"
+        "A missing permission or offline phone can leave an older row. The worker retries exceptions but can return success after a repository reports a failed upload."
       ]
     }
   ]

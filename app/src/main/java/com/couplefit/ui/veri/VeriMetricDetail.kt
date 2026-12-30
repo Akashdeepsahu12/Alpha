@@ -78,13 +78,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.couplefit.ui.theme.CoupleFitHaptics
-import com.couplefit.ui.theme.VeriPalette
+import com.couplefit.ui.theme.sharedAccent
 import kotlinx.coroutines.launch
 import java.time.format.TextStyle
 import java.util.Locale
-
-/** Partner series colour; "you" is drawn in Veri paper. */
-private val PartnerLine = VeriPalette.Magenta
 
 /**
  * Full-screen view of one metric for both partners, opened from any Today card. It expands out
@@ -232,7 +229,7 @@ private fun MetricDetailContent(
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     PersonValue(userName.ifBlank { "You" }, mine, metric, MaterialTheme.colorScheme.onBackground, reduceMotion)
-                    PersonValue(partnerName, theirs, metric, PartnerLine, reduceMotion)
+                    PersonValue(partnerName, theirs, metric, MaterialTheme.colorScheme.secondary, reduceMotion)
                 }
             }
         }
@@ -249,7 +246,7 @@ private fun MetricDetailContent(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Legend("You", MaterialTheme.colorScheme.onBackground)
             Spacer(Modifier.width(20.dp))
-            Legend(partnerName, PartnerLine)
+            Legend(partnerName, MaterialTheme.colorScheme.secondary)
         }
         Spacer(Modifier.height(26.dp))
         VeriRise(3, reduceMotion) { WeekSummary(days, metric, partnerName) }
@@ -297,7 +294,7 @@ private fun DayChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fg by animateColorAsState(if (isSelected) VeriPalette.Ink else MaterialTheme.colorScheme.onBackground, if (reduceMotion) snap() else tween(200), label = "dayFg")
+    val fg by animateColorAsState(if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground, if (reduceMotion) snap() else tween(200), label = "dayFg")
     val scale by animateFloatAsState(
         if (isSelected) 1f else 0.9f,
         if (reduceMotion) snap() else spring(dampingRatio = 0.55f, stiffness = 380f),
@@ -335,6 +332,8 @@ private fun CoupleLineGraph(
 ) {
     val context = LocalContext.current
     val myLine = MaterialTheme.colorScheme.onBackground
+    val partnerLine = MaterialTheme.colorScheme.secondary
+    val signal = MaterialTheme.colorScheme.sharedAccent
     val drawIn = remember(metric) { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(metric) {
         if (!reduceMotion) {
@@ -398,26 +397,26 @@ private fun CoupleLineGraph(
         // hairline grid
         for (g in 0..3) {
             val gy = chartTop + (chartBottom - chartTop) * g / 3f
-            drawLine(Color.White.copy(alpha = 0.06f), Offset(pad, gy), Offset(size.width - pad, gy), 1.dp.toPx())
+            drawLine(myLine.copy(alpha = 0.06f), Offset(pad, gy), Offset(size.width - pad, gy), 1.dp.toPx())
         }
 
         clipRect(right = size.width * drawIn.value) {
-            drawSeries(theirs, ::x, ::y, PartnerLine, chartBottom, fill = true)
+            drawSeries(theirs, ::x, ::y, partnerLine, chartBottom, fill = true)
             drawSeries(mine, ::x, ::y, myLine, chartBottom, fill = false)
         }
 
         // selected day: dashed guide, lime marker, breathing halo on both points
         val mx = pad + markerX * step
         drawLine(
-            Color.White.copy(alpha = 0.35f), Offset(mx, chartTop), Offset(mx, chartBottom), 1.dp.toPx(),
+            myLine.copy(alpha = 0.35f), Offset(mx, chartTop), Offset(mx, chartBottom), 1.dp.toPx(),
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
         )
         val tri = Path().apply {
             moveTo(mx - 6.dp.toPx(), chartTop - 14.dp.toPx()); lineTo(mx + 6.dp.toPx(), chartTop - 14.dp.toPx()); lineTo(mx, chartTop - 3.dp.toPx()); close()
         }
-        drawPath(tri, VeriPalette.Lime)
+        drawPath(tri, signal)
         if (drawIn.value >= 0.98f) {
-            listOf(theirs to PartnerLine, mine to myLine).forEach { (series, tint) ->
+            listOf(theirs to partnerLine, mine to myLine).forEach { (series, tint) ->
                 series.getOrNull(selected)?.let { v ->
                     val c = Offset(x(selected), y(v))
                     drawCircle(tint.copy(alpha = 0.18f + 0.12f * halo), radius = (9f + 5f * halo).dp.toPx(), center = c)
@@ -526,12 +525,12 @@ private fun SummaryPlate(title: String, mine: String, theirs: String, modifier: 
         modifier
             .clip(RoundedCornerShape(22.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, VeriPalette.Hairline, RoundedCornerShape(22.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(22.dp))
             .padding(14.dp)
     ) {
         Text(title, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Spacer(Modifier.height(10.dp))
         Text(mine, fontSize = 18.sp, fontWeight = FontWeight.Light, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
-        Text(theirs, fontSize = 18.sp, fontWeight = FontWeight.Light, color = PartnerLine, maxLines = 1)
+        Text(theirs, fontSize = 18.sp, fontWeight = FontWeight.Light, color = MaterialTheme.colorScheme.secondary, maxLines = 1)
     }
 }

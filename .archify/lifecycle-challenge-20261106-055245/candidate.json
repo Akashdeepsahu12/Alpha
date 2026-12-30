@@ -2,264 +2,316 @@
   "schema_version": 3,
   "diagram_type": "lifecycle",
   "meta": {
-    "title": "CoupleFit Partner Challenge Lifecycle",
+    "title": "Scoring a challenge",
     "output": ".archify/lifecycle-challenge-20261106-055245/challenge-lifecycle.html",
-    "visual_preset": "signal-flow",
-    "quality_profile": "showcase",
-    "repository": {
-      "url": "https://github.com/Akashdeepsahu12/CoupleFit.git",
-      "revision": "fd269b1f4b6d96e4f700cbaaf8d28d207d1642fd"
-    }
+    "viewBox": [
+      1280,
+      720
+    ],
+    "description": "The app compares daily records in an inclusive date window until either partner reaches the goal or time runs out.",
+    "reviewed": "2026-12-28"
   },
-  "mainPath": [
-    "proposed",
-    "scheduled",
-    "active",
-    "evaluating",
-    "completed"
-  ],
   "states": [
     {
-      "id": "proposed",
-      "type": "start",
-      "label": "Proposed",
-      "sublabel": "Target configured",
-      "tag": "Draft",
-      "step": "01",
+      "id": "n0",
+      "label": "Choose a goal",
+      "sublabel": "Steps or active streak",
+      "tag": "DRAFT",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/ui/challenge/ChallengeViewModel.kt",
-          "line": 54,
-          "end_line": 85
+          "line": 1,
+          "end_line": 129
         }
-      ]
+      ],
+      "type": "backend",
+      "pos": [
+        64,
+        84
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "step": "01"
     },
     {
-      "id": "scheduled",
-      "type": "waiting",
-      "label": "Scheduled",
-      "sublabel": "Awaiting start",
-      "tag": "Pending",
-      "step": "02",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
-          "line": 58,
-          "end_line": 64
-        }
-      ]
-    },
-    {
-      "id": "active",
-      "type": "active",
-      "label": "Active",
-      "sublabel": "Pedometer telemetry",
-      "tag": "Running",
-      "step": "03",
+      "id": "n1",
+      "label": "Publish challenge",
+      "sublabel": "Type · start · end · goal",
+      "tag": "ACTIVE",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/data/repository/ChallengeRepositoryImpl.kt",
-          "line": 60,
-          "end_line": 78
+          "line": 1,
+          "end_line": 172
         }
-      ]
+      ],
+      "type": "backend",
+      "pos": [
+        484,
+        84
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "step": "02"
     },
     {
-      "id": "evaluating",
-      "type": "decision",
-      "label": "Evaluating",
-      "sublabel": "Goal check",
-      "tag": "Review",
-      "step": "04",
+      "id": "n2",
+      "label": "Read both histories",
+      "sublabel": "Daily records inside window",
+      "tag": "INPUT",
       "sources": [
         {
-          "path": "app/src/main/java/com/couplefit/ui/challenge/ChallengeViewModel.kt",
-          "line": 40,
-          "end_line": 52
+          "path": "app/src/main/java/com/couplefit/data/repository/ChallengeRepositoryImpl.kt",
+          "line": 1,
+          "end_line": 172
         }
-      ]
+      ],
+      "type": "backend",
+      "pos": [
+        904,
+        84
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "step": "03"
     },
     {
-      "id": "completed",
-      "type": "success",
-      "label": "Completed",
-      "sublabel": "Confetti win",
-      "tag": "Terminal",
-      "step": "05",
+      "id": "n3",
+      "label": "Compare totals",
+      "sublabel": "My score and partner score",
+      "tag": "SCORE",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/domain/model/ChallengeScoring.kt",
+          "line": 1,
+          "end_line": 59
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        64,
+        288
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "step": "04"
+    },
+    {
+      "id": "n4",
+      "label": "Check the window",
+      "sublabel": "Goal reached or past end?",
+      "tag": "DECISION",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/domain/model/ChallengeScoring.kt",
+          "line": 1,
+          "end_line": 59
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        484,
+        288
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "step": "05"
+    },
+    {
+      "id": "n5",
+      "label": "Compute progress",
+      "sublabel": "Step sum or longest run",
+      "tag": "SCORE",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/domain/model/ChallengeScoring.kt",
+          "line": 1,
+          "end_line": 59
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        904,
+        288
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "step": "06"
+    },
+    {
+      "id": "n6",
+      "label": "Record outcome",
+      "sublabel": "Higher score wins · TIE if equal",
+      "tag": "COMPLETED",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/domain/model/ChallengeScoring.kt",
+          "line": 1,
+          "end_line": 59
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        64,
+        492
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "step": "07"
+    },
+    {
+      "id": "n7",
+      "label": "Await next refresh",
+      "sublabel": "Keep status ACTIVE",
+      "tag": "WAIT",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/repository/ChallengeRepositoryImpl.kt",
+          "line": 1,
+          "end_line": 172
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        484,
+        492
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "step": "08"
+    },
+    {
+      "id": "n8",
+      "label": "Cache for the UI",
+      "sublabel": "coupleChallenges · Room",
+      "tag": "STORE",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
-          "line": 65,
-          "end_line": 68
+          "line": 1,
+          "end_line": 69
         }
-      ]
-    },
-    {
-      "id": "behind_pace",
-      "type": "waiting",
-      "label": "Behind",
-      "sublabel": "Trailing target",
-      "tag": "Nudgeable",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/widget/PokeActionCallback.kt",
-          "line": 35,
-          "end_line": 48
-        }
-      ]
-    },
-    {
-      "id": "sync_lag",
-      "type": "failure",
-      "label": "Sync Lag",
-      "sublabel": "Offline drop",
-      "tag": "Recoverable",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/service/SyncWorker.kt",
-          "line": 30,
-          "end_line": 40
-        }
-      ]
-    },
-    {
-      "id": "expired",
-      "type": "failure",
-      "label": "Expired",
-      "sublabel": "Deadline ended",
-      "tag": "Terminal",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
-          "line": 62,
-          "end_line": 66
-        }
-      ]
-    },
-    {
-      "id": "forfeited",
-      "type": "failure",
-      "label": "Forfeited",
-      "sublabel": "Unlinked / cancel",
-      "tag": "Terminal",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/local/HealthDao.kt",
-          "line": 94,
-          "end_line": 96
-        }
-      ]
+      ],
+      "type": "backend",
+      "pos": [
+        904,
+        492
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "step": "09"
     }
   ],
   "transitions": [
     {
-      "id": "trans-propose-schedule",
-      "from": "proposed",
-      "to": "scheduled",
-      "label": "create",
+      "id": "e0",
+      "from": "n0",
+      "to": "n1",
+      "label": "START",
+      "variant": "normal"
+    },
+    {
+      "id": "e1",
+      "from": "n1",
+      "to": "n2",
+      "label": "LOAD",
+      "variant": "normal"
+    },
+    {
+      "id": "e2",
+      "from": "n2",
+      "to": "n5",
+      "label": "FILTER",
+      "variant": "normal"
+    },
+    {
+      "id": "e3",
+      "from": "n5",
+      "to": "n4",
+      "label": "SCORE",
+      "variant": "normal"
+    },
+    {
+      "id": "e4",
+      "from": "n4",
+      "to": "n3",
+      "label": "YES",
+      "variant": "normal"
+    },
+    {
+      "id": "e5",
+      "from": "n3",
+      "to": "n6",
+      "label": "FINISH",
       "variant": "emphasis"
     },
     {
-      "id": "trans-schedule-active",
-      "from": "scheduled",
-      "to": "active",
-      "label": "start date",
-      "variant": "emphasis"
+      "id": "e6",
+      "from": "n4",
+      "to": "n7",
+      "label": "NO",
+      "variant": "optional"
     },
     {
-      "id": "trans-active-eval",
-      "from": "active",
-      "to": "evaluating",
-      "label": "sync",
-      "variant": "emphasis"
+      "id": "e7",
+      "from": "n7",
+      "to": "n8",
+      "label": "ACTIVE",
+      "variant": "optional"
     },
     {
-      "id": "trans-eval-complete",
-      "from": "evaluating",
-      "to": "completed",
-      "label": "won",
-      "variant": "emphasis"
-    },
-    {
-      "id": "trans-active-behind",
-      "from": "active",
-      "to": "behind_pace",
-      "label": "trailing pace",
-      "variant": "default"
-    },
-    {
-      "id": "trans-behind-active",
-      "from": "behind_pace",
-      "to": "active",
-      "label": "nudge sent",
-      "variant": "dashed"
-    },
-    {
-      "id": "trans-active-lag",
-      "from": "active",
-      "to": "sync_lag",
-      "label": "offline",
-      "variant": "security"
-    },
-    {
-      "id": "trans-lag-active",
-      "from": "sync_lag",
-      "to": "active",
-      "label": "reconnect",
-      "variant": "dashed"
-    },
-    {
-      "id": "trans-eval-expire",
-      "from": "evaluating",
-      "to": "expired",
-      "label": "expired",
-      "variant": "security"
-    },
-    {
-      "id": "trans-behind-expire",
-      "from": "behind_pace",
-      "to": "expired",
-      "label": "deadline",
-      "variant": "security"
-    },
-    {
-      "id": "trans-schedule-cancel",
-      "from": "scheduled",
-      "to": "forfeited",
-      "label": "cancel",
-      "variant": "security"
-    },
-    {
-      "id": "trans-active-forfeit",
-      "from": "active",
-      "to": "forfeited",
-      "label": "unlink",
-      "variant": "security"
+      "id": "e8",
+      "from": "n6",
+      "to": "n8",
+      "label": "COMPLETED",
+      "variant": "normal"
     }
+  ],
+  "mainPath": [
+    "n0",
+    "n1",
+    "n2",
+    "n5",
+    "n4",
+    "n3",
+    "n6",
+    "n8"
   ],
   "cards": [
     {
-      "dot": "emerald",
-      "title": "Primary Racing Lifecycle",
+      "title": "One window",
       "items": [
-        "Challenges progress from Proposed to Scheduled, Active Racing, and Goal Achieved",
-        "Both partners log steps concurrently with live milestone evaluations"
+        "The creator supplies a goal. The default end is today plus seven days. Both endpoints count, leaving at most eight calendar days for a streak."
       ]
     },
     {
-      "dot": "orange",
-      "title": "Pacing & Recovery States",
+      "title": "A streak gap",
       "items": [
-        "Trailing partners enter Behind Pace, prompting quick nudges and poke cheers",
-        "Network disconnects enter Sync Lag and safely resume via WorkManager retry"
+        "A record qualifies at 30 active minutes. Both scorers count successive qualifying rows, even across missing dates. A gap test and duration validation are still needed."
       ]
     },
     {
-      "dot": "rose",
-      "title": "Explicit Terminal Outcomes",
+      "title": "Final result",
       "items": [
-        "Goal Achieved awards winner or mutual victory celebration",
-        "Expired and Forfeited are explicit terminal exits with zero hidden paths"
+        "The repository prefers a completed server verdict when available. Otherwise local scoring determines the outcome. Room caches both ongoing and completed results."
       ]
     }
   ]

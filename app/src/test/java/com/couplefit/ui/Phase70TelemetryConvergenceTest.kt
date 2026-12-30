@@ -1,6 +1,7 @@
 package com.couplefit.ui
 
 import com.couplefit.data.local.CoupleFitPreferencesDataStore
+import com.couplefit.data.local.CoupleChallengeEntity
 import com.couplefit.data.local.HealthDailyAggregateEntity
 import com.couplefit.data.local.HealthDao
 import com.couplefit.data.local.PartnerDailyEntity
@@ -123,6 +124,51 @@ class Phase70TelemetryConvergenceTest {
         assertEquals(50, weekData.userSplitPercent)
         assertEquals(50, weekData.partnerSplitPercent)
         assertEquals(100, weekData.synchronyPercent) // perfectly in sync!
+        assertEquals(7, weekData.points.size)
+        assertNull(weekData.points.first().you)
+        assertNull(weekData.points.first().partner)
+        assertEquals(6000L, weekData.points.last().you)
+        assertEquals(7000L, weekData.points.last().partner)
+        assertEquals(5000L, weekData.userDailyAvg)
+        assertEquals(30, state.monthData.points.size)
+        assertEquals(10000L, state.yearData.points.mapNotNull { it.you }.sum())
+        assertEquals(10000L, state.yearData.points.mapNotNull { it.partner }.sum())
+        assertNull(state.yearData.points.first().partner)
+
+        sessionFlow.value = sessionFlow.value!!.copy(partnerId = "")
+        testScheduler.advanceUntilIdle()
+        verify(exactly = 0) { healthDao.getPartnerDailyBetweenFlow("", any(), any()) }
+        assertTrue(trendsVm.uiState.value.weekData.points.all { it.partner == null })
+    }
+
+    @Test
+    fun challengeListenerFollowsOnlyTheCurrentLink() = runTest(testDispatcher) {
+        val today = LocalDate.now().toString()
+        val duel = CoupleChallengeEntity("race", "old", "STEPS_RACE", 100, today, today, "ACTIVE")
+        val old = MutableStateFlow(listOf(duel))
+        val current = MutableStateFlow(emptyList<CoupleChallengeEntity>())
+        every { challengeRepository.listenToCoupleChallenges("old", "user_test_uid", "first") } returns old
+        every { challengeRepository.listenToCoupleChallenges("new", "user_test_uid", "second") } returns current
+        sessionFlow.value = UserSession("user_test_uid", coupleId = "old", partnerId = "first")
+        val vm = ChallengeViewModel(challengeRepository, firebaseAuth, authManager, remoteConfigManager, dataStore)
+        runCurrent()
+        assertEquals(duel, vm.uiState.value.activeChallenge)
+        sessionFlow.value = sessionFlow.value!!.copy(displayName = "Updated")
+        runCurrent()
+        verify(exactly = 1) { challengeRepository.listenToCoupleChallenges("old", any(), any()) }
+        sessionFlow.value = sessionFlow.value!!.copy(coupleId = "new", partnerId = "second")
+        runCurrent()
+        assertEquals(0, old.subscriptionCount.value)
+        assertEquals(1, current.subscriptionCount.value)
+        assertNull(vm.uiState.value.activeChallenge)
+        assertEquals("Partner", vm.uiState.value.partnerName)
+        current.value = listOf(duel.copy(coupleId = "new"))
+        runCurrent()
+        assertEquals("new", vm.uiState.value.activeChallenge?.coupleId)
+        sessionFlow.value = null
+        runCurrent()
+        assertEquals(0, current.subscriptionCount.value)
+        assertTrue(vm.uiState.value.challenges.isEmpty())
     }
 
     @Test
@@ -150,6 +196,10 @@ class Phase70TelemetryConvergenceTest {
         assertEquals("partner_real_uid", challengeVm.uiState.value.partnerUid)
 
         // Create challenge uses the dynamic authenticated coupleId
+        val start = slot<String>()
+        val end = slot<String>()
+        challengeVm.createChallenge(type = "STEPS_RACE", goal = 50000L)
+        assertTrue(challengeVm.uiState.value.isLoading)
         challengeVm.createChallenge(type = "STEPS_RACE", goal = 50000L)
         testScheduler.advanceUntilIdle()
 
@@ -158,11 +208,27 @@ class Phase70TelemetryConvergenceTest {
                 coupleId = "cpl_1793319867725_RmkTP",
                 type = "STEPS_RACE",
                 goal = 50000L,
-                start = any(),
-                end = any(),
+                start = capture(start),
+                end = capture(end),
                 creatorUid = "user_test_uid"
             )
         }
+        assertEquals(LocalDate.parse(start.captured).plusDays(6), LocalDate.parse(end.captured))
+        assertEquals(true, challengeVm.uiState.value.startSucceeded)
+        assertFalse(challengeVm.uiState.value.isLoading)
+        challengeVm.clearMessage()
+        assertNull(challengeVm.uiState.value.startSucceeded)
+
+        coEvery { challengeRepository.createChallenge(any(), any(), any(), any(), any(), any()) } returns
+            Result.failure(IllegalStateException("Offline"))
+        challengeVm.createChallenge(goal = 30_000L, durationDays = 2)
+        testScheduler.advanceUntilIdle()
+        coVerify {
+            challengeRepository.createChallenge(any(), "STEPS_RACE", 30_000L, capture(start), capture(end), any())
+        }
+        assertEquals(LocalDate.parse(start.captured).plusDays(1), LocalDate.parse(end.captured))
+        assertEquals(false, challengeVm.uiState.value.startSucceeded)
+        assertFalse(challengeVm.uiState.value.isLoading)
     }
 
     @Test

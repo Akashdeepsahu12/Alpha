@@ -1,5 +1,7 @@
 # Phase 58: Adaptive Responsive Typography System (`TYP-06` / `ADP-01`)
 
+> **Archive · reviewed 2026-12-28.** Adaptive typography and contrast now have JVM tests. Check large text and clipping separately on Android. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 ## Execution Tasks
 1. [ ] Implement `getAdaptiveTypography`, `getAdaptiveHeroMetric`, and `rememberAdaptiveTypography` in `Type.kt`.
 2. [ ] Expose `LocalHeroMetricDisplay` and `MaterialTheme.heroMetricDisplay`.

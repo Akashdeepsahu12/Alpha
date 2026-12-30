@@ -358,11 +358,11 @@ fun InvitePartnerScreen(
                             Modifier.fillMaxWidth().padding(top = 4.dp, start = 8.dp, end = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Filled.Nfc, contentDescription = null, tint = VeriPalette.Muted, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Filled.Nfc, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text("Or hold your phones back to back", color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp)
-                                Text("Your partner taps Tap phones on their side.", color = VeriPalette.Muted, fontSize = 13.sp)
+                                Text("Your partner taps Tap phones on their side.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                             }
                         }
                     }

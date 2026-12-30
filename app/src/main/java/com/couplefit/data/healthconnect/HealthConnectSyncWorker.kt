@@ -38,8 +38,6 @@ class HealthConnectSyncWorker @AssistedInject constructor(
             // Replaces "last 24 hours" read with the Changes API (handles token expiry with full resync fallback and deduplicates steps via aggregate queries)
             val syncResult = healthConnectManager.syncViaChangesApi(dataStore, healthDao)
             if (syncResult.isSuccess) {
-                val aggregatedData = syncResult.getOrNull()
-                Log.d(TAG, "Background sync via Changes API completed. Steps: ${aggregatedData?.totalSteps}, Avg HR: ${aggregatedData?.averageHeartRate}")
                 try {
                     com.couplefit.widget.CoupleFitAppWidget().updateAll(context)
                 } catch (e: Exception) {

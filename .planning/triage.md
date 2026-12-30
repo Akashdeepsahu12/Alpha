@@ -1,9 +1,6 @@
-﻿# CoupleFit Master Triage & Defect Backlog (`Documentation/triage.md`) 📥
+# Historical CoupleFit triage · October 2026
 
-> **Governing Specifications**: [`Documentation/INFORMATION_ARCHITECTURE.md`](file:///D:/Couple_fit/CoupleFit/Documentation/INFORMATION_ARCHITECTURE.md) & [`Documentation/card-sort-analysis.md`](file:///D:/Couple_fit/CoupleFit/Documentation/card-sort-analysis.md)  
-> **Master Defect Catalog**: [`Documentation/Fixinglist.md`](file:///D:/Couple_fit/CoupleFit/Documentation/Fixinglist.md)  
-> **Operating Standard**: [`AGENTS.md`](file:///D:/Couple_fit/CoupleFit/AGENTS.md)  
-> **Last Updated**: October 2026 | Milestone v2.2.0
+> **Archive · reviewed 2026-12-28.** Use the consolidated backlog for severity, ownership and resolution. The older defect IDs below are retained for historical lookup. See [current plan](../Documentation/PLAN.md) and [open tasks](../Documentation/TASKS.md).
 
 ---
 
@@ -118,7 +115,7 @@ All resolved issues have been fully implemented, accompanied by automated regres
 | **`TEST-01`** | Privacy / `HealthConnectManager.kt` | Unit test failed: `Phase6PrivacyAndReadinessTest` caught `WRITE_STEPS` and `WRITE_TOTAL_CALORIES_BURNED` violating zero-write principle. | Removed all write permission declarations from `HealthConnectManager.permissions`. Enforced strictly read-only health access. | 🟢 **Resolved**<br/>`testDebugUnitTest` |
 | **`PLC-05`** | Security / `AndroidManifest.xml` | Google Play Principle of Least Privilege violation: manifest requested write telemetry permissions. | Cleaned `AndroidManifest.xml` to declare exclusively read-only Health Connect permissions (`READ_STEPS`, `READ_HEART_RATE`, etc.). | 🟢 **Resolved** |
 | **`CSA-01`** | Routing / `CoupleFitDestinations.kt` | Missing type-safe `@Serializable` destination objects for core 4-tab information architecture. | Added `@Serializable` destinations: `Today`, `Challenges`, `HealthTrends`, `CoupleHub` and companion `TopLevelDestination` enum. | 🟢 **Resolved**<br/>v2.0.0 |
-| **`CSA-02` / `NAV-01`** | Navigation / `MainActivity.kt`, `CoupleFitNavigationSuite.kt` | App lacked persistent M3 navigation shell. Screen swapping was implemented via local boolean `isSettingsOpen`. | Built `CoupleFitNavigationSuite.kt` with persistent 80dp M3 `NavigationBar` (<600dp) and `NavigationRail` (≥600dp). | 🟢 **Resolved**<br/>`NavigationComposeUiTest.kt`<br/>[Analysis](navigation_patterns_nav01_analysis.md) |
+| **`CSA-02` / `NAV-01`** | Navigation / `MainActivity.kt`, `CoupleFitNavigationSuite.kt` | App lacked persistent M3 navigation shell. Screen swapping was implemented via local boolean `isSettingsOpen`. | Built `CoupleFitNavigationSuite.kt` with persistent 80dp M3 `NavigationBar` (<600dp) and `NavigationRail` (≥600dp). | 🟢 **Resolved**<br/>`NavigationComposeUiTest.kt`<br/>Analysis |
 | **`CSA-03`** | Workflow / `MedicationDuePill.kt` | Tree test TS-04: 23% friction logging morning medication from main screen due to backtracking into deep sub-screens. | Created contextual `MedicationDuePill.kt` anchored at top of `Today` with one-tap dose logging (`Log [✓]`), haptic confirmation, and dismissability. | 🟢 **Resolved**<br/>`MedicationDuePillComposeUiTest.kt`<br/>Tag: `v2.1.0-csa03` |
 | **`CSA-04`** | Architecture / `ActiveChallengePreviewCard.kt` | `DashboardScreen.kt` was a 1,641-line god-screen containing a 400-line monolithic inline challenge list. | Extracted modular `ActiveChallengePreviewCard.kt` on `Today` showing primary active duel with bilateral progress tracks and one-tap routing to Tab 2 `Challenges`. | 🟢 **Resolved**<br/>Tag: `v2.2.0-csa-complete` |
 | **`CSA-05` / `NAV-02`** | Adaptive / `DashboardAdaptiveScreen.kt` | Expanded viewport (≥600dp) right-hand pane displayed non-functional static text placeholder (`"Select a metric to see detailed history"`). | Implemented dynamic two-pane telemetry deep dive with `TelemetryMetric` chips (`Steps`, `Heart Rate`, `Active Minutes`, `Caloric Burn`), comparative stat cards, and interactive spline chart. | 🟢 **Resolved**<br/>Tag: `v2.2.0-csa-complete` |

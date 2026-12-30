@@ -2,342 +2,319 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "CoupleFit Vitals Data Journey & Privacy Boundary",
+    "title": "What crosses the phone boundary",
     "output": ".archify/dataflow-vitals-journey-20261106-054930/vitals-journey.html",
     "viewBox": [
-      1080,
-      520
+      1280,
+      720
     ],
-    "visual_preset": "signal-flow",
-    "quality_profile": "showcase",
-    "repository": {
-      "url": "https://github.com/Akashdeepsahu12/CoupleFit.git",
-      "revision": "fd269b1f4b6d96e4f700cbaaf8d28d207d1642fd"
-    }
+    "description": "A daily summary passes through sharing controls while raw heart and oxygen samples stay in Room.",
+    "reviewed": "2026-12-28"
   },
-  "stages": [
-    {
-      "label": "Sensors"
-    },
-    {
-      "label": "Ingestion"
-    },
-    {
-      "label": "Transform"
-    },
-    {
-      "label": "Dual Stores"
-    },
-    {
-      "label": "Consumers"
-    }
-  ],
   "nodes": [
     {
-      "id": "wear_sensors",
-      "type": "external",
-      "label": "Wear Sensors",
-      "sublabel": "Heart Rate & Steps",
+      "id": "n0",
+      "label": "Heart rate and oxygen",
+      "sublabel": "Sample time · reading",
+      "tag": "INPUT",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
+          "line": 1,
+          "end_line": 453
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        64,
+        84
+      ],
+      "size": [
+        312,
+        116
+      ],
       "stage": 0,
-      "row": 0,
-      "tag": "Continuous",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
-          "line": 8,
-          "end_line": 25
-        }
-      ]
+      "row": 0
     },
     {
-      "id": "phone_sensors",
-      "type": "external",
-      "label": "Phone Sensors",
-      "sublabel": "Pedometer Hardware",
-      "stage": 0,
-      "row": 2,
-      "tag": "Passive Steps",
+      "id": "n1",
+      "label": "health_metrics",
+      "sublabel": "Local points for detail charts",
+      "tag": "STORE",
       "sources": [
         {
-          "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
-          "line": 15,
-          "end_line": 30
+          "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
+          "line": 1,
+          "end_line": 69
         }
-      ]
-    },
-    {
-      "id": "hc_api",
+      ],
       "type": "backend",
-      "label": "Health Connect",
-      "sublabel": "Android SDK API",
+      "pos": [
+        484,
+        84
+      ],
+      "size": [
+        312,
+        116
+      ],
       "stage": 1,
-      "row": 0,
-      "tag": "On-device API",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
-          "line": 41,
-          "end_line": 65
-        }
-      ]
+      "row": 0
     },
     {
-      "id": "samsung_health",
-      "type": "backend",
-      "label": "Samsung Health",
-      "sublabel": "Partner Provider",
-      "stage": 1,
-      "row": 2,
-      "tag": "Secondary SDK",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/samsunghealth/SamsungHealthManager.kt",
-          "line": 22,
-          "end_line": 45
-        }
-      ]
-    },
-    {
-      "id": "hc_aggregator",
-      "type": "backend",
-      "label": "Aggregator",
-      "sublabel": "Daily Sums & Mean",
-      "stage": 2,
-      "row": 0,
-      "tag": "In-memory reduction",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
-          "line": 35,
-          "end_line": 40
-        }
-      ]
-    },
-    {
-      "id": "privacy_filter",
-      "type": "security",
-      "label": "Privacy Filter",
-      "sublabel": "Strips Raw Samples",
-      "stage": 2,
-      "row": 2,
-      "tag": "Zero raw vitals",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/remote/FirebaseSyncManager.kt",
-          "line": 34,
-          "end_line": 60
-        }
-      ]
-    },
-    {
-      "id": "room_db",
-      "type": "database",
-      "label": "Room Database",
-      "sublabel": "Room v4 (health_daily_aggregates & partnerDaily)",
-      "stage": 3,
-      "row": 0,
-      "tag": "Monotonic Write Fence",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/local/HealthDatabase.kt",
-          "line": 9,
-          "end_line": 25
-        }
-      ]
-    },
-    {
-      "id": "firestore",
-      "type": "cloud",
-      "label": "Cloud Firestore",
-      "sublabel": "couples/{id}/daily/{uid}_{date}",
-      "stage": 3,
-      "row": 2,
-      "tag": "Atomic Merge & Fallback",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/remote/FirebaseSyncManager.kt",
-          "line": 8,
-          "end_line": 28
-        }
-      ]
-    },
-    {
-      "id": "dashboard_ui",
-      "type": "frontend",
-      "label": "Dashboard Compose UI",
-      "sublabel": "Astryx Indicator & Bilateral Rings",
-      "stage": 4,
-      "row": 0,
-      "tag": "Compose Local",
+      "id": "n2",
+      "label": "Partner display",
+      "sublabel": "Date and freshness matter",
+      "tag": "DISPLAY",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/ui/dashboard/DashboardScreen.kt",
-          "line": 115,
-          "end_line": 140
+          "line": 1,
+          "end_line": 737
         }
-      ]
+      ],
+      "type": "backend",
+      "pos": [
+        904,
+        84
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "stage": 2,
+      "row": 0
     },
     {
-      "id": "glance_widget",
-      "type": "frontend",
-      "label": "Glance Widget",
-      "sublabel": "Home Screen Glance",
-      "stage": 4,
-      "row": 1,
-      "tag": "Poke Action",
+      "id": "n3",
+      "label": "Daily inputs",
+      "sublabel": "Steps · total kcal · mean HR",
+      "tag": "INPUT",
       "sources": [
         {
-          "path": "app/src/main/java/com/couplefit/widget/CoupleFitAppWidget.kt",
-          "line": 30,
-          "end_line": 65
+          "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
+          "line": 1,
+          "end_line": 453
         }
-      ]
+      ],
+      "type": "backend",
+      "pos": [
+        64,
+        288
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "stage": 0,
+      "row": 1
     },
     {
-      "id": "couple_hub",
-      "type": "frontend",
-      "label": "Couple Hub",
-      "sublabel": "Partner Shared Stats",
-      "stage": 4,
-      "row": 2,
-      "tag": "Live WebSocket",
+      "id": "n4",
+      "label": "Daily aggregate",
+      "sublabel": "Local day · estimated minutes",
+      "tag": "STORE",
       "sources": [
         {
-          "path": "app/src/main/java/com/couplefit/ui/hub/CoupleHubScreen.kt",
-          "line": 47,
-          "end_line": 80
+          "path": "app/src/main/java/com/couplefit/data/local/HealthDao.kt",
+          "line": 1,
+          "end_line": 114
         }
-      ]
+      ],
+      "type": "backend",
+      "pos": [
+        484,
+        288
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "stage": 1,
+      "row": 1
+    },
+    {
+      "id": "n5",
+      "label": "Partner cache",
+      "sublabel": "Listen or pull by partner ID",
+      "tag": "STORE",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/repository/PartnerRepositoryImpl.kt",
+          "line": 1,
+          "end_line": 478
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        904,
+        288
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "stage": 2,
+      "row": 1
+    },
+    {
+      "id": "n6",
+      "label": "Sharing choices",
+      "sublabel": "Five DataStore flags",
+      "tag": "POLICY",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/local/CoupleFitPreferencesDataStore.kt",
+          "line": 1,
+          "end_line": 373
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        64,
+        492
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "stage": 0,
+      "row": 2
+    },
+    {
+      "id": "n7",
+      "label": "Upload filter",
+      "sublabel": "Delete disabled fields",
+      "tag": "POLICY",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/repository/SyncRepositoryImpl.kt",
+          "line": 1,
+          "end_line": 142
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        484,
+        492
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "stage": 1,
+      "row": 2
+    },
+    {
+      "id": "n8",
+      "label": "Daily document",
+      "sublabel": "UID and date · merge",
+      "tag": "REMOTE",
+      "sources": [
+        {
+          "path": "firestore.rules",
+          "line": 1,
+          "end_line": 289
+        }
+      ],
+      "type": "external",
+      "pos": [
+        904,
+        492
+      ],
+      "size": [
+        312,
+        116
+      ],
+      "stage": 2,
+      "row": 2
     }
   ],
   "flows": [
     {
-      "id": "flow-wear-to-hc",
-      "from": "wear_sensors",
-      "to": "hc_api",
-      "label": "raw vitals",
-      "classification": "streaming",
-      "variant": "emphasis",
-      "route": "straight"
+      "id": "e0",
+      "from": "n0",
+      "to": "n1",
+      "label": "RAW",
+      "variant": "normal"
     },
     {
-      "id": "flow-phone-to-hc",
-      "from": "phone_sensors",
-      "to": "hc_api",
-      "label": "step events",
-      "classification": "event batch",
-      "variant": "default"
+      "id": "e1",
+      "from": "n0",
+      "to": "n3",
+      "label": "MEANS",
+      "variant": "normal"
     },
     {
-      "id": "flow-phone-to-samsung",
-      "from": "phone_sensors",
-      "to": "samsung_health",
-      "label": "sensor data",
-      "classification": "optional stream",
-      "variant": "default",
-      "route": "straight"
+      "id": "e2",
+      "from": "n3",
+      "to": "n4",
+      "label": "UPSERT",
+      "variant": "normal"
     },
     {
-      "id": "flow-hc-to-agg",
-      "from": "hc_api",
-      "to": "hc_aggregator",
-      "label": "daily records",
-      "classification": "in-memory",
-      "variant": "emphasis",
-      "route": "straight"
+      "id": "e3",
+      "from": "n4",
+      "to": "n7",
+      "label": "TODAY",
+      "variant": "normal"
     },
     {
-      "id": "flow-samsung-to-agg",
-      "from": "samsung_health",
-      "to": "hc_aggregator",
-      "label": "fallback stats",
-      "classification": "in-memory",
-      "variant": "dashed"
+      "id": "e4",
+      "from": "n6",
+      "to": "n7",
+      "label": "FLAGS",
+      "variant": "normal"
     },
     {
-      "id": "flow-agg-to-room",
-      "from": "hc_aggregator",
-      "to": "room_db",
-      "label": "daily snapshot",
-      "classification": "local SQLite",
-      "variant": "emphasis",
-      "route": "straight"
+      "id": "e5",
+      "from": "n7",
+      "to": "n8",
+      "label": "SUMMARY",
+      "variant": "emphasis"
     },
     {
-      "id": "flow-agg-to-privacy",
-      "from": "hc_aggregator",
-      "to": "privacy_filter",
-      "label": "vitals payload",
-      "classification": "in-memory",
-      "variant": "security"
+      "id": "e6",
+      "from": "n8",
+      "to": "n5",
+      "label": "SNAPSHOT",
+      "variant": "normal"
     },
     {
-      "id": "flow-privacy-to-cloud",
-      "from": "privacy_filter",
-      "to": "firestore",
-      "label": "sanitized sync",
-      "classification": "TLS batch",
-      "variant": "emphasis",
-      "route": "straight"
+      "id": "e7",
+      "from": "n5",
+      "to": "n2",
+      "label": "OBSERVE",
+      "variant": "normal"
+    }
+  ],
+  "stages": [
+    {
+      "label": "Input"
     },
     {
-      "id": "flow-room-to-ui",
-      "from": "room_db",
-      "to": "dashboard_ui",
-      "label": "StateFlow query",
-      "classification": "in-memory stream",
-      "variant": "emphasis",
-      "route": "straight"
+      "label": "Local"
     },
     {
-      "id": "flow-room-to-widget",
-      "from": "room_db",
-      "to": "glance_widget",
-      "label": "cached stats",
-      "classification": "local read",
-      "variant": "dashed"
-    },
-    {
-      "id": "flow-cloud-to-widget",
-      "from": "firestore",
-      "to": "glance_widget",
-      "label": "partner steps",
-      "classification": "cloud update",
-      "variant": "dashed"
-    },
-    {
-      "id": "flow-cloud-to-hub",
-      "from": "firestore",
-      "to": "couple_hub",
-      "label": "snapshot sync",
-      "classification": "WebSocket stream",
-      "variant": "emphasis",
-      "route": "straight"
+      "label": "Shared"
     }
   ],
   "cards": [
     {
-      "dot": "emerald",
-      "title": "On-Device Lineage",
+      "title": "Measurement windows",
       "items": [
-        "Sensors stream raw biometrics strictly into on-device Health Connect and Samsung Health APIs",
-        "HealthConnectManager calculates daily step totals and mean heart rate in memory"
+        "Active minutes approximate steps divided by 100, capped at 180. The oxygen average uses a rolling 24 hours. Heart rate is a mean, not a resting measurement."
       ]
     },
     {
-      "dot": "rose",
-      "title": "Privacy Sanitization Wall",
+      "title": "Consent gap",
       "items": [
-        "FirebaseSyncManager strips individual biometric sample points and timestamp series",
-        "Only aggregated numbers (total steps, daily active minutes) cross the cloud network boundary"
+        "Workouts also enables calorie uploads. Disabling Calories alone leaves calories shared. Disabled metrics use deletion markers on merge. Historical revocation is best effort."
       ]
     },
     {
-      "dot": "cyan",
-      "title": "Consumer Distribution",
+      "title": "Separate diagnostics",
       "items": [
-        "Dashboard UI renders immediate animated feedback directly from local Room SQLite",
-        "Couple Hub and Glance App Widget subscribe to synchronized partner aggregates via Firestore"
+        "The daily filter does not cover diagnostics. A step count and source can still appear in partner-readable metadata. Review the diagnostics path before promising privacy."
       ]
     }
   ]

@@ -2,398 +2,298 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "CoupleFit System Architecture",
+    "title": "Two phones, one shared day",
     "output": ".archify/architecture-couplefit-architecture-20261106-050100/couplefit-architecture.html",
-    "quality_profile": "showcase",
-    "repository": {
-      "url": "https://github.com/Akashdeepsahu12/CoupleFit.git",
-      "revision": "fd269b1f4b6d96e4f700cbaaf8d28d207d1642fd"
-    }
+    "viewBox": [
+      1280,
+      720
+    ],
+    "description": "Each phone keeps its own history in Room and exchanges daily summaries through Firestore.",
+    "reviewed": "2026-12-28"
   },
   "components": [
     {
-      "id": "user",
-      "type": "external",
-      "label": "User & Partner",
-      "sublabel": "Android Phone & Wear",
-      "pos": [
-        40,
-        40
-      ],
-      "size": [
-        110,
-        60
-      ],
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/MainActivity.kt",
-          "line": 8,
-          "end_line": 35
-        }
-      ]
-    },
-    {
-      "id": "compose_ui",
-      "type": "frontend",
-      "label": "Compose 4-Tab UI",
-      "sublabel": "Astryx Indicator & Glass Dock",
-      "pos": [
-        230,
-        40
-      ],
-      "size": [
-        130,
-        60
-      ],
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/MainActivity.kt",
-          "line": 40,
-          "end_line": 120
-        },
-        {
-          "path": "app/src/main/java/com/couplefit/ui/navigation/CoupleFitNavigationSuite.kt",
-          "line": 20,
-          "end_line": 80
-        },
-        {
-          "path": "app/src/main/java/com/couplefit/ui/components/AstryxRefreshIndicator.kt",
-          "line": 15,
-          "end_line": 70
-        }
-      ]
-    },
-    {
-      "id": "view_model",
-      "type": "frontend",
-      "label": "UI ViewModels",
-      "sublabel": "StateFlow & Coroutines",
-      "pos": [
-        430,
-        40
-      ],
-      "size": [
-        130,
-        60
-      ],
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/ui/healthconnect/HealthConnectViewModel.kt",
-          "line": 32,
-          "end_line": 55
-        }
-      ]
-    },
-    {
-      "id": "hc_manager",
-      "type": "backend",
-      "label": "Health Connect Mgr",
-      "sublabel": "Local Biometrics Aggregator",
-      "pos": [
-        630,
-        40
-      ],
-      "size": [
-        140,
-        60
-      ],
+      "id": "n0",
+      "label": "Health ingestion",
+      "sublabel": "Health Connect · Changes API",
+      "tag": "INPUT",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
-          "line": 41,
-          "end_line": 65
+          "line": 1,
+          "end_line": 453
         }
-      ]
-    },
-    {
-      "id": "firebase_sync",
+      ],
       "type": "backend",
-      "label": "Sync & Partner Repos",
-      "sublabel": "couples/{id}/daily/{uid}_{date}",
       "pos": [
-        860,
-        40
+        64,
+        84
       ],
       "size": [
-        140,
-        60
-      ],
-      "tag": "Zero Raw Vitals",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/remote/FirebaseSyncManager.kt",
-          "line": 34,
-          "end_line": 60
-        }
+        312,
+        116
       ]
     },
     {
-      "id": "firestore",
-      "type": "cloud",
-      "label": "Cloud Firestore",
-      "sublabel": "Real-time Partner Sync",
-      "pos": [
-        1080,
-        40
-      ],
-      "size": [
-        130,
-        60
-      ],
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/remote/FirebaseSyncManager.kt",
-          "line": 8,
-          "end_line": 28
-        }
-      ]
-    },
-    {
-      "id": "couple_link",
-      "type": "security",
-      "label": "Couple Link Mgr",
-      "sublabel": "6-Digit Pairing & Crypto",
-      "pos": [
-        230,
-        180
-      ],
-      "size": [
-        130,
-        60
-      ],
-      "tag": "Pairing Auth",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/remote/CoupleLinkManager.kt",
-          "line": 23,
-          "end_line": 50
-        }
-      ]
-    },
-    {
-      "id": "room_db",
-      "type": "database",
-      "label": "Room Database",
-      "sublabel": "Room v4 (5 SQLite Tables)",
-      "pos": [
-        430,
-        180
-      ],
-      "size": [
-        130,
-        60
-      ],
+      "id": "n1",
+      "label": "Local history",
+      "sublabel": "Room v4 · five tables",
+      "tag": "STORE",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/data/local/HealthDatabase.kt",
-          "line": 9,
-          "end_line": 25
+          "line": 1,
+          "end_line": 94
         }
       ],
-      "tag": "Local SSOT Priority"
-    },
-    {
-      "id": "health_connect",
-      "type": "external",
-      "label": "Health Connect",
-      "sublabel": "Android Health API",
-      "pos": [
-        630,
-        180
-      ],
-      "size": [
-        140,
-        60
-      ],
-      "tag": "Read-only",
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt",
-          "line": 8,
-          "end_line": 25
-        }
-      ]
-    },
-    {
-      "id": "sync_worker",
       "type": "backend",
-      "label": "Sync Worker",
-      "sublabel": "6-Hr Throttled WorkManager",
       "pos": [
-        860,
-        180
+        484,
+        84
       ],
       "size": [
-        140,
-        60
-      ],
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/service/SyncWorker.kt",
-          "line": 15,
-          "end_line": 39
-        }
-      ],
-      "tag": "Battery Conscious"
-    },
-    {
-      "id": "fcm",
-      "type": "messagebus",
-      "label": "Cloud Messaging",
-      "sublabel": "FCM Nudges & Alerts",
-      "pos": [
-        1080,
-        180
-      ],
-      "size": [
-        130,
-        60
-      ],
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/service/NotificationSystem.kt",
-          "line": 12,
-          "end_line": 48
-        }
-      ]
-    }
-  ],
-  "boundaries": [
-    {
-      "kind": "region",
-      "label": "Android Device Runtime",
-      "wraps": [
-        "compose_ui",
-        "view_model",
-        "hc_manager",
-        "firebase_sync",
-        "couple_link",
-        "room_db",
-        "health_connect",
-        "sync_worker"
+        312,
+        116
       ]
     },
     {
-      "kind": "region",
-      "label": "Firebase Cloud Platform",
-      "wraps": [
-        "firestore",
-        "fcm"
+      "id": "n2",
+      "label": "Today and Trends",
+      "sublabel": "Compose · Glance widget",
+      "tag": "DISPLAY",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/ui/dashboard/DashboardScreen.kt",
+          "line": 1,
+          "end_line": 737
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        904,
+        84
+      ],
+      "size": [
+        312,
+        116
+      ]
+    },
+    {
+      "id": "n3",
+      "label": "Step counter",
+      "sublabel": "Fallback when steps are zero",
+      "tag": "INPUT",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/ui/healthconnect/HealthConnectViewModel.kt",
+          "line": 1,
+          "end_line": 889
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        64,
+        288
+      ],
+      "size": [
+        312,
+        116
+      ]
+    },
+    {
+      "id": "n4",
+      "label": "Sync repository",
+      "sublabel": "Daily merge · sharing flags",
+      "tag": "POLICY",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/repository/SyncRepositoryImpl.kt",
+          "line": 1,
+          "end_line": 142
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        484,
+        288
+      ],
+      "size": [
+        312,
+        116
+      ]
+    },
+    {
+      "id": "n5",
+      "label": "Partner cache",
+      "sublabel": "partnerDaily · Room Flow",
+      "tag": "STORE",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/repository/PartnerRepositoryImpl.kt",
+          "line": 1,
+          "end_line": 478
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        904,
+        288
+      ],
+      "size": [
+        312,
+        116
+      ]
+    },
+    {
+      "id": "n6",
+      "label": "WorkManager",
+      "sublabel": "Six-hour periodic request",
+      "tag": "SCHEDULE",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/CoupleFitApplication.kt",
+          "line": 1,
+          "end_line": 111
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        64,
+        492
+      ],
+      "size": [
+        312,
+        116
+      ]
+    },
+    {
+      "id": "n7",
+      "label": "Cloud Firestore",
+      "sublabel": "couples/{id}/daily",
+      "tag": "REMOTE",
+      "sources": [
+        {
+          "path": "firestore.rules",
+          "line": 1,
+          "end_line": 289
+        }
+      ],
+      "type": "external",
+      "pos": [
+        484,
+        492
+      ],
+      "size": [
+        312,
+        116
+      ]
+    },
+    {
+      "id": "n8",
+      "label": "Partner phone",
+      "sublabel": "Shares its own daily summary",
+      "tag": "ANDROID",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/widget/CoupleFitAppWidget.kt",
+          "line": 1,
+          "end_line": 294
+        }
+      ],
+      "type": "backend",
+      "pos": [
+        904,
+        492
+      ],
+      "size": [
+        312,
+        116
       ]
     }
   ],
   "connections": [
     {
-      "id": "user-to-ui",
-      "from": "user",
-      "to": "compose_ui",
-      "label": "Interacts",
+      "id": "e0",
+      "from": "n0",
+      "to": "n1",
+      "label": "READ",
+      "variant": "normal"
+    },
+    {
+      "id": "e1",
+      "from": "n3",
+      "to": "n0",
+      "label": "FALLBACK",
+      "variant": "optional"
+    },
+    {
+      "id": "e2",
+      "from": "n1",
+      "to": "n2",
+      "label": "OBSERVE",
+      "variant": "normal"
+    },
+    {
+      "id": "e3",
+      "from": "n1",
+      "to": "n4",
+      "label": "TOTALS",
+      "variant": "normal"
+    },
+    {
+      "id": "e4",
+      "from": "n6",
+      "to": "n4",
+      "label": "RUN",
+      "variant": "optional"
+    },
+    {
+      "id": "e5",
+      "from": "n4",
+      "to": "n7",
+      "label": "MERGE",
       "variant": "emphasis"
     },
     {
-      "id": "ui-to-vm",
-      "from": "compose_ui",
-      "to": "view_model",
-      "label": "Events",
-      "variant": "emphasis"
+      "id": "e6",
+      "from": "n8",
+      "to": "n7",
+      "label": "MERGE",
+      "variant": "normal"
     },
     {
-      "id": "ui-to-pairing",
-      "from": "compose_ui",
-      "to": "couple_link",
-      "label": "Pairing code",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "id": "e7",
+      "from": "n7",
+      "to": "n5",
+      "label": "PULL",
+      "variant": "optional"
     },
     {
-      "id": "vm-to-hc",
-      "from": "view_model",
-      "to": "hc_manager",
-      "label": "Queries",
-      "variant": "emphasis"
-    },
-    {
-      "id": "db-to-vm",
-      "from": "room_db",
-      "to": "view_model",
-      "label": "StateFlow",
-      "fromSide": "top",
-      "toSide": "bottom"
-    },
-    {
-      "id": "hc-provider-to-mgr",
-      "from": "health_connect",
-      "to": "hc_manager",
-      "label": "Reads vitals",
-      "fromSide": "top",
-      "toSide": "bottom"
-    },
-    {
-      "id": "hc-to-cache",
-      "from": "hc_manager",
-      "to": "room_db",
-      "label": "Caches",
-      "variant": "default"
-    },
-    {
-      "id": "hc-to-sync",
-      "from": "hc_manager",
-      "to": "firebase_sync",
-      "label": "Aggregates",
-      "variant": "emphasis"
-    },
-    {
-      "id": "worker-to-sync",
-      "from": "sync_worker",
-      "to": "firebase_sync",
-      "label": "Triggers sync",
-      "variant": "dashed",
-      "fromSide": "top",
-      "toSide": "bottom"
-    },
-    {
-      "id": "sync-to-cloud",
-      "from": "firebase_sync",
-      "to": "firestore",
-      "label": "Syncs",
-      "variant": "emphasis"
-    },
-    {
-      "id": "cloud-to-fcm",
-      "from": "firestore",
-      "to": "fcm",
-      "label": "Partner nudges",
-      "variant": "dashed",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "id": "e8",
+      "from": "n5",
+      "to": "n2",
+      "label": "RENDER",
+      "variant": "normal"
     }
   ],
+  "boundaries": [],
   "cards": [
     {
-      "dot": "cyan",
-      "title": "Client-Side Ingestion",
+      "title": "The local path",
       "items": [
-        "Compose UI drives the glassmorphic dashboard with StateFlow streams from ViewModels",
-        "HealthConnectManager reads device steps, calories, and heart rate with read-only permissions",
-        "HealthDatabase (Room v4) persists daily aggregates and offline snapshots locally"
+        "Room feeds the dashboard and widget. Auth, pairing and live nudges also use Firebase directly. A step fallback supplements the local aggregate."
       ]
     },
     {
-      "dot": "emerald",
-      "title": "Privacy & Cloud Sync",
+      "title": "The shared path",
       "items": [
-        "FirebaseSyncManager strips raw vitals; only sanitized daily aggregates are uploaded",
-        "WorkManager (SyncWorker) flushes periodic partner updates with retry backoff",
-        "Cloud Firestore synchronizes active couples and triggers mutual milestone progress"
+        "Auth identifies the caller. Firestore rules check membership and the daily document owner. Both phones follow the same path with their roles reversed."
       ]
     },
     {
-      "dot": "rose",
-      "title": "Pairing & Realtime Alerts",
+      "title": "Optional services",
       "items": [
-        "CoupleLinkManager secures partner pairing via expiring 6-digit invite codes",
-        "Firebase Cloud Messaging dispatches instant partner nudges and critical alerts",
-        "Zero biometric data leaves the device unaggregated or without explicit user consent"
+        "The Spark path works without deployed Functions. The TypeScript backend adds callable operations, scheduled scoring and FCM delivery when deployed."
       ]
     }
   ]

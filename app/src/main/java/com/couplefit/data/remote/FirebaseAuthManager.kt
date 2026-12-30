@@ -348,7 +348,6 @@ class FirebaseAuthManager @Inject constructor(
                     partnerId = partnerId
                 )
 
-                Timber.d("Successfully signed in with Google: ${session.email}")
                 Result.success(session)
             } else {
                 Result.failure(IllegalArgumentException("Unsupported credential type: ${credential.type}"))

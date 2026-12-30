@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.couplefit.ui.theme.VeriPalette
 
 /**
  * The Veri "live graph" head of the Today screen, rebuilt for two people.
@@ -88,13 +87,13 @@ fun VeriLiveHero(
             DotMatrixNumber(
                 value = digits,
                 dotSize = if (digits.length <= 4) 7.dp else if (digits.length == 5) 6.dp else 5.dp,
-                color = VeriPalette.Paper,
+                color = MaterialTheme.colorScheme.onBackground,
                 contentDescription = "${person.label}: ${person.steps} steps today",
                 reduceMotion = reduceMotion
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text("steps today", fontSize = 13.sp, color = VeriPalette.Muted)
+        Text("steps today", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         ConvergingWave(pulseKey = pulseKey ?: Unit, reduceMotion = reduceMotion)
     }
@@ -114,7 +113,7 @@ private fun HeroChip(
     onClick: () -> Unit
 ) {
     val fg by animateColorAsState(
-        if (isSelected) VeriPalette.Ink else VeriPalette.Paper,
+        if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground,
         if (reduceMotion) snap() else tween(220), label = "chipFg"
     )
     val scale by animateFloatAsState(

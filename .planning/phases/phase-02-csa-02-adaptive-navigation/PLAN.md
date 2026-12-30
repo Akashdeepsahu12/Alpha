@@ -1,5 +1,7 @@
 # Milestone Phase 2 Plan: Adaptive Persistent Navigation Shell (`CSA-02` / `NAV-01`) 🗺️
 
+> **Archive · reviewed 2026-12-28.** The compact dock and wider rail live in CoupleFitNavigationSuite. Today switches to a split layout at 840 dp. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 > **Parent Objective**: Resolve `CSA-02` & `NAV-01` in accordance with `card-sort-analysis.md` §7.1 and `INFORMATION_ARCHITECTURE.md` §2.
 > **Assigned Specialists**: `code-architect`, `planner`, `kotlin-reviewer`, `a11y-architect`, `build-error-resolver`, `code-reviewer`, `gsd-verifier`.
 > **Testing Harness**: Google ARTEMIS Mobile Automation Harness + JUnit / Compose UI Testing.

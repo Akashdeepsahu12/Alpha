@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 data class ChallengeUiState(
@@ -26,8 +26,11 @@ data class ChallengeUiState(
     val coupleId: String = PLACEHOLDER_COUPLE_ID,
     val partnerUid: String = PLACEHOLDER_PARTNER_ID,
     val isLoading: Boolean = false,
-    val userMessage: String? = null
+    val startSucceeded: Boolean? = null
 )
+
+// Both scorers count the start and end dates.
+internal fun LocalDate.duelEnd(durationDays: Long): LocalDate = plusDays(durationDays - 1)
 
 @HiltViewModel
 class ChallengeViewModel @Inject constructor(
@@ -42,23 +45,31 @@ class ChallengeViewModel @Inject constructor(
     val uiState: StateFlow<ChallengeUiState> = _uiState.asStateFlow()
 
     init {
-        val initialSession = authManager.getCurrentSession()
-        val initCoupleId = initialSession?.coupleId?.ifBlank { PLACEHOLDER_COUPLE_ID } ?: PLACEHOLDER_COUPLE_ID
-        val initPartnerId = initialSession?.partnerId?.ifBlank { PLACEHOLDER_PARTNER_ID } ?: PLACEHOLDER_PARTNER_ID
-        _uiState.value = _uiState.value.copy(coupleId = initCoupleId, partnerUid = initPartnerId)
-        observeChallenges(initCoupleId, initPartnerId)
-
         viewModelScope.launch {
-            authManager.observeUserSession().collectLatest { session ->
-                if (session != null) {
-                    val cId = session.coupleId?.ifBlank { PLACEHOLDER_COUPLE_ID } ?: PLACEHOLDER_COUPLE_ID
-                    val pId = session.partnerId?.ifBlank { PLACEHOLDER_PARTNER_ID } ?: PLACEHOLDER_PARTNER_ID
-                    if (cId != _uiState.value.coupleId || pId != _uiState.value.partnerUid) {
-                        _uiState.value = _uiState.value.copy(coupleId = cId, partnerUid = pId)
-                        observeChallenges(cId, pId)
+            authManager.observeUserSession()
+                .distinctUntilChangedBy { Triple(it?.uid, it?.coupleId, it?.partnerId) }
+                .collectLatest { session ->
+                    val coupleId = session?.coupleId
+                    val partnerId = session?.partnerId
+                    if (session == null || coupleId.isNullOrBlank() || partnerId.isNullOrBlank() ||
+                        coupleId == PLACEHOLDER_COUPLE_ID || partnerId == PLACEHOLDER_PARTNER_ID
+                    ) {
+                        _uiState.value = ChallengeUiState()
+                        return@collectLatest
+                    }
+                    val previous = _uiState.value
+                    _uiState.value = ChallengeUiState(
+                        coupleId = coupleId,
+                        partnerUid = partnerId,
+                        partnerName = if (previous.partnerUid == PLACEHOLDER_PARTNER_ID || previous.partnerUid == partnerId)
+                            previous.partnerName else com.couplefit.domain.model.PARTNER_FALLBACK_NAME
+                    )
+                    challengeRepository.listenToCoupleChallenges(coupleId, session.uid, partnerId).collect { list ->
+                        _uiState.value = _uiState.value.copy(
+                            challenges = list, activeChallenge = list.firstOrNull { it.status == "ACTIVE" }
+                        )
                     }
                 }
-            }
         }
 
         viewModelScope.launch {
@@ -70,28 +81,16 @@ class ChallengeViewModel @Inject constructor(
         }
     }
 
-    fun observeChallenges(coupleId: String = _uiState.value.coupleId, partnerUid: String = _uiState.value.partnerUid) {
-        val myUid = auth.currentUser?.uid ?: "me"
-        viewModelScope.launch {
-            challengeRepository.listenToCoupleChallenges(coupleId, myUid, partnerUid)
-                .collectLatest { list ->
-                    val active = list.firstOrNull { it.status == "ACTIVE" }
-                    _uiState.value = _uiState.value.copy(
-                        challenges = list,
-                        activeChallenge = active
-                    )
-                }
-        }
-    }
-
     fun createChallenge(
         coupleId: String = _uiState.value.coupleId,
         type: String = "STEPS_RACE",
         goal: Long? = null,
         durationDays: Long = 7
     ) {
+        if (_uiState.value.isLoading || coupleId != _uiState.value.coupleId || coupleId == PLACEHOLDER_COUPLE_ID) return
+        val myUid = auth.currentUser?.uid ?: return
+        _uiState.value = _uiState.value.copy(isLoading = true, startSucceeded = null)
         viewModelScope.launch {
-            val myUid = auth.currentUser?.uid ?: "me"
             val targetGoal = goal ?: if (type == "STEPS_RACE") {
                 remoteConfigManager.stepsRaceGoal
             } else {
@@ -99,31 +98,23 @@ class ChallengeViewModel @Inject constructor(
             }
 
             val today = LocalDate.now()
-            val start = today.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val end = today.plusDays(durationDays).format(DateTimeFormatter.ISO_LOCAL_DATE)
 
             val result = challengeRepository.createChallenge(
                 coupleId = coupleId,
                 type = type,
                 goal = targetGoal,
-                start = start,
-                end = end,
+                start = today.toString(),
+                end = today.duelEnd(durationDays).toString(),
                 creatorUid = myUid
             )
 
-            if (result.isSuccess) {
-                _uiState.value = _uiState.value.copy(
-                    userMessage = "New ${if (type == "STEPS_RACE") "Steps Race" else "Active Streak"} challenge started!"
-                )
-            } else {
-                _uiState.value = _uiState.value.copy(
-                    userMessage = "Could not start challenge. Please try again."
-                )
+            if (_uiState.value.coupleId == coupleId && auth.currentUser?.uid == myUid) {
+                _uiState.value = _uiState.value.copy(isLoading = false, startSucceeded = result.isSuccess)
             }
         }
     }
 
     fun clearMessage() {
-        _uiState.value = _uiState.value.copy(userMessage = null)
+        _uiState.value = _uiState.value.copy(startSucceeded = null)
     }
 }

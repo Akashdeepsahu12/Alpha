@@ -4,8 +4,8 @@ Alpha is an Android couple-fitness app (`com.couplefit`): Kotlin 2.0.21, Jetpack
 
 ## Always
 - Health Connect is **read-only**. Never suggest a `WRITE_*` health permission.
-- **Room is the single source of truth.** UI and the widget read Room. The network only syncs it.
-- The Firebase project is on the Spark plan, so no Cloud Function is deployed. The app pairs, unlinks, scores challenges and sends nudges itself. `firestore.rules` is the security boundary.
+- **Room is the single source of truth.** UI and the widget read Room. Use the repository layer for shared data. Pairing, session state and live nudges also use Firebase directly.
+- The documented Spark baseline assumes no deployed Cloud Functions. The app pairs, unlinks, scores challenges and sends nudges itself. `firestore.rules` is the security boundary.
 - A change to a write path changes `firestore.rules`, the Kotlin transaction that must satisfy it, and the tests together.
 - Never include secrets, `keystore.properties`, `*.jks` or the live `app/google-services.json`.
 - Use design tokens, not literals: `VeriPalette` (Jade is you, Magenta is your partner, Lime is together), `AppSpacing` (4, 8, 12, 16, 24, 32 dp), `Shapes`, `VeriMotion`. Helvetica Neue only.
@@ -19,7 +19,7 @@ Alpha is an Android couple-fitness app (`com.couplefit`): Kotlin 2.0.21, Jetpack
 
 ## Tests and commands
 ```powershell
-.\gradlew.bat testDebugUnitTest               # must pass (244 tests, 43 suites)
+.\gradlew.bat testDebugUnitTest               # all tests must pass, see Documentation/EVALS.md
 .\gradlew.bat compileDebugAndroidTestKotlin   # must compile
 .\gradlew.bat lintDebug                       # 0 errors expected
 ```

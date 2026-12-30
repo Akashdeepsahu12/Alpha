@@ -2,486 +2,388 @@
   "schema_version": 1,
   "diagram_type": "erd",
   "meta": {
-    "title": "CoupleFit Database & Entity Relationship Schema",
-    "locale": "en",
+    "title": "Five tables on each phone",
     "output": ".archify/erd-database-schema-20261106-060640/database-schema.html",
-    "quality_profile": "showcase",
-    "repository": {
-      "url": "https://github.com/Akashdeepsahu12/CoupleFit.git",
-      "revision": "fd269b1f4b6d96e4f700cbaaf8d28d207d1642fd"
-    }
-  },
-  "layout": {
-    "mode": "grid",
-    "gapY": 42,
-    "gapX": 68
+    "viewBox": [
+      1280,
+      720
+    ],
+    "description": "Room v4 stores personal samples, daily summaries, partner data and challenges without declared foreign keys.",
+    "reviewed": "2026-12-28"
   },
   "entities": [
     {
-      "id": "users",
-      "label": "users",
-      "tag": "auth & identity",
-      "row": 0,
-      "col": 0,
-      "width": 240,
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/model/Models.kt",
-          "line": 7,
-          "end_line": 14
-        }
-      ],
-      "attributes": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "key": "pk"
-        },
-        {
-          "name": "name",
-          "type": "TEXT"
-        },
-        {
-          "name": "gender",
-          "type": "TEXT"
-        },
-        {
-          "name": "partner_id",
-          "type": "TEXT",
-          "key": "fk",
-          "references": "users.id"
-        },
-        {
-          "name": "auth_provider",
-          "type": "TEXT"
-        },
-        {
-          "name": "created_at",
-          "type": "INTEGER"
-        }
-      ]
-    },
-    {
-      "id": "couples",
-      "label": "couples",
-      "tag": "pairing hub",
-      "row": 0,
-      "col": 1,
-      "width": 250,
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/model/Models.kt",
-          "line": 17,
-          "end_line": 24
-        }
-      ],
-      "attributes": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "key": "pk"
-        },
-        {
-          "name": "user_a_id",
-          "type": "TEXT",
-          "key": "fk",
-          "references": "users.id"
-        },
-        {
-          "name": "user_b_id",
-          "type": "TEXT",
-          "key": "fk",
-          "references": "users.id"
-        },
-        {
-          "name": "connection_status",
-          "type": "TEXT"
-        },
-        {
-          "name": "invite_code",
-          "type": "TEXT",
-          "key": "uk"
-        },
-        {
-          "name": "created_at",
-          "type": "INTEGER"
-        }
-      ]
-    },
-    {
-      "id": "couple_challenges",
-      "label": "coupleChallenges",
-      "tag": "gamification",
-      "row": 0,
-      "col": 2,
-      "width": 260,
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
-          "line": 54,
-          "end_line": 68
-        }
-      ],
-      "attributes": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "key": "pk"
-        },
-        {
-          "name": "couple_id",
-          "type": "TEXT",
-          "key": "fk",
-          "references": "couples.id"
-        },
-        {
-          "name": "type",
-          "type": "TEXT"
-        },
-        {
-          "name": "goal",
-          "type": "INTEGER"
-        },
-        {
-          "name": "start",
-          "type": "TEXT"
-        },
-        {
-          "name": "end",
-          "type": "TEXT"
-        },
-        {
-          "name": "status",
-          "type": "TEXT"
-        },
-        {
-          "name": "my_progress",
-          "type": "INTEGER"
-        },
-        {
-          "name": "partner_progress",
-          "type": "INTEGER"
-        },
-        {
-          "name": "winner_user_id",
-          "type": "TEXT"
-        },
-        {
-          "name": "completed_at",
-          "type": "INTEGER"
-        },
-        {
-          "name": "last_updated",
-          "type": "INTEGER"
-        }
-      ]
-    },
-    {
-      "id": "health_daily_aggregates",
-      "label": "health_daily_aggregates",
-      "tag": "local telemetry",
-      "row": 1,
-      "col": 0,
-      "width": 256,
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
-          "line": 17,
-          "end_line": 26
-        }
-      ],
-      "attributes": [
-        {
-          "name": "date_str",
-          "type": "TEXT",
-          "key": "pk"
-        },
-        {
-          "name": "user_id",
-          "type": "TEXT",
-          "key": "fk",
-          "references": "users.id"
-        },
-        {
-          "name": "total_steps",
-          "type": "INTEGER"
-        },
-        {
-          "name": "total_active_minutes",
-          "type": "INTEGER"
-        },
-        {
-          "name": "total_calories",
-          "type": "INTEGER"
-        },
-        {
-          "name": "average_heart_rate",
-          "type": "REAL"
-        },
-        {
-          "name": "average_spo2",
-          "type": "REAL"
-        },
-        {
-          "name": "last_updated_timestamp",
-          "type": "INTEGER"
-        }
-      ]
-    },
-    {
-      "id": "partner_daily_aggregates",
-      "label": "partner_daily_aggregates",
-      "tag": "partner telemetry",
-      "row": 1,
-      "col": 1,
-      "width": 256,
-      "sources": [
-        {
-          "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
-          "line": 28,
-          "end_line": 39
-        }
-      ],
-      "attributes": [
-        {
-          "name": "id",
-          "type": "TEXT",
-          "key": "pk"
-        },
-        {
-          "name": "partner_id",
-          "type": "TEXT",
-          "key": "fk",
-          "references": "users.id"
-        },
-        {
-          "name": "date_str",
-          "type": "TEXT"
-        },
-        {
-          "name": "total_steps",
-          "type": "INTEGER"
-        },
-        {
-          "name": "total_active_minutes",
-          "type": "INTEGER"
-        },
-        {
-          "name": "total_calories",
-          "type": "INTEGER"
-        },
-        {
-          "name": "average_heart_rate",
-          "type": "REAL"
-        },
-        {
-          "name": "average_spo2",
-          "type": "REAL"
-        },
-        {
-          "name": "last_updated_timestamp",
-          "type": "INTEGER"
-        }
-      ]
-    },
-    {
-      "id": "health_metrics",
+      "id": "n0",
       "label": "health_metrics",
-      "tag": "time series",
-      "row": 1,
-      "col": 2,
-      "width": 250,
+      "sublabel": "HealthMetricEntity",
+      "tag": "TABLE",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
-          "line": 7,
-          "end_line": 16
+          "line": 1,
+          "end_line": 69
         }
       ],
+      "row": 0,
+      "col": 0,
+      "width": 384,
       "attributes": [
         {
           "name": "id",
           "type": "TEXT",
-          "key": "pk"
+          "key": "pk",
+          "nullable": false
         },
         {
-          "name": "date_str",
+          "name": "metricType",
           "type": "TEXT",
-          "key": "fk",
-          "references": "health_daily_aggregates.date_str"
+          "key": "",
+          "nullable": false
         },
         {
-          "name": "metric_type",
-          "type": "TEXT"
+          "name": "sourceTimestamp",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
         },
         {
-          "name": "source_timestamp",
-          "type": "INTEGER"
+          "name": "rawValue",
+          "type": "REAL",
+          "key": "",
+          "nullable": false
         },
         {
-          "name": "raw_value",
-          "type": "REAL"
+          "name": "normalizedValue",
+          "type": "REAL",
+          "key": "",
+          "nullable": false
         },
         {
-          "name": "normalized_value",
-          "type": "REAL"
-        },
-        {
-          "name": "synced_to_remote",
-          "type": "INTEGER"
+          "name": "syncedToRemote",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
         }
       ]
     },
     {
-      "id": "partnerDaily",
-      "label": "partnerDaily",
-      "tag": "real-time partner cache",
-      "row": 2,
-      "col": 1,
-      "width": 260,
+      "id": "n1",
+      "label": "health_daily_aggregates",
+      "sublabel": "HealthDailyAggregateEntity",
+      "tag": "TABLE",
       "sources": [
         {
           "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
-          "line": 41,
-          "end_line": 52
+          "line": 1,
+          "end_line": 69
         }
       ],
+      "row": 0,
+      "col": 1,
+      "width": 384,
+      "attributes": [
+        {
+          "name": "dateStr",
+          "type": "TEXT",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "totalSteps",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "totalActiveMinutes",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "totalCalories",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "averageHeartRate",
+          "type": "REAL",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "averageOxygenSaturation",
+          "type": "REAL",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "lastUpdatedTimestamp",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "id": "n2",
+      "label": "partnerDaily",
+      "sublabel": "PartnerDailyEntity",
+      "tag": "TABLE",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
+          "line": 1,
+          "end_line": 69
+        }
+      ],
+      "row": 0,
+      "col": 2,
+      "width": 384,
       "attributes": [
         {
           "name": "id",
           "type": "TEXT",
-          "key": "pk"
+          "key": "pk",
+          "nullable": false
         },
         {
-          "name": "partner_id",
+          "name": "partnerId",
           "type": "TEXT",
-          "key": "fk",
-          "references": "users.id"
+          "key": "",
+          "nullable": false
         },
         {
-          "name": "date_str",
-          "type": "TEXT"
+          "name": "dateStr",
+          "type": "TEXT",
+          "key": "",
+          "nullable": false
         },
         {
           "name": "steps",
-          "type": "INTEGER"
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
         },
         {
-          "name": "active_minutes",
-          "type": "INTEGER"
+          "name": "activeMinutes",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
         },
         {
           "name": "calories",
-          "type": "INTEGER"
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
         },
         {
-          "name": "avg_hr",
-          "type": "REAL"
+          "name": "avgHr",
+          "type": "REAL",
+          "key": "",
+          "nullable": false
         },
         {
-          "name": "avg_spo2",
-          "type": "REAL"
+          "name": "avgSpo2",
+          "type": "REAL",
+          "key": "",
+          "nullable": true
         },
         {
-          "name": "last_updated",
-          "type": "INTEGER"
+          "name": "lastUpdated",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "id": "n3",
+      "label": "partner_daily_aggregates",
+      "sublabel": "PartnerDailyAggregateEntity",
+      "tag": "TABLE",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
+          "line": 1,
+          "end_line": 69
+        }
+      ],
+      "row": 1,
+      "col": 0,
+      "width": 384,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "partnerId",
+          "type": "TEXT",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "dateStr",
+          "type": "TEXT",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "totalSteps",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "totalActiveMinutes",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "totalCalories",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "averageHeartRate",
+          "type": "REAL",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "averageOxygenSaturation",
+          "type": "REAL",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "lastUpdatedTimestamp",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "id": "n4",
+      "label": "coupleChallenges",
+      "sublabel": "CoupleChallengeEntity",
+      "tag": "TABLE",
+      "sources": [
+        {
+          "path": "app/src/main/java/com/couplefit/data/local/HealthEntities.kt",
+          "line": 1,
+          "end_line": 69
+        }
+      ],
+      "row": 1,
+      "col": 1,
+      "width": 384,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk",
+          "nullable": false
+        },
+        {
+          "name": "coupleId",
+          "type": "TEXT",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "type",
+          "type": "TEXT",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "goal",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "start",
+          "type": "TEXT",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "end",
+          "type": "TEXT",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "myProgress",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "partnerProgress",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
+        },
+        {
+          "name": "winnerUserId",
+          "type": "TEXT",
+          "key": "",
+          "nullable": true
+        },
+        {
+          "name": "completedAt",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": true
+        },
+        {
+          "name": "lastUpdated",
+          "type": "INTEGER",
+          "key": "",
+          "nullable": false
         }
       ]
     }
   ],
-  "relationships": [
-    {
-      "id": "rel_couple_user",
-      "from": "couples",
-      "to": "users",
-      "label": "formed by",
-      "fromCardinality": "many",
-      "fromOptional": true,
-      "toCardinality": "one",
-      "toOptional": false,
-      "identifying": true
-    },
-    {
-      "id": "rel_challenge_couple",
-      "from": "couple_challenges",
-      "to": "couples",
-      "label": "scoped to",
-      "fromCardinality": "many",
-      "fromOptional": true,
-      "toCardinality": "one",
-      "toOptional": false,
-      "identifying": true
-    },
-    {
-      "id": "rel_user_daily_agg",
-      "from": "health_daily_aggregates",
-      "to": "users",
-      "label": "logged by",
-      "fromCardinality": "many",
-      "fromOptional": true,
-      "toCardinality": "one",
-      "toOptional": false,
-      "identifying": true
-    },
-    {
-      "id": "rel_partner_daily_agg",
-      "from": "partner_daily_aggregates",
-      "to": "couples",
-      "label": "synced for",
-      "fromCardinality": "many",
-      "fromOptional": true,
-      "toCardinality": "one",
-      "toOptional": false,
-      "identifying": false
-    },
-    {
-      "id": "rel_metric_daily",
-      "from": "health_metrics",
-      "to": "health_daily_aggregates",
-      "label": "rolls up into",
-      "fromCardinality": "many",
-      "fromOptional": true,
-      "toCardinality": "one",
-      "toOptional": false,
-      "identifying": false
-    },
-    {
-      "id": "rel_partner_daily_ssot",
-      "from": "partnerDaily",
-      "to": "couples",
-      "label": "SSOT cache for",
-      "fromCardinality": "many",
-      "fromOptional": true,
-      "toCardinality": "one",
-      "toOptional": false,
-      "identifying": false
-    }
-  ],
+  "relationships": [],
+  "layout": {
+    "mode": "grid",
+    "gapY": 24,
+    "gapX": 24
+  },
   "cards": [
     {
-      "dot": "cyan",
-      "title": "Primary Keys & Uniqueness",
+      "title": "Time keys",
       "items": [
-        "health_daily_aggregates uses dateStr as single PK for quick day-based queries",
-        "partner_daily_aggregates prefixes partnerId onto dateStr for composite isolation",
-        "couples enforces a unique 6-digit invite_code for active pairing workflows"
+        "Personal daily rows use a local ISO date. Raw samples use a metric and timestamp. Room stores Boolean values as integers."
       ]
     },
     {
-      "dot": "emerald",
-      "title": "Foreign Key Cardinality",
+      "title": "Two partner tables",
       "items": [
-        "couples references users (one-to-many, optionality preserved for unlinked users)",
-        "coupleChallenges belongs to exactly one coupleId with zero or many historical entries",
-        "health_metrics samples roll up into the parent health_daily_aggregates row"
+        "The current listener writes partnerDaily with a partner and date key. The older partner_daily_aggregates table remains in the schema. These are separate tables."
       ]
     },
     {
-      "dot": "rose",
-      "title": "Data Isolation Architecture",
+      "title": "Upgrade path",
       "items": [
-        "Raw time-series vitals (health_metrics) are isolated locally from partner views",
-        "Only aggregates (health_daily_aggregates) are shared and synced remotely"
+        "HealthDatabase defines migrations 1–2, 2–3 and 3–4. Schema export is off. A fresh in-memory DAO test cannot verify an upgrade from an existing database."
       ]
     }
   ]

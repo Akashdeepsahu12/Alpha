@@ -2,26 +2,42 @@ package com.couplefit.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// =========================================================================
-// Veri visual language (Rondesignlab "Veri Health" study): dark canvas,
-// soft colour fields with a dark breathing core, lime as the single signal.
-// =========================================================================
+// Cobalt Bloom. Bright identity colors also appear on dark cards in light mode.
 object VeriPalette {
-    val Canvas = Color(0xFF161616)    // Veri slide charcoal
-    val Surface = Color(0xFF1E1E1E)   // "Start tracking" pill / card plate
-    val SurfaceHigh = Color(0xFF262626)
-    val Hairline = Color(0x14ECE9E0)  // 8% cream rim
-    val Muted = Color(0xFF8C8B86)     // grey lead-in text (5.3:1 on Canvas)
-    val Ink = Color(0xFF08080E)
-    val Paper = Color(0xFFECE9E0)
-    val Jade = Color(0xFFA6CFB8)      // Rare Jade
-    val Magenta = Color(0xFFDC308F)   // Floral Magenta
-    val Lavender = Color(0xFFD0A8C9)  // Tranquil Lavender
-    val Ocean = Color(0xFF457BF1)     // Deep Ocean
-    val Lime = Color(0xFFE7FE55)      // Starship
-    val Spike = Color(0xFFD9593A)
-    val Coral = Color(0xFFEFA79B)
-    val Rose = Color(0xFFD4607C)
+    val Canvas = Color(0xFF050A21)
+    val CobaltMid = Color(0xFF102565)
+    val CobaltBright = Color(0xFF254FB0)
+    val Surface = Color(0xFF101938)
+    val SurfaceHigh = Color(0xFF19274C)
+    val Hairline = Color(0x14FAF7EE)
+    val Muted = Color(0xFFD6DFF8)
+    val Ink = Color(0xFF090E29)
+    val Paper = Color(0xFFFAF7EE)
+    val Jade = Color(0xFF78E1BD)
+    val Magenta = Color(0xFFFF78BC)
+    val Lavender = Color(0xFFBD88FF)
+    val Ocean = Color(0xFF497FFF)
+    val Lime = Color(0xFFE3FF56)
+    val Spike = Color(0xFFFA693B)
+    val Coral = Color(0xFFFF9873)
+    val Rose = Color(0xFFF03789)
+
+    val LightCanvas = Color(0xFFFFFAF1)
+    val LightMid = Color(0xFFF0F1FC)
+    val LightBlue = Color(0xFFC4D4FF)
+    val LightInk = Color(0xFF0B1337)
+    val LightJade = Color(0xFF006B52)
+    val LightMagenta = Color(0xFFB41066)
+    val LightLime = Color(0xFF506407)
+
+    val AuraCore = Color(0xFF080A1D)
+    val JadeStart = Color(0xFF71DFB3)
+    val JadeEnd = Color(0xFF28BBA1)
+    val BerryStart = Color(0xFFED73C0)
+    val WelcomePink = Color(0xFFED238B)
+    val WelcomeViolet = Color(0xFFC192F9)
+    val HeartStart = Color(0xFFED3169)
+    val HeartEnd = Color(0xFFB50F88)
 }
 
 // =========================================================================
@@ -50,7 +66,7 @@ val SystemPurpleLight = Color(0xFFAF52DE)
 val SystemPurpleDark = Color(0xFFBF5AF2)
 
 // Metric Category Solid Accents (Apple Fitness inspired)
-val StepsAccent = VeriPalette.Magenta      // Veri Floral Magenta for Move
+val StepsAccent = VeriPalette.Magenta
 val ExerciseAccent = VeriPalette.Lime      // Veri Starship lime for Exercise
 val VitalsAccent = VeriPalette.Jade        // Veri Rare Jade for Vitals
 val CaloriesAccent = StepsAccent
@@ -129,34 +145,32 @@ val VitalsGradientEndLight = Color(0xFFD90429)
 
 // Motion Graphic Arc Gauge Tokens (Inspired by 558.mp4)
 val MotionCyanStart = VeriPalette.Jade
-val MotionSkyMid = Color(0xFF8CC2A6)
-val MotionBlueEnd = Color(0xFF6FA58A)
-val MotionGlowCyan = Color(0xFFC4E6D3)
-val MotionTrackDark = Color(0xFF262626)
+val MotionSkyMid = VeriPalette.JadeStart
+val MotionBlueEnd = VeriPalette.JadeEnd
+val MotionGlowCyan = Color(0xFFB4F5DE)
+val MotionTrackDark = VeriPalette.SurfaceHigh
 val MotionTrackLight = Color(0xFFE2E8F0)
 
 val MotionPartnerStart = VeriPalette.Magenta
-val MotionPartnerMid = Color(0xFFD86AAE)
+val MotionPartnerMid = VeriPalette.BerryStart
 val MotionPartnerEnd = VeriPalette.Lavender
-val MotionPartnerGlow = Color(0xFFB8287A)    // Calibrated desaturated coral-red preventing OLED halation (AUD-P1-08)
+val MotionPartnerGlow = VeriPalette.WelcomePink
 
 // =========================================================================
 // Dual-User Signature Identity Tokens (DSN-01, CLR-01, CLR-02)
 // =========================================================================
 object CoupleFitIdentityTokens {
-    // User Signature Spectrum (Electric Cyan)
-    val UserPrimary = MotionCyanStart            // #00F5D4
-    val UserMid = MotionSkyMid                  // #00C2FF
-    val UserEnd = MotionBlueEnd                  // #0A84FF
-    val UserGlow = MotionGlowCyan                // #00F0FF
-    val OnUserAccent = VeriPalette.Ink          // >10:1 against Jade
+    val UserPrimary = MotionCyanStart
+    val UserMid = MotionSkyMid
+    val UserEnd = MotionBlueEnd
+    val UserGlow = MotionGlowCyan
+    val OnUserAccent = VeriPalette.Ink
 
-    // Partner Signature Spectrum (Vibrant Coral)
-    val PartnerPrimary = MotionPartnerStart      // #FF3366
-    val PartnerMid = MotionPartnerMid            // #FF5E3A
-    val PartnerEnd = MotionPartnerEnd            // #FF9500
-    val PartnerGlow = MotionPartnerGlow          // #FF453A
-    val OnPartnerAccent = Color(0xFFFFFFFF)      // 4.6:1 WCAG AA contrast against Coral
+    val PartnerPrimary = MotionPartnerStart
+    val PartnerMid = MotionPartnerMid
+    val PartnerEnd = MotionPartnerEnd
+    val PartnerGlow = MotionPartnerGlow
+    val OnPartnerAccent = VeriPalette.Ink
 
     // Shared Synchrony & Milestone Token
     val SynchronyGold = VeriPalette.Lime        // Veri lime for 100% daily ring closure

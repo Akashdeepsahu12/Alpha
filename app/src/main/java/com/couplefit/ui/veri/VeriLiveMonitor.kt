@@ -28,14 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.couplefit.ui.components.ChartDataPoint
-import com.couplefit.ui.theme.VeriPalette
+import com.couplefit.ui.theme.sharedAccent
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.exp
@@ -91,7 +90,7 @@ fun VeriLiveMonitorCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, VeriPalette.Hairline, RoundedCornerShape(28.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(28.dp))
             .veriPress(onClickLabel = "Open heart rate", reduceMotion = reduceMotion, onClick = onOpen)
             .padding(horizontal = 20.dp, vertical = 18.dp)
             .clearAndSetSemantics {
@@ -103,6 +102,8 @@ fun VeriLiveMonitorCard(
     ) {
         Text("02.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(18.dp))
+        val signal = MaterialTheme.colorScheme.sharedAccent
+        val tick = MaterialTheme.colorScheme.onSurface
         Canvas(Modifier.fillMaxWidth().height(56.dp)) {
             val gap = size.width / (TICKS - 1)
             val mid = size.height / 2f
@@ -115,9 +116,9 @@ fun VeriLiveMonitorCard(
                 val isNow = k == center && samples.isNotEmpty()
                 val h = size.height * (if (isNow) 0.95f else heights[k]) * local
                 val color = when {
-                    isNow -> VeriPalette.Lime.copy(alpha = pulse)
-                    k > center -> Color.White.copy(alpha = 0.12f * edge)
-                    else -> Color.White.copy(alpha = (0.28f + 0.5f * scanBoost) * edge)
+                    isNow -> signal.copy(alpha = pulse)
+                    k > center -> tick.copy(alpha = 0.12f * edge)
+                    else -> tick.copy(alpha = (0.28f + 0.5f * scanBoost) * edge)
                 }
                 drawLine(
                     color,
@@ -139,8 +140,8 @@ fun VeriLiveMonitorCard(
         )
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("LIVE MONITORING", fontSize = 11.sp, letterSpacing = 1.sp, color = VeriPalette.Muted, modifier = Modifier.weight(1f))
-            Text("Open →", fontSize = 12.sp, color = VeriPalette.Muted)
+            Text("LIVE MONITORING", fontSize = 11.sp, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text("Open →", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

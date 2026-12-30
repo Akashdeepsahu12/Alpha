@@ -21,6 +21,7 @@
 
 - Releases: use the project skill `.agents/skills/alpha-release/SKILL.md`.
 - Specialist roles (`kotlin-reviewer`, `a11y-architect`, `security-reviewer`, `firestore-rules-author`, and the rest) and their prompts are in `AGENTS.md` section 3 and `Documentation/PROMPTS.md`.
+- Read [.codebread/CODEBREAD.md](.codebread/CODEBREAD.md) before regenerating the map. The [design guide](.archify/index.html) links screen flows to implementation files.
 - `/graphify` builds the local knowledge graph into `graphify-out/` (gitignored). Use it when you need to trace how a symbol connects across files.
 
 ## Habits that matter here

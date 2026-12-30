@@ -103,6 +103,24 @@ class TextColorContrastTest {
         assertTrue("Partner identity text contrast was $partnerContrast, expected >= 3.0 (WCAG AA Large/Bold)", partnerContrast >= 3.0)
     }
 
+    @Test
+    fun `Cobalt Bloom controls and hero stay readable in both themes`() {
+        for ((name, scheme) in themes) {
+            val crest = if (scheme == DarkColorScheme) VeriPalette.CobaltBright else VeriPalette.LightBlue
+            for ((text, fill) in listOf(
+                scheme.onPrimary to scheme.primary,
+                scheme.onSecondary to scheme.secondary,
+                scheme.onTertiary to scheme.tertiary,
+                scheme.onBackground to crest,
+                scheme.onSurfaceVariant to crest
+            )) {
+                val ratio = calculateContrastRatio(text, fill)
+                assertTrue("$name $text on $fill was $ratio", ratio >= 4.5)
+            }
+            assertTrue("$name shared marker", calculateContrastRatio(scheme.sharedAccent, crest) >= 3.0)
+        }
+    }
+
     // Phase 84 Settings: what each theme draws, measured against the surface it sits on.
     private val themes = listOf("dark" to DarkColorScheme, "light" to LightColorScheme)
 

@@ -1,484 +1,263 @@
 package com.couplefit.ui.challenge
 
-import com.couplefit.ui.theme.duelCardPress
-import com.couplefit.ui.theme.iosGlass
-import com.couplefit.ui.theme.iosClickable
-import com.couplefit.ui.theme.CoupleFitHaptics
-
+import android.widget.Toast
 import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.couplefit.data.local.CoupleChallengeEntity
+import com.couplefit.domain.model.ChallengeScoring
+import com.couplefit.domain.model.firstNameOf
 import com.couplefit.ui.theme.AppSpacing
-import com.couplefit.ui.theme.SystemGreen
-import com.couplefit.ui.theme.SystemRed
-import com.couplefit.ui.veri.veriHaptic
+import com.couplefit.ui.theme.CoupleFitHaptics
+import com.couplefit.ui.theme.VeriPalette
+import com.couplefit.ui.theme.readableMeasure
+import com.couplefit.ui.veri.*
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
-enum class ChallengeSubTab(
-    val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
-    val badgeCount: Int
+internal enum class DuelFormat(
+    val title: String,
+    val icon: ImageVector,
+    val stepsK: Int,
+    val days: Long
 ) {
-    ACTIVE_DUELS(
-        label = "Active Duels",
-        selectedIcon = Icons.Filled.Bolt,
-        unselectedIcon = Icons.Outlined.Bolt,
-        badgeCount = 1
-    ),
-    TROPHIES(
-        label = "Trophies & Vault",
-        selectedIcon = Icons.Filled.EmojiEvents,
-        unselectedIcon = Icons.Outlined.EmojiEvents,
-        badgeCount = 6
-    )
+    RACE("50k Steps Race", Icons.AutoMirrored.Filled.DirectionsRun, 50, 7),
+    STREAK("Active Streak", Icons.Filled.LocalFireDepartment, 0, 7),
+    SPRINT("Weekend Sprint", Icons.Filled.Bolt, 30, 2),
+    CENTURY("Century Duel", Icons.AutoMirrored.Filled.TrendingUp, 100, 14)
 }
 
-data class QuickDuelFormat(
-    val title: String,
-    val description: String,
-    val icon: String,
-    val type: String,
-    val goal: Long,
-    val durationText: String
-)
-
-/** Room under the floating tab dock so the last card can scroll fully clear of it (GLS-10). */
-private val DockClearance = 96.dp
-
-/**
- * Challenges & Duels Screen (Tab 2).
- * Designed according to the card-sort analysis §7.2 (Wireframe 2; retired, see git `f438170`)
- * with dedicated, accessible Material 3 sub-navigation (LOC-NAV-02).
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChallengesScreen(
     modifier: Modifier = Modifier,
+    reduceMotion: Boolean = false,
     viewModel: ChallengeViewModel = hiltViewModel()
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val uiState by viewModel.uiState.collectAsState()
-    var showCreateDialog by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableStateOf(ChallengeSubTab.ACTIVE_DUELS) }
-
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Challenges",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Normal)
-                    )
-                },
-                actions = {
-                    FilledTonalButton(
-                        onClick = veriHaptic { showCreateDialog = true },
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier.padding(end = 12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "New Challenge",
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("New")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent
-                )
-            )
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            // Veri segmented control in place of the Material tab row (cream capsule, haptic tick).
-            val activeCount = uiState.challenges.count { it.status == "ACTIVE" }
-            com.couplefit.ui.veri.VeriSegmented(
-                options = listOf(
-                    if (activeCount > 0) "Active · $activeCount" else "Active",
-                    "Trophies"
-                ),
-                selected = selectedTab.ordinal,
-                onSelect = { selectedTab = ChallengeSubTab.entries[it] },
-                modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm)
-            )
-
-            // Smooth animated content transition between sub-navigation surfaces
-            AnimatedContent(
-                targetState = selectedTab,
-                transitionSpec = {
-                    if (targetState.ordinal > initialState.ordinal) {
-                        (slideInHorizontally(animationSpec = tween(220)) { width -> width } + fadeIn(tween(220)))
-                            .togetherWith(slideOutHorizontally(animationSpec = tween(180)) { width -> -width } + fadeOut(tween(180)))
-                    } else {
-                        (slideInHorizontally(animationSpec = tween(220)) { width -> -width } + fadeIn(tween(220)))
-                            .togetherWith(slideOutHorizontally(animationSpec = tween(180)) { width -> width } + fadeOut(tween(180)))
-                    }
-                },
-                label = "ChallengesSubNavTransition",
-                modifier = Modifier.fillMaxSize()
-            ) { targetSubTab ->
-                when (targetSubTab) {
-                    ChallengeSubTab.ACTIVE_DUELS -> {
-                        ActiveDuelsSection(
-                            challenges = uiState.challenges,
-                            partnerName = uiState.partnerName,
-                            onStartFormat = { _, _ ->
-                                showCreateDialog = true
-                            }
-                        )
-                    }
-                    ChallengeSubTab.TROPHIES -> {
-                        TrophiesVaultSection(
-                            // Only statuses that mean "over"; anything else (pending, cancelled) is not a finished duel.
-                            finishedDuels = uiState.challenges.filter { it.status == "COMPLETED" || it.status == "EXPIRED" },
-                            partnerUid = uiState.partnerUid,
-                            partnerName = uiState.partnerName
-                        )
-                    }
-                }
-            }
-        }
+    val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    LaunchedEffect(state.startSucceeded) {
+        val success = state.startSucceeded ?: return@LaunchedEffect
+        if (success) CoupleFitHaptics.performCelebration(context)
+        val message = if (success) "Challenge started" else "Could not start challenge. Please try again."
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        viewModel.clearMessage()
     }
-
-    if (showCreateDialog) {
-        StartChallengeDialog(
-            onDismiss = { showCreateDialog = false },
-            onStartChallenge = { type, goal ->
-                viewModel.createChallenge(type = type, goal = goal)
-            }
-        )
+    ChallengesContent(state, reduceMotion, modifier) { type, goal, days ->
+        viewModel.createChallenge(type = type, goal = goal, durationDays = days)
     }
 }
 
 @Composable
-private fun ActiveDuelsSection(
-    challenges: List<CoupleChallengeEntity>,
-    partnerName: String = "Partner",
-    onStartFormat: (type: String, goal: Long) -> Unit,
-    modifier: Modifier = Modifier
+internal fun ChallengesContent(
+    state: ChallengeUiState,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+    onStart: (String, Long, Long) -> Unit
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val quickFormats = remember {
-        listOf(
-            QuickDuelFormat("50k Steps Race", "7-Day showdown", "↗", "STEPS_RACE", 50_000L, "7 Days"),
-            QuickDuelFormat("Active Streak", "30 mins/day consistency", "▲", "ACTIVE_MINUTES_STREAK", 7L, "7 Days"),
-            QuickDuelFormat("Weekend Sprint", "Fast 48-hour challenge", "▲", "STEPS_RACE", 30_000L, "2 Days"),
-            QuickDuelFormat("Century Duel", "100k ultimate endurance", "★︎", "STEPS_RACE", 100_000L, "14 Days")
-        )
-    }
-
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = AppSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
-        // Without the dock clearance the fourth format (Century Duel) sat under the dock, unreachable.
-        contentPadding = PaddingValues(top = AppSpacing.md, bottom = DockClearance)
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var preset by rememberSaveable(state.coupleId) { mutableStateOf<DuelFormat?>(null) }
+    val partner = firstNameOf(state.partnerName)
+    val active = state.challenges.filter { it.status == "ACTIVE" }
+    val finished = state.challenges.filter { it.status == "COMPLETED" || it.status == "EXPIRED" }
+    val scheme = MaterialTheme.colorScheme
+    val largeText = LocalDensity.current.fontScale >= 1.6f
+    Column(
+        modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        item {
-            Text(
-                text = "Active head-to-head duels",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        if (challenges.isEmpty()) {
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .iosGlass(shape = MaterialTheme.shapes.large),
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    border = null
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(AppSpacing.lg),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
-                    ) {
-                        Text(text = "●", fontSize = 36.sp)
-                        Text(
-                            text = "No Active Duels Yet",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Start a 50k Steps Race or Active Streak below to challenge $partnerName!",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Button(
-                            onClick = veriHaptic {
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                onStartFormat("STEPS_RACE", 50_000L)
-                            },
-                            shape = RoundedCornerShape(20.dp)
-                        ) {
-                            Text("Start 50k Steps Race")
-                        }
-                    }
-                }
-            }
-        } else {
-            items(challenges) { challenge ->
-                SideBySideChallengeCard(
-                    challenge = challenge,
-                    partnerName = partnerName
-                )
-            }
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(AppSpacing.xs))
-            Text(
-                text = "Available duel formats",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        items(quickFormats) { format ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .duelCardPress(onClickLabel = "Start ${format.title}") {
-                        onStartFormat(format.type, format.goal)
-                    }
-                    .iosGlass(shape = RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.Transparent
-                ),
-                border = null
+        Column(Modifier.readableMeasure().fillMaxWidth().padding(horizontal = AppSpacing.md)) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(AppSpacing.md),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Text(
+                    "Challenges", Modifier.weight(1f).semantics { heading() },
+                    style = if (largeText) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium,
+                    color = scheme.onBackground
+                )
+                if (state.isLoading) {
+                    Text("Starting…", color = scheme.onBackground)
+                } else {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        Modifier.background(scheme.primary, CircleShape)
+                            .veriPress("New challenge", reduceMotion) { preset = DuelFormat.RACE }
+                            .heightIn(min = 48.dp).padding(horizontal = AppSpacing.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(format.icon, fontSize = 22.sp)
+                        Icon(Icons.Filled.Add, if (largeText) "New challenge" else null, tint = scheme.onPrimary)
+                        if (!largeText) Text("New", color = scheme.onPrimary)
+                    }
+                }
+            }
+            VeriSegmented(
+                options = listOf(if (active.isEmpty() || largeText) "Active" else "Active · ${active.size}", "Trophies"),
+                selected = tab, onSelect = { tab = it }, reduceMotion = reduceMotion
+            )
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
+                    else {
+                        val direction = if (targetState > initialState) 1 else -1
+                        val slide = tween<androidx.compose.ui.unit.IntOffset>(
+                            VeriMotion.WAVE_DRAW_IN_MS, easing = VeriMotion.RevealEasing
+                        )
+                        (fadeIn() + slideInHorizontally(slide) { direction * it / 5 }) togetherWith
+                            (fadeOut() + slideOutHorizontally(slide) { -direction * it / 5 })
+                    }
+                },
+                label = "Duel tabs"
+            ) { page ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    // Keep the last format and result clear of the floating dock.
+                    contentPadding = PaddingValues(top = AppSpacing.md, bottom = 96.dp)
+                ) {
+                    if (page == 0) {
+                        if (active.isEmpty()) {
+                            item {
+                                VeriRise(0, reduceMotion) {
+                                    RaceInvite(partner, reduceMotion, state.isLoading) { preset = DuelFormat.RACE }
+                                }
+                            }
+                        } else {
+                            items(active, key = { it.id }) { duel ->
+                                VeriRise(0, reduceMotion) {
+                                    SideBySideChallengeCard(duel, partnerName = partner, reduceMotion = reduceMotion)
+                                }
                             }
                         }
-                        Column {
-                            Text(
-                                text = format.title,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Text(
-                                text = "${format.description} • ${format.durationText}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        item {
+                            SectionTitle("Quick starts")
+                            VeriRise(1, reduceMotion) {
+                                Surface(shape = MaterialTheme.shapes.large, color = scheme.surfaceContainer) {
+                                    Column {
+                                        DuelFormat.entries.forEach { format ->
+                                            if (format != DuelFormat.RACE) {
+                                                HorizontalDivider(Modifier.padding(horizontal = AppSpacing.md), color = scheme.outlineVariant)
+                                            }
+                                            FormatRow(format, reduceMotion, state.isLoading) { preset = format }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        item {
+                            VeriRise(0, reduceMotion) {
+                                RacePanel(reduceMotion) {
+                                    Icon(Icons.Filled.EmojiEvents, null, Modifier.size(44.dp), tint = VeriPalette.Lime)
+                                    Spacer(Modifier.height(AppSpacing.sm))
+                                    Text("No trophies yet", style = MaterialTheme.typography.headlineLarge)
+                                    Text("You can review your scores here while awards are unavailable.", color = VeriPalette.Muted)
+                                }
+                            }
+                            SectionTitle("Past duels")
+                        }
+                        if (finished.isEmpty()) {
+                            item {
+                                Text("No finished duels yet", color = scheme.onSurfaceVariant)
+                            }
+                        }
+                        items(finished, key = { it.id }) { duel ->
+                            VeriRise(1, reduceMotion) { FinishedDuelRow(duel, state.partnerUid, partner) }
                         }
                     }
-
-                    FilledTonalButton(
-                        onClick = veriHaptic {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            onStartFormat(format.type, format.goal)
-                        },
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text("Start", fontWeight = FontWeight.Bold)
-                    }
                 }
             }
         }
     }
-}
-
-/**
- * Trophy vault and duel archive (UI-HONEST-02). There is no trophy system yet, so the vault says
- * so instead of the invented "8 Wins", badges and October 2026 duels it used to show every user.
- * The archive lists the couple's real finished challenges.
- */
-@Composable
-private fun TrophiesVaultSection(
-    finishedDuels: List<CoupleChallengeEntity>,
-    partnerUid: String,
-    partnerName: String,
-    modifier: Modifier = Modifier
-) {
-    val partnerFirst = com.couplefit.domain.model.firstNameOf(partnerName)
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = AppSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
-        contentPadding = PaddingValues(top = AppSpacing.md, bottom = DockClearance)
-    ) {
-        item {
-            Text(
-                text = "Trophy & milestone vault",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        item {
-            HonestEmptyCard(
-                title = "No trophies yet",
-                body = "Trophies aren't awarded in this version yet, so Alpha shows none here rather than made-up ones."
-            )
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(AppSpacing.xs))
-            Text(
-                text = "Past duel archive",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        if (finishedDuels.isEmpty()) {
-            item {
-                HonestEmptyCard(
-                    title = "No finished duels yet",
-                    body = "When a duel with $partnerFirst ends, it's listed here with the final score."
-                )
-            }
-        } else {
-            items(finishedDuels, key = { it.id }) { duel ->
-                FinishedDuelRow(duel = duel, partnerUid = partnerUid, partnerFirst = partnerFirst)
-            }
-        }
+    preset?.let {
+        StartChallengeDialog(
+            onDismiss = { preset = null },
+            onStartChallenge = { type, goal, days ->
+                tab = 0
+                onStart(type, goal, days)
+            },
+            preset = it,
+            reduceMotion = reduceMotion
+        )
     }
 }
 
 @Composable
-private fun HonestEmptyCard(title: String, body: String) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .iosGlass(shape = MaterialTheme.shapes.large),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = null
+private fun SectionTitle(label: String) {
+    Text(
+        label, Modifier.padding(vertical = AppSpacing.sm).semantics { heading() },
+        style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground
+    )
+}
+
+@Composable
+private fun FormatRow(format: DuelFormat, reduceMotion: Boolean, busy: Boolean, onClick: () -> Unit) {
+    val accent = when (format) {
+        DuelFormat.RACE -> VeriPalette.Jade
+        DuelFormat.STREAK -> VeriPalette.Magenta
+        DuelFormat.SPRINT -> VeriPalette.Lime
+        DuelFormat.CENTURY -> VeriPalette.Lavender
+    }
+    val goal = if (format == DuelFormat.STREAK) "30 min per day" else "${format.stepsK},000 steps"
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (busy) Modifier.semantics { disabled() } else Modifier.veriPress("Set up ${format.title}", reduceMotion, 0.98f, onClick))
+            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
-        ) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            Text(text = body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.size(44.dp).background(accent, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(format.icon, null, tint = VeriPalette.Ink)
         }
+        Column(Modifier.weight(1f)) {
+            Text(format.title, style = MaterialTheme.typography.titleMedium)
+            Text("$goal · ${format.days} days", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (!busy) Icon(Icons.Filled.NorthEast, null)
     }
 }
 
-/** One real finished duel: what it was, when it ended, both totals and who won. */
+internal fun duelDate(value: String): String = runCatching {
+    LocalDate.parse(value.take(10)).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+}.getOrDefault("—")
+
 @Composable
-private fun FinishedDuelRow(duel: CoupleChallengeEntity, partnerUid: String, partnerFirst: String) {
-    val title = if (duel.type == "ACTIVE_MINUTES_STREAK") "Active streak" else "Steps race"
-    val ended = runCatching {
-        java.time.LocalDate.parse(duel.end.take(10))
-            .format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.getDefault()))
-    }.getOrDefault(duel.end)
+private fun FinishedDuelRow(duel: CoupleChallengeEntity, partnerUid: String, partner: String) {
+    val streak = duel.type == "ACTIVE_MINUTES_STREAK"
+    val title = if (streak) "Active Streak" else "Steps Race"
     val winner = duel.winnerUserId?.takeIf { it.isNotBlank() }
-    val (outcome, won) = when {
-        winner == null && duel.myProgress == duel.partnerProgress -> "Tied" to null
-        winner == null -> (if (duel.status == "EXPIRED") "Expired" else "No winner") to null
-        winner == partnerUid -> "$partnerFirst won" to false
-        else -> "You won" to true
+    val outcome = when {
+        winner == ChallengeScoring.TIE || (winner == null && duel.myProgress == duel.partnerProgress) -> "Tied"
+        winner == null -> if (duel.status == "EXPIRED") "Expired" else "No winner"
+        winner == partnerUid -> "$partner won"
+        else -> "You won"
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(AppSpacing.md),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                Text(
-                    text = "$ended • You ${"%,d".format(duel.myProgress)} · $partnerFirst ${"%,d".format(duel.partnerProgress)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(modifier = Modifier.width(AppSpacing.xs))
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = when (won) {
-                    true -> SystemGreen.copy(alpha = 0.14f)
-                    false -> SystemRed.copy(alpha = 0.14f)
-                    null -> MaterialTheme.colorScheme.surfaceVariant
-                }
-            ) {
-                Text(
-                    text = outcome,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = when (won) {
-                        true -> SystemGreen
-                        false -> SystemRed
-                        null -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
+            Text("$title · ${duelDate(duel.end)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(outcome, style = MaterialTheme.typography.headlineMedium)
+            Text("You ${"%,d".format(duel.myProgress)}  ·  $partner ${"%,d".format(duel.partnerProgress)} ${if (streak) "days" else "steps"}")
         }
     }
 }

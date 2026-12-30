@@ -1,7 +1,9 @@
 # Phase 53 Milestone Plan: Performance & GPU Leak Elimination
 
+> **Archive · reviewed 2026-12-28.** The Cobalt Shift preview still needs frame timing on a device. Earlier performance claims apply only to prior builds. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 **Target Milestone**: v2.9.39  
-**Status**: IN EXECUTION  
+**Status**: Historical plan
 **Associated Defect IDs**: `AGSL-01`, `PERF-02`, `UI-01`, `EXO-01`, `COR-01`  
 
 ---

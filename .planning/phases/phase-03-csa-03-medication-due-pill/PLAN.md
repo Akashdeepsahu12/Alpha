@@ -1,5 +1,7 @@
 # Milestone Phase 3 Plan: Contextual "Medication Due" Pill on Today (`CSA-03`) 💊
 
+> **Archive · reviewed 2026-12-28.** Medication reminders have no live data model. The pill remains a test fixture. See MED-01. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 > **Parent Objective**: Resolve `CSA-03` in accordance with `card-sort-analysis.md` §6.3 (Tree Test TS-04) and §7.2 (Wireframe 1).
 > **Assigned Specialists**: `code-architect`, `planner`, `kotlin-reviewer`, `a11y-architect`, `build-error-resolver`, `code-reviewer`, `gsd-verifier`.
 > **Testing Harness**: Google ARTEMIS Mobile Automation Harness + JUnit / Compose UI Testing.

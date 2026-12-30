@@ -17,11 +17,6 @@
     <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
-    <!-- Samsung Health Permissions (Example) -->
-    <!-- These permissions are typically checked dynamically by the SDK, 
-         but some might require declarations here depending on the version -->
-    <uses-permission android:name="com.samsung.android.providers.context.permission.WRITE_USE_APP_FEATURE_SURVEY" />
-
     <!-- Background Battery Exemption -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
@@ -40,7 +35,6 @@
     
     <queries>
         <package android:name="com.sec.android.app.shealth" />
-        <package android:name="com.samsung.android.wear.shealth" />
         <package android:name="com.google.android.apps.healthdata" />
         <package android:name="com.google.android.apps.fitness" />
         <package android:name="com.google.android.healthconnect.controller" />

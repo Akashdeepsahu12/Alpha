@@ -1,9 +1,17 @@
 package com.couplefit.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.DpSize
@@ -12,6 +20,14 @@ import com.couplefit.ui.navigation.CoupleFitNavigationSuite
 import com.couplefit.ui.navigation.TopLevelDestination
 import com.couplefit.ui.theme.*
 import com.couplefit.ui.healthconnect.HealthDashboardUiState
+import com.couplefit.data.local.CoupleChallengeEntity
+import com.couplefit.ui.challenge.ChallengeUiState
+import com.couplefit.ui.challenge.ChallengesContent
+import com.couplefit.ui.trends.HealthTrendsUiState
+import com.couplefit.ui.trends.StepPoint
+import com.couplefit.ui.trends.TimeHorizonData
+import com.couplefit.ui.trends.TrendsContent
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -26,6 +42,41 @@ class NavigationComposeUiTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Test
+    fun compactDock_samplesScreenOnlyWhenGlassIsEnabled() {
+        org.junit.Assume.assumeTrue(com.couplefit.ui.glass.isGlassSupported())
+        var enabled by mutableStateOf(true)
+        var darkTheme by mutableStateOf(true)
+        var background by mutableStateOf(Color.Black)
+        val compact = WindowSizeClass.calculateFromSize(DpSize(360.dp, 800.dp))
+        composeTestRule.setContent {
+            CoupleFitTheme(darkTheme = darkTheme) {
+                CoupleFitNavigationSuite(
+                    windowSizeClass = compact,
+                    selectedDestination = TopLevelDestination.TODAY,
+                    onDestinationSelected = {},
+                    liquidGlassEnabled = enabled
+                ) {
+                    Box(Modifier.fillMaxSize().background(background))
+                }
+            }
+        }
+
+        fun sample(): Float {
+            val pixels = composeTestRule.onNodeWithText("Trends").captureToImage().toPixelMap()
+            return pixels[pixels.width / 2, 1].red
+        }
+        val dark = sample()
+        composeTestRule.runOnIdle { background = Color.White }
+        assertTrue(sample() > dark + 0.1f)
+        composeTestRule.runOnIdle { darkTheme = false }
+        assertTrue("The dock tint must follow the light theme", sample() > 0.8f)
+        composeTestRule.runOnIdle { enabled = false }
+        val solid = sample()
+        composeTestRule.runOnIdle { background = Color.Black }
+        assertEquals(solid, sample(), 0.01f)
+    }
 
     @Test
     fun compactNavigation_renders_all_four_tabs_with_semantics() {
@@ -46,7 +97,7 @@ class NavigationComposeUiTest {
 
         // 1. Verify Today tab
         composeTestRule.onNodeWithContentDescription("Today Operational Dashboard")
-            .assertIsDisplayed()
+            .assertIsDisplayed().assertIsSelected()
 
         // 2. Verify Challenges tab
         composeTestRule.onNodeWithContentDescription("Challenges, Duels and Leaderboards")
@@ -54,7 +105,7 @@ class NavigationComposeUiTest {
 
         // 3. Verify Trends tab
         composeTestRule.onNodeWithContentDescription("Health, Biometric Trends and Medication")
-            .assertIsDisplayed()
+            .assertIsDisplayed().assertIsNotSelected()
 
         // 4. Verify Couple Hub tab
         composeTestRule.onNodeWithContentDescription("Couple Hub, Shared Streaks and Memories")
@@ -86,7 +137,7 @@ class NavigationComposeUiTest {
 
         // Tap Trends tab
         composeTestRule.onNodeWithContentDescription("Health, Biometric Trends and Medication")
-            .performClick()
+            .performClick().assertIsSelected()
         composeTestRule.onNodeWithText("Active Screen: Trends")
             .assertIsDisplayed()
 
@@ -128,63 +179,126 @@ class NavigationComposeUiTest {
         assertEquals(TopLevelDestination.CHALLENGES, currentTab)
     }
 
+    private fun trendsFixture(): HealthTrendsUiState {
+        val today = LocalDate.now()
+        val mine = listOf(4800L, 7500L, 5400L, 9600L, 6100L, 8900L, 5900L)
+        val theirs = listOf(6200L, 5100L, 7200L, 8300L, 3900L, 6100L, 7400L)
+        val week = TimeHorizonData(
+            "Week", 7, combinedSteps = mine.sum() + theirs.sum(), combinedGoal = 140000,
+            userSteps = mine.sum(), partnerSteps = theirs.sum(), userSplitPercent = 52, partnerSplitPercent = 48,
+            totalActiveMins = 532, totalCalories = 4630, synchronyPercent = 91,
+            points = mine.indices.map { StepPoint(today.minusDays(6L - it), mine[it], theirs[it]) }
+        )
+        val gaps = List(23) { StepPoint(today.minusDays(29L - it), null, null) }
+        val months = List(12) { StepPoint(today.withDayOfMonth(1).minusMonths(11L - it), null, null) }
+        return HealthTrendsUiState(
+            weekData = week, isLoading = false,
+            yearData = week.copy(horizon = "Year", daysCount = 365, combinedGoal = 7300000,
+                userGoal = 3650000, partnerGoal = 3650000,
+                points = months.dropLast(1) + StepPoint(months.last().date, week.userSteps, week.partnerSteps)),
+            monthData = week.copy(horizon = "Month", daysCount = 30, combinedGoal = 600000,
+                userGoal = 300000, partnerGoal = 300000, points = gaps + week.points)
+        )
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun trendsChart_supportsDragKeyboardAndAccessibleMonthSelection() {
+        composeTestRule.setContent {
+            CoupleFitTheme(darkTheme = true) {
+                TrendsContent(trendsFixture(), HealthDashboardUiState(), reduceMotion = false) {}
+            }
+        }
+        val chart = composeTestRule.onNodeWithContentDescription("Daily steps")
+        composeTestRule.onNodeWithText("You 5,900  ·  Partner 7,400").assertIsDisplayed()
+        chart.performTouchInput { swipe(centerRight, centerLeft) }
+        composeTestRule.onNodeWithText("You 4,800  ·  Partner 6,200").assertIsDisplayed()
+        chart.performSemanticsAction(SemanticsActions.RequestFocus)
+        chart.performKeyInput { pressKey(Key.DirectionRight) }
+        composeTestRule.onNodeWithText("You 7,500  ·  Partner 5,100").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Year").performClick().assertIsSelected()
+        composeTestRule.onNodeWithText("You 48,200  ·  Partner 44,200").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Monthly steps")
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        composeTestRule.onNodeWithText("You —  ·  Partner —").assertIsDisplayed()
+    }
+
     @Test
     fun healthTrends_renders_dedicated_timeframe_sub_header() {
         composeTestRule.setContent {
             CoupleFitTheme {
-                com.couplefit.ui.trends.HealthTrendsScreen()
+                TrendsContent(trendsFixture(), HealthDashboardUiState(), reduceMotion = true) {}
             }
         }
 
         // Verify all 4 timeframes render in dedicated row without crashing
         composeTestRule.onNodeWithText("Day").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Week").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Week").assertIsDisplayed().assertIsSelected()
         composeTestRule.onNodeWithText("Month").assertIsDisplayed()
         composeTestRule.onNodeWithText("Year").assertIsDisplayed()
 
         // Switch to Month
-        composeTestRule.onNodeWithText("Month").performClick()
-        composeTestRule.onNodeWithText("STEPS & ACTIVITY COMPARISON (Month • Both Partners)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Month").performClick().assertIsSelected()
+        composeTestRule.onNodeWithText("Steps together").assertIsDisplayed()
+        composeTestRule.onNodeWithText("92,400").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Daily steps").performTouchInput { click(center) }
+        composeTestRule.onNodeWithText("You —  ·  Partner —").assertIsDisplayed()
 
         // Verify NAV-05 Perspective segmented buttons
-        composeTestRule.onNodeWithText("Both").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Both").assertIsDisplayed().assertIsSelected()
         composeTestRule.onNodeWithText("You").assertIsDisplayed()
         composeTestRule.onNodeWithText("Partner").assertIsDisplayed()
 
         // Switch to "You" perspective
-        composeTestRule.onNodeWithText("You").performClick()
-        composeTestRule.onNodeWithText("YOUR PERSONAL TELEMETRY (Month)").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Your Steps Total").assertIsDisplayed()
+        composeTestRule.onNodeWithText("You").performClick().assertIsSelected()
+        composeTestRule.onNodeWithText("Your steps").assertIsDisplayed()
+        composeTestRule.onNodeWithText("48,200").assertIsDisplayed()
 
         // Switch to "Partner" perspective
-        composeTestRule.onNodeWithText("Partner").performClick()
-        composeTestRule.onNodeWithText("PARTNER'S TELEMETRY (Month)").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Partner's Steps Total").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Partner").performClick().assertIsSelected()
+        composeTestRule.onNodeWithText("Partner’s steps").assertIsDisplayed()
+        composeTestRule.onNodeWithText("44,200").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Day").performClick()
+        composeTestRule.onNodeWithText("No steps recorded for this period").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Daily steps").assertDoesNotExist()
     }
 
     @Test
     fun challenges_renders_and_switches_sub_navigation_tabs() {
+        var state by mutableStateOf(ChallengeUiState(partnerName = "Sarah", partnerUid = "partner"))
         composeTestRule.setContent {
-            CoupleFitTheme {
-                com.couplefit.ui.challenge.ChallengesScreen()
+            CoupleFitTheme(darkTheme = true) {
+                ChallengesContent(state, reduceMotion = true) { _, _, _ -> error("Unexpected start") }
             }
         }
 
-        // Verify sub-tabs exist
-        composeTestRule.onNodeWithText("Active Duels").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Trophies & Vault").assertIsDisplayed()
-
-        // Initially in Active Duels
-        composeTestRule.onNodeWithText("ACTIVE HEAD-TO-HEAD DUELS").assertIsDisplayed()
-        composeTestRule.onNodeWithText("AVAILABLE DUEL FORMATS").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Active").assertIsSelected()
+        composeTestRule.onNodeWithText("No active duels").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Quick starts").assertIsDisplayed()
         composeTestRule.onNodeWithText("50k Steps Race").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Trophies").performClick().assertIsSelected()
+        composeTestRule.onNodeWithText("No trophies yet").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Past duels").assertIsDisplayed()
+        composeTestRule.onNodeWithText("No finished duels yet").assertIsDisplayed()
+        composeTestRule.onNodeWithText("100k Steps").assertDoesNotExist()
 
-        // Switch to Trophies & Vault
-        composeTestRule.onNodeWithText("Trophies & Vault").performClick()
-        composeTestRule.onNodeWithText("TROPHY & MILESTONE VAULT").assertIsDisplayed()
-        composeTestRule.onNodeWithText("COUPLE HEAD-TO-HEAD RECORD").assertIsDisplayed()
-        composeTestRule.onNodeWithText("100k Steps").assertIsDisplayed()
-        composeTestRule.onNodeWithText("PAST DUEL ARCHIVE").assertIsDisplayed()
+        val today = LocalDate.now()
+        val tie = CoupleChallengeEntity(
+            "tie", "couple", "STEPS_RACE", 50000, today.minusDays(7).toString(),
+            today.minusDays(1).toString(), "COMPLETED", 42000, 42000, "TIE"
+        )
+        composeTestRule.runOnIdle {
+            state = state.copy(challenges = listOf(
+                tie, tie.copy(id = "expired", status = "EXPIRED", partnerProgress = 45000, winnerUserId = "partner"),
+                tie.copy(id = "pending", status = "PENDING", winnerUserId = null)
+            ))
+        }
+        composeTestRule.onNodeWithText("Tied").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Sarah won").assertIsDisplayed()
+        composeTestRule.onNodeWithText("You won").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Active").performClick().assertIsSelected()
+        composeTestRule.onNodeWithText("No active duels").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Tied").assertDoesNotExist()
     }
 
     @Test
@@ -236,31 +350,61 @@ class NavigationComposeUiTest {
     }
 
     @Test
-    fun wireframeSpec_metricTriad_and_startChallengeSheet() {
-        var challengeLaunched = false
-
+    fun wireframeSpec_metricTriad() {
+        var opened = false
         composeTestRule.setContent {
             CoupleFitTheme {
-                com.couplefit.ui.trends.HealthTrendsScreen()
-                com.couplefit.ui.challenge.StartChallengeDialog(
-                    onDismiss = {},
-                    onStartChallenge = { _, _ -> challengeLaunched = true }
-                )
+                TrendsContent(trendsFixture(), HealthDashboardUiState(), reduceMotion = true) { opened = true }
             }
         }
 
         // Verify Metric Triad in Combined view (WF-02)
-        composeTestRule.onNodeWithText("⚡ 532 active mins").assertIsDisplayed()
-        composeTestRule.onNodeWithText("🔥 4,630 kcal burned").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Synchrony: 94% ✨").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Est. active min").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("532").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Calories (kcal)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("4,630").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Step synchrony  91%").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("You 48,200 (52%)  ·  Partner 44,200 (48%)").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Permission needed"))
+        composeTestRule.onNodeWithText("Last sync · Not yet").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Permission needed").performClick()
+        assertTrue(opened)
+    }
 
-        // Verify StartChallengeDialog bottom sheet content (WF-04)
-        composeTestRule.onNodeWithText("Start a Couple Challenge").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Steps Race").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Active Streak").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Launch Challenge 🚀").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Launch Challenge 🚀").performClick()
-        assertTrue(challengeLaunched)
+    @Test
+    fun challenges_presets_require_confirmation_and_keep_the_selected_goal_and_duration() {
+        val starts = mutableListOf<Triple<String, Long, Long>>()
+        composeTestRule.setContent {
+            CoupleFitTheme(darkTheme = false) {
+                ChallengesContent(ChallengeUiState(), reduceMotion = true) { type, goal, days ->
+                    starts.add(Triple(type, goal, days))
+                }
+            }
+        }
+        fun checkStart(label: String, goal: Long, days: Long, streak: Boolean = false) {
+            val count = starts.size
+            composeTestRule.onNodeWithText(label).performScrollTo().performClick()
+            composeTestRule.onNodeWithText("New challenge").assertIsDisplayed()
+            composeTestRule.onNodeWithText(if (streak) "Streak" else "Steps").assertIsSelected()
+            composeTestRule.onNodeWithText("$days days").assertIsDisplayed()
+            assertEquals(count, starts.size)
+            composeTestRule.onNodeWithText("Start challenge").performScrollTo().performClick()
+            composeTestRule.waitForIdle()
+            assertEquals(count + 1, starts.size)
+            assertEquals(Triple(if (streak) "ACTIVE_MINUTES_STREAK" else "STEPS_RACE", goal, days), starts.last())
+        }
+        checkStart("50k Steps Race", 50_000, 7)
+        checkStart("Active Streak", 7, 7, streak = true)
+        checkStart("Weekend Sprint", 30_000, 2)
+        checkStart("Century Duel", 100_000, 14)
+        composeTestRule.onNodeWithText("New").performClick()
+        composeTestRule.onNodeWithText("Streak").performClick()
+        composeTestRule.onNodeWithContentDescription("Streak goal")
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(14f) }
+        composeTestRule.onNodeWithText("14 days").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Start challenge").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(Triple("ACTIVE_MINUTES_STREAK", 14L, 14L), starts.last())
     }
 
     @Test
@@ -289,7 +433,6 @@ class NavigationComposeUiTest {
                     healthData = healthData,
                     reduceMotion = false
                 )
-                com.couplefit.ui.trends.HealthTrendsScreen()
             }
         }
 
@@ -297,7 +440,6 @@ class NavigationComposeUiTest {
         composeTestRule.onNodeWithText("ACTIVITY GAUGES").assertIsDisplayed()
         composeTestRule.onNodeWithText("You").assertIsDisplayed()
         composeTestRule.onNodeWithText("Emma").assertIsDisplayed()
-        composeTestRule.onNodeWithText("You: 48,200 steps (52%) • Partner: 44,200 steps (48%)").assertIsDisplayed()
     }
 
     @Test

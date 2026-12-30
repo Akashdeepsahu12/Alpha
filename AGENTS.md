@@ -5,15 +5,15 @@
 
 ## 0. Project snapshot
 
-**Alpha** (codename *CoupleFit*, `applicationId com.couplefit`) is an Android couple-fitness app. Two people pair their phones and see both of their days side by side. The build is v2.2.0 (code 7). Work on `release/v2.3.0` is unreleased.
+**Alpha** (codename *CoupleFit*, `applicationId com.couplefit`) is an Android couple-fitness app. Two people pair their phones and see both of their days side by side. The build is v2.2.0 (code 7). Work on `release/2.3.2` is unreleased.
 
 - **Stack:** Kotlin 2.0.21, Jetpack Compose (Material 3), Hilt, Room (offline-first single source of truth), DataStore, WorkManager, Glance widget, Health Connect (**read-only**), Firebase (Auth, Firestore, FCM, App Check, Crashlytics, Remote Config), optional Cloud Functions in `functions/` (TypeScript). `minSdk 29`, target 35.
-- **Backend mode:** the Firebase project is on the Spark plan, so **no Cloud Function is deployed**. The app pairs, unlinks, scores challenges and delivers nudges itself, and `firestore.rules` is the security boundary.
+- **Backend mode:** the documented Spark baseline assumes **no deployed Cloud Functions**. The app pairs, unlinks, scores challenges and delivers nudges itself, and `firestore.rules` is the security boundary.
 - **Package map:** `app/src/main/java/com/couplefit/` has `data/` (healthconnect, sensor, local, remote, repository, pairing), `domain/`, `di/`, `service/`, `widget/`, `ui/` (auth, dashboard, veri, glass, challenge, trends, hub, settings, healthconnect, components, theme, navigation).
-- **Design language:** Veri (Cobalt Shift background, charcoal surfaces, Jade for you, Magenta for your partner, Lime for together, Helvetica Neue). Tokens live in `ui/theme`, motion in `ui/veri/VeriMotion.kt`.
+- **Design language:** Veri (Cobalt Shift background, Cobalt Bloom surfaces, Jade for you, Magenta for your partner, Lime for together, Helvetica Neue). Tokens live in `ui/theme`, motion in `ui/veri/VeriMotion.kt`.
 
 ```powershell
-.\gradlew.bat testDebugUnitTest               # must pass: 293 tests, 48 suites
+.\gradlew.bat testDebugUnitTest               # all tests must pass, see EVALS.md
 .\gradlew.bat compileDebugAndroidTestKotlin   # must compile
 .\gradlew.bat lintDebug                       # 0 errors expected
 .\gradlew.bat assembleDebug
@@ -37,6 +37,8 @@ Use JDK 17 with the Gradle 8.14.9 wrapper. Keep local JDK paths out of version c
 | [`Documentation/EVALS.md`](Documentation/EVALS.md) | Quality gates, test inventory, edge cases, verification |
 | [`Documentation/PROMPTS.md`](Documentation/PROMPTS.md) | Dev-time prompts and reviewer roles (the app has no runtime LLM) |
 | [`.agents/skills/alpha-release/SKILL.md`](.agents/skills/alpha-release/SKILL.md) | How to cut a release and rebuild the README art |
+
+Open [Archify](.archify/index.html) for the screen guide and seven architecture views. [CodeBread](.codebread/CODEBREAD.md) explains its inferred links and local refresh command. Keep generated source maps local. The animation at `.diorama/` is development tooling.
 
 Retired documents (phase plans, reports, old release notes) are in git: `git show f438170:Documentation/<file>.md`.
 

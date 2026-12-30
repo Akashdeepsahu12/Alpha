@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="192dp" android:height="192dp"
+    android:viewportWidth="88" android:viewportHeight="88">
+    <group android:translateX="-10" android:translateY="-10">
+        <path android:pathData="@string/alpha_arch"
+            android:strokeWidth="4.72" android:strokeLineCap="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:startX="37" android:startY="67" android:endX="66" android:endY="39"
+                    android:startColor="@color/veri_ocean" android:endColor="@color/veri_lavender" />
+            </aapt:attr>
+        </path>
+        <path android:fillColor="@color/veri_jade"
+            android:pathData="M45.73,57.06 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+        <path android:fillColor="@color/veri_magenta"
+            android:pathData="M57.07,57.06 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+        <path android:fillColor="@color/veri_lime"
+            android:pathData="M51.16,57.06 a0.945,0.945 0 1,0 1.89,0 a0.945,0.945 0 1,0 -1.89,0 M53.05,57.06 a0.945,0.945 0 1,0 1.89,0 a0.945,0.945 0 1,0 -1.89,0 M54.95,57.06 a0.945,0.945 0 1,0 1.89,0 a0.945,0.945 0 1,0 -1.89,0" />
+    </group>
+</vector>

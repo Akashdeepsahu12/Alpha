@@ -1,8 +1,10 @@
 # Phase 6B Plan: Deep Resolution of Challenges Sub-Navigation (LOC-NAV-02) 🎯
 
+> **Archive · reviewed 2026-12-28.** The segments now read Active and Trophies. The archive uses finished challenges and the vault has an empty state. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 > **Associated Defect ID**: `LOC-NAV-02`  
-> **Source Audit**: [`Documentation/navigation_patterns_appwide_audit.md`](../../Documentation/navigation_patterns_appwide_audit.md) & [`Documentation/card-sort-analysis.md`](../../Documentation/card-sort-analysis.md) §7.2  
-> **Target Screen**: [`ChallengesScreen.kt`](../../app/src/main/java/com/couplefit/ui/challenge/ChallengesScreen.kt)  
+> **Source Audit**: `Documentation/navigation_patterns_appwide_audit.md` & `Documentation/card-sort-analysis.md` §7.2
+> **Target Screen**: [`ChallengesScreen.kt`](../../../app/src/main/java/com/couplefit/ui/challenge/ChallengesScreen.kt)
 > **Standards**: Material 3 Navigation Patterns, WCAG 2.2 Level AA, Antislop/Impeccable UI Quality
 
 ---

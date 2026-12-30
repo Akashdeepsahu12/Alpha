@@ -1,4 +1,4 @@
-// Privacy: raw signals stay on the phone, only daily totals pass the gate, and the
+// Privacy: raw signals stay on the phone, daily totals pass the gate, and the
 // partner panel shows the per-metric sharing toggles (heart rate and SpO2 are opt-in).
 import { Svg, F, C, frame, kicker, windowKeyframes, smooth, r1, EASE_IN_OUT } from '../kit.mjs';
 
@@ -7,7 +7,7 @@ export function privacy() {
   const H = 540;
   const doc = new Svg(W, H, {
     title: 'What leaves your phone',
-    label: 'Privacy: raw heart-rate samples, GPS routes and sensor events stay on your phone; only daily totals sync. Your partner sees steps, workouts and calories by default, while heart rate and SpO2 are opt-in. Read-only Health Connect access, unlink any time, delete all your data in one step.',
+    label: 'Privacy: raw heart-rate samples, GPS routes and sensor events stay on your phone; daily totals sync. Your partner sees steps, workouts and calories by default, while heart rate and SpO2 are opt-in. Read-only Health Connect access, unlink any time, request cloud data deletion.',
   });
   const fr = frame(doc, { rx: 28, flip: true });
   doc.add(kicker(doc, 'WHAT LEAVES YOUR PHONE', { x: 56, y: 66 }));
@@ -115,7 +115,7 @@ export function privacy() {
   const items = [
     ['READ-ONLY HEALTH CONNECT', (x, y) => `<path d="M${x - 9} ${y}q9-9 18 0q-9 9-18 0Z"/><circle cx="${x}" cy="${y}" r="2.6"/>`],
     ['UNLINK ANY TIME', (x, y) => `<path d="M${x - 9} ${y + 4}l5-5M${x + 9} ${y - 4}l-5 5M${x - 2} ${y - 7}v-3M${x + 2} ${y + 7}v3"/>`],
-    ['DELETE ALL YOUR DATA IN ONE STEP', (x, y) => `<path d="M${x - 7} ${y - 6}h14M${x - 2.5} ${y - 6}v-2.5h5v2.5M${x - 5.5} ${y - 6}l1 13h9l1-13"/>`],
+    ['REQUEST CLOUD DATA DELETION', (x, y) => `<path d="M${x - 7} ${y - 6}h14M${x - 2.5} ${y - 6}v-2.5h5v2.5M${x - 5.5} ${y - 6}l1 13h9l1-13"/>`],
   ];
   doc.add(`<line x1="56" y1="458" x2="${W - 56}" y2="458" stroke="${C.line}" stroke-dasharray="2 7"/>`);
   items.forEach(([label, icon], i) => {

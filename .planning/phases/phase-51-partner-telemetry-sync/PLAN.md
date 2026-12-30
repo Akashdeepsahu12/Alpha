@@ -1,7 +1,9 @@
 # Phase 51 Plan: Real-Time Partner Telemetry Synchronization & Demo Seeding Engine (`PTR-01`) 🔄👫
 
+> **Archive · reviewed 2026-12-28.** Debug sample controls still change Room. Keep them away from real couples because later sync can read those samples. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 **Milestone Version**: `v2.9.37-partner-telemetry-sync-ptr01`  
-**Governing Standard**: [`AGENTS.md`](file:///D:/Couple_fit/CoupleFit/AGENTS.md)  
+**Governing Standard**: [`AGENTS.md`](../../../AGENTS.md)
 **Target Codebase**: Android Jetpack Compose / M3 / Room / Firebase / Clean Architecture  
 **Verification Harness**: Google ARTEMIS Mobile Automation Harness on `emulator-5554`  
 

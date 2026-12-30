@@ -44,8 +44,8 @@ class DashboardComposeUiTest {
             coupleId = "cpl_test",
             type = "STEPS_RACE",
             goal = 50000,
-            start = "2026-10-21",
-            end = "2026-10-28",
+            start = java.time.LocalDate.now().toString(),
+            end = java.time.LocalDate.now().plusDays(6).toString(),
             myProgress = 32000,
             partnerProgress = 28000,
             status = "ACTIVE",
@@ -62,11 +62,12 @@ class DashboardComposeUiTest {
         }
 
         // Verify challenge type title and partner name display
-        composeTestRule.onNodeWithText("🏃 Steps Race").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Steps Race").assertIsDisplayed()
         composeTestRule.onNodeWithText("Sarah").assertIsDisplayed()
         composeTestRule.onNodeWithText("You").assertIsDisplayed()
         composeTestRule.onNodeWithText("32,000 / 50,000 steps").assertIsDisplayed()
         composeTestRule.onNodeWithText("28,000 / 50,000 steps").assertIsDisplayed()
+        composeTestRule.onNodeWithText("You lead by 4,000 steps").assertIsDisplayed()
     }
 
     @Test

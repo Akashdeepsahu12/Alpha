@@ -1,5 +1,7 @@
 ﻿# CoupleFit Milestone Roadmap 🗺️
 
+> **Archive · reviewed 2026-12-28.** Use the Alpha release history for current version numbers. The historic v2.9 milestone names below are internal planning labels. See [current plan](../Documentation/PLAN.md) and [open tasks](../Documentation/TASKS.md).
+
 ## Phase 1: Type-Safe Route Foundations (`CSA-01`)
 - **Status**: 🟢 Completed & Shipped
 - **Deliverables**: `@Serializable` routes for `Today`, `Challenges`, `HealthTrends`, `CoupleHub`, and `TopLevelDestination` enum in `CoupleFitDestinations.kt`.
@@ -29,7 +31,7 @@
   - **`IA-03`**: Deconstructed 1,007-line legacy 9-accordion monolithic `SettingsScreen.kt` into 4 cohesive composable hubs (`Partnership`, `Health Sync & Sharing`, `Experience`, `Privacy & Safety`) + persistent About & Support footer.
   - **`DataStore Persistence`**: Wired granular metric sharing toggles (`Steps`, `Workouts`, `Calories`, `Heart Rate`, `SpO2`) directly to `CoupleFitPreferencesDataStore` via `HealthConnectViewModel`.
   - **`IA-04`**: Aligned and codified documentation governance reconciling flat `Documentation/` directory with 4-folder Diataxis taxonomy in `Documentation/INDEX.md` and `phases.md`.
-  - **`IA-10`**: Authored comprehensive instrumented test suite [`SettingsHubComposeUiTest.kt`](file:///D:/Couple_fit/CoupleFit/app/src/androidTest/java/com/couplefit/ui/SettingsHubComposeUiTest.kt) testing all 4 hubs, tab switching, and unlinking dialogs.
+  - **`IA-10`**: Authored comprehensive instrumented test suite [`SettingsHubComposeUiTest.kt`](../app/src/androidTest/java/com/couplefit/ui/SettingsHubComposeUiTest.kt) testing all 4 hubs, tab switching, and unlinking dialogs.
 - **Release Tag**: `v2.3.0-ia-settings`
 
 ## Phase 6: Navigation Architecture Polish & Platform Hardening (`NAV-03`, `PLC-01`, `BCK-01`, `LOC-NAV-01`, `LOC-NAV-02`)
@@ -159,7 +161,7 @@
 ## Phase 61: Real-Time Partner Telemetry Synchronization & Firestore Pipeline Hardening (`PTR-02`, `SYNC-01`, `DAT-06`)
 - **Status**: 🟢 Completed & Shipped
 - **Deliverables**:
-  - **`PTR-02`**: Fixed Room `HealthDao` query priority to prevent dummy seed rows (`partner_1`) from overriding real paired partners (`RmkTPEUJlwYVm23evsWOj6cOpi02`). Automatically purges dummy records upon verified session linking.
+  - **`PTR-02`**: Fixed Room `HealthDao` query priority to prevent dummy seed rows (`partner_1`) from overriding real paired partners (`examplePartnerUid`). Automatically purges dummy records upon verified session linking.
   - **`SYNC-01`**: Eliminated cold-start race condition by pre-populating session state from synchronous cache, added 5s resilient timeout to all Firestore operations, and guaranteed `isSyncing = false` reset in `finally` block to prevent pull-to-refresh spinner freezes.
   - **`DAT-06`**: Restricted `seedDemoPartnerDaily` strictly to demo accounts and implemented `syncPartnerDailyFromRemote` in `PartnerRepository` supporting polymorphic timestamp parsing (`Timestamp`, `Date`, numeric, String).
   - **Test Suite**: 5-test unit suite in `PartnerTelemetrySyncTest.kt` passing 100% green (`testDebugUnitTest` 110/110 tests, `compileDebugAndroidTestKotlin` 0 errors).

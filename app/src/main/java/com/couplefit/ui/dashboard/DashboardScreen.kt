@@ -129,21 +129,16 @@ fun DashboardScreen(
     var showStartChallengeDialog by remember { mutableStateOf(false) }
     var showSyncSheet by remember { mutableStateOf(false) }
 
-    LaunchedEffect(healthData.coupleId, healthData.partnerId) {
-        challengeViewModel.observeChallenges(
-            coupleId = healthData.coupleId,
-            partnerUid = healthData.partnerId
-        )
-    }
-
     if (showStartChallengeDialog) {
         StartChallengeDialog(
             onDismiss = { showStartChallengeDialog = false },
-            onStartChallenge = { type, goal ->
+            reduceMotion = reduceMotion,
+            onStartChallenge = { type, goal, days ->
                 challengeViewModel.createChallenge(
                     coupleId = healthData.coupleId,
                     type = type,
-                    goal = goal
+                    goal = goal,
+                    durationDays = days
                 )
             }
         )
@@ -309,7 +304,7 @@ fun DashboardScreen(
                             permissionLauncher.launch(healthConnectViewModel.permissions)
                         }
                         com.couplefit.ui.dashboard.components.SyncBlockerType.SHARING_DISABLED -> {
-                            healthConnectViewModel.enableAllTelemetrySharing()
+                            healthConnectViewModel.updateShareSteps(true)
                         }
                         com.couplefit.ui.dashboard.components.SyncBlockerType.EMPTY_HUB_FEEDER_UNLINKED -> {
                             val opened = com.couplefit.util.HealthSyncIntentHelper.openPrimaryFeederApp(context)
@@ -552,7 +547,7 @@ fun DashboardScreen(
                                 )
                             }
                         }
-                        // Writes synthetic Health Connect records: a developer aid, never shipped to users.
+                        // Debug samples change Room and may be included in subsequent syncs.
                         if (com.couplefit.BuildConfig.DEBUG) Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(
                                 onClick = veriHaptic { healthConnectViewModel.writeMockData(1000L) },

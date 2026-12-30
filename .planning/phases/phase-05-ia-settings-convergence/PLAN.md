@@ -1,8 +1,10 @@
 # Milestone Phase 5 Plan: Information Architecture & Settings Hub Convergence (`IA-03`, `IA-04`, `IA-10`) 🏛️
 
+> **Archive · reviewed 2026-12-28.** The current Settings hubs are Couple, Sync, Display and Privacy. Some earlier controls remain deferred. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 > **Parent Objective**: Execute Information Architecture & Governance Convergence resolving `IA-03` (Settings 4-Hub deconstruction), `IA-04` (Documentation governance), and `IA-10` (Automated navigation & settings UI test coverage).  
-> **Governing Spec**: [`Documentation/INFORMATION_ARCHITECTURE.md`](file:///D:/Couple_fit/CoupleFit/Documentation/INFORMATION_ARCHITECTURE.md)  
-> **Master Audit**: [`Documentation/Fixinglist.md`](file:///D:/Couple_fit/CoupleFit/Documentation/Fixinglist.md) & [`Documentation/triage.md`](file:///D:/Couple_fit/CoupleFit/Documentation/triage.md)  
+> **Governing Spec**: `Documentation/INFORMATION_ARCHITECTURE.md`
+> **Master Audit**: `Documentation/Fixinglist.md` & `Documentation/triage.md`
 > **Assigned Specialists**: `code-architect`, `planner`, `kotlin-reviewer`, `a11y-architect`, `security-reviewer`, `gsd-verifier`.  
 > **Quality Gate**: `/impeccable` antislop and craft standards.
 
@@ -27,13 +29,13 @@
    - Maintain zero `.md` file deletions policy.
 
 3. **`IA-10`: Automated UI Test Harness Coverage**:
-   - Implement [`SettingsHubComposeUiTest.kt`](file:///D:/Couple_fit/CoupleFit/app/src/androidTest/java/com/couplefit/ui/SettingsHubComposeUiTest.kt) testing:
+   - Implement [`SettingsHubComposeUiTest.kt`](../../../app/src/androidTest/java/com/couplefit/ui/SettingsHubComposeUiTest.kt) testing:
      - Rendering of all 4 Settings Hub pills and smooth tab switching.
      - Hub 1 profile, partner status, and unlinking dialog behavior.
      - Hub 2 metric sharing toggles and permission launcher trigger.
      - Hub 3 theme and motion toggles.
      - Hub 4 privacy transparency navigation.
-   - Re-verify [`NavigationComposeUiTest.kt`](file:///D:/Couple_fit/CoupleFit/app/src/androidTest/java/com/couplefit/ui/NavigationComposeUiTest.kt) to guarantee zero regressions across top-level destinations.
+   - Re-verify [`NavigationComposeUiTest.kt`](../../../app/src/androidTest/java/com/couplefit/ui/NavigationComposeUiTest.kt) to guarantee zero regressions across top-level destinations.
 
 ### Deterministic Verification Bars:
 - `./gradlew.bat testDebugUnitTest` must pass with 100% success (0 regressions).

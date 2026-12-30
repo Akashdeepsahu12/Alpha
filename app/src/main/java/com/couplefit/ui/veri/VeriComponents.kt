@@ -87,6 +87,7 @@ import com.couplefit.ui.glass.layerBackdrop
 import com.couplefit.ui.glass.rememberLayerBackdrop
 import com.couplefit.ui.theme.CoupleFitHaptics
 import com.couplefit.ui.theme.VeriPalette
+import com.couplefit.ui.theme.sharedAccent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -242,7 +243,7 @@ fun CountUpText(
 fun AuraCard(
     fill: Brush,
     modifier: Modifier = Modifier,
-    core: Color = VeriPalette.Ink,
+    core: Color = VeriPalette.AuraCore,
     coreBounds: FloatArray = floatArrayOf(-0.06f, 0.04f, 1.06f, 0.96f),
     drift: Boolean = false,
     shape: Shape = VeriCardShape,
@@ -386,7 +387,8 @@ fun VeriRuler(
     modifier: Modifier = Modifier,
     valueLabel: (Int) -> String = { it.toString() },
     tickColor: Color = Color.White,
-    ticksPerStep: Int = 4
+    ticksPerStep: Int = 4,
+    reduceMotion: Boolean = false
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -405,8 +407,8 @@ fun VeriRuler(
     }
     LaunchedEffect(value) {
         val target = (value - range.first).toFloat().coerceIn(0f, max)
-        if (!dragging && pos.roundToInt() != target.roundToInt()) {
-            animate(pos, target, animationSpec = spring(0.8f, 300f)) { v, _ -> pos = v }
+        if (!dragging && settle?.isActive != true && pos.roundToInt() != target.roundToInt()) {
+            pos = target
         }
     }
 
@@ -421,8 +423,14 @@ fun VeriRuler(
                 onDragStopped = { velocity ->
                     dragging = false
                     val target = (pos - velocity / stepPx * 0.12f).roundToInt().coerceIn(0, max.toInt()).toFloat()
-                    settle = scope.launch {
-                        animate(pos, target, -velocity / stepPx, spring(0.75f, 200f)) { v, _ -> pos = v }
+                    if (reduceMotion) {
+                        pos = pos.roundToInt().toFloat()
+                    } else {
+                        settle = scope.launch {
+                            animate(pos, target, -velocity / stepPx, spring(0.75f, 200f)) { v, _ ->
+                                pos = v.coerceIn(0f, max)
+                            }
+                        }
                     }
                 }
             )
@@ -435,7 +443,8 @@ fun VeriRuler(
                     steps = (range.last - range.first - 1).coerceAtLeast(0)
                 )
                 setProgress { target ->
-                    onChange(target.roundToInt().coerceIn(range))
+                    settle?.cancel()
+                    pos = (target.roundToInt().coerceIn(range) - range.first).toFloat()
                     true
                 }
             }
@@ -611,7 +620,7 @@ enum class VeriSyncState { Idle, Syncing, Done }
 fun ConvergingWave(
     pulseKey: Any,
     modifier: Modifier = Modifier,
-    accent: Color = VeriPalette.Lime,
+    accent: Color = androidx.compose.material3.MaterialTheme.colorScheme.sharedAccent,
     reduceMotion: Boolean = false
 ) {
     var time by remember { mutableFloatStateOf(0f) }
@@ -631,14 +640,15 @@ fun ConvergingWave(
     if (!reduceMotion) LaunchedEffect(Unit) {
         while (isActive) androidx.compose.runtime.withFrameNanos { t -> time = t / 1e6f }
     }
+    val line = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
     Canvas(modifier.fillMaxWidth().height(70.dp)) {
         clipRect(right = size.width * drawIn.value) {
-            drawWave(time, kick.value, accent)
+            drawWave(time, kick.value, accent, line)
         }
     }
 }
 
-private fun DrawScope.drawWave(time: Float, kick: Float, accent: Color) {
+private fun DrawScope.drawWave(time: Float, kick: Float, accent: Color, line: Color) {
     run {
         val mx = size.width * 0.6f
         val mid = size.height / 2f
@@ -652,10 +662,10 @@ private fun DrawScope.drawWave(time: Float, kick: Float, accent: Color) {
                 if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
                 x += 3f
             }
-            drawPath(path, if (i == 0) accent else Color.White.copy(alpha = 0.4f), style = Stroke(1.dp.toPx()))
+            drawPath(path, if (i == 0) accent else line.copy(alpha = 0.4f), style = Stroke(1.dp.toPx()))
         }
         drawLine(
-            Brush.horizontalGradient(listOf(Color.White, Color.Transparent), startX = mx, endX = size.width),
+            Brush.horizontalGradient(listOf(line, Color.Transparent), startX = mx, endX = size.width),
             Offset(mx, mid), Offset(size.width, mid), 1.dp.toPx()
         )
         val tri = Path().apply {
@@ -686,11 +696,9 @@ fun VeriAmbientBackground(
     val seconds = if (reduceMotion || !ready) null else rememberInfiniteTransition(label = "Cobalt Shift")
         .animateFloat(0f, 8f, infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "flow")
     val grain = remember { grainBrush() }
-    val veil = if (isDarkTheme) Color(0xFF03081A).copy(alpha = 0.45f) else VeriPalette.Paper.copy(alpha = 0.82f)
     Canvas(modifier.graphicsLayer()) {
         val time = seconds?.value ?: 0f
-        drawIntoCanvas { silk.draw(it.nativeCanvas, size.width, size.height, time) }
-        drawRect(veil)
+        drawIntoCanvas { silk.draw(it.nativeCanvas, size.width, size.height, time, isDarkTheme) }
         // The grain tile repeats every 128 pixels, so its translation also loops exactly.
         val dx = time * 16f
         translate(dx, -dx) {
@@ -708,12 +716,14 @@ private class CobaltSilk {
     private var width = 0f
     private var height = 0f
     private val white = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
-    private val palette = run {
-        val stops = listOf(Color(0xFF03081A), Color(0xFF0B2F7A), Color(0xFF3A7FD9), Color(0xFFA9D4FF))
-        IntArray(256) { i ->
-            val index = (i / 85).coerceAtMost(2)
-            lerp(stops[index], stops[index + 1], i / 85f - index).toArgb()
-        }
+    private val dark = palette(VeriPalette.Canvas, VeriPalette.CobaltMid, VeriPalette.CobaltBright)
+    private val light = palette(VeriPalette.LightCanvas, VeriPalette.LightMid, VeriPalette.LightBlue)
+
+    // cobaltLight peaks at 0.84. Map that crest to the brightest approved background.
+    private fun palette(base: Color, mid: Color, crest: Color) = IntArray(256) { i ->
+        val level = (i / (255f * 0.84f)).coerceAtMost(1f)
+        if (level < 0.5f) lerp(base, mid, level * 2f).toArgb()
+        else lerp(mid, crest, level * 2f - 1f).toArgb()
     }
 
     // Only light coefficients are cached. Interpolate at the display's actual frame time.
@@ -732,7 +742,8 @@ private class CobaltSilk {
         }
     }
 
-    fun draw(canvas: android.graphics.Canvas, width: Float, height: Float, time: Float) {
+    fun draw(canvas: android.graphics.Canvas, width: Float, height: Float, time: Float, isDarkTheme: Boolean) {
+        val palette = if (isDarkTheme) dark else light
         if (width != this.width || height != this.height) {
             this.width = width
             this.height = height

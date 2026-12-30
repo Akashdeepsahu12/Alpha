@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.couplefit.ui.theme.CoupleFitHaptics
 import com.couplefit.ui.theme.SystemRedDark
 import com.couplefit.ui.theme.VeriPalette
+import com.couplefit.ui.theme.sharedAccent
 
 /** Display name shown everywhere the brand appears. */
 const val APP_DISPLAY_NAME = "Alpha"
@@ -125,8 +126,9 @@ fun VeriPillButton(
     icon: ImageVector? = Icons.Filled.Add,
     reduceMotion: Boolean = false
 ) {
-    val bg = if (filled) VeriPalette.Paper else MaterialTheme.colorScheme.surfaceContainer
-    val fg = if (filled) VeriPalette.Ink else MaterialTheme.colorScheme.onSurface
+    val bg = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
+    val fg = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val iconColor = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary
     val shape = RoundedCornerShape(percent = 50)
     Row(
         modifier = modifier
@@ -145,16 +147,16 @@ fun VeriPillButton(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(if (filled) VeriPalette.Ink else VeriPalette.Paper),
+                .background(if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
         ) {
             when {
                 loading -> CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,
-                    color = if (filled) VeriPalette.Paper else VeriPalette.Ink
+                    color = iconColor
                 )
-                icon != null -> Icon(icon, contentDescription = null, tint = if (filled) VeriPalette.Paper else VeriPalette.Ink, modifier = Modifier.size(20.dp))
+                icon != null -> Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -173,7 +175,7 @@ fun VeriTextAction(lead: String, action: String, onClick: () -> Unit, modifier: 
     ) {
         Text(
             text = androidx.compose.ui.text.buildAnnotatedString {
-                pushStyle(androidx.compose.ui.text.SpanStyle(color = VeriPalette.Muted)); append(lead); pop()
+                pushStyle(androidx.compose.ui.text.SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)); append(lead); pop()
                 if (lead.isNotEmpty()) append(" ")
                 pushStyle(androidx.compose.ui.text.SpanStyle(color = MaterialTheme.colorScheme.onBackground, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)); append(action); pop()
             },
@@ -225,7 +227,7 @@ fun VeriNoticeCard(
     actionLabel: String,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
-    accent: Color = VeriPalette.Lime,
+    accent: Color = MaterialTheme.colorScheme.sharedAccent,
     reduceMotion: Boolean = false
 ) {
     val shape = RoundedCornerShape(28.dp)
@@ -234,7 +236,7 @@ fun VeriNoticeCard(
             .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, VeriPalette.Hairline, shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .padding(start = 18.dp, top = 16.dp, bottom = 16.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -243,19 +245,19 @@ fun VeriNoticeCard(
         Column(Modifier.weight(1f)) {
             Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
             Spacer(Modifier.height(4.dp))
-            Text(body, color = VeriPalette.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
         }
         Spacer(Modifier.width(10.dp))
         Box(
             modifier = Modifier
                 .heightIn(min = 44.dp)
                 .clip(RoundedCornerShape(percent = 50))
-                .background(VeriPalette.Paper)
+                .background(MaterialTheme.colorScheme.primary)
                 .veriPress(onClickLabel = actionLabel, reduceMotion = reduceMotion, onClick = onAction)
                 .padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(actionLabel, color = VeriPalette.Ink, fontSize = 14.sp)
+            Text(actionLabel, color = MaterialTheme.colorScheme.onPrimary, fontSize = 14.sp)
         }
     }
 }
@@ -332,11 +334,11 @@ fun VeriSegmented(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(shape)
-                        .veriPress(onClickLabel = label, reduceMotion = reduceMotion) { if (!isOn) onSelect(i) }
                         .semantics {
                             role = androidx.compose.ui.semantics.Role.Tab
                             this.selected = isOn
-                        },
+                        }
+                        .veriPress(onClickLabel = label, reduceMotion = reduceMotion) { if (!isOn) onSelect(i) },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(

@@ -3,6 +3,7 @@ package com.couplefit.ui.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -12,14 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-// Veri: neutral greys only, so no Material purple tint leaks into sheets, chips or cards.
-// Primary is Veri's cream "paper" pill with ink text (its "Start tracking" control); colour
-// (jade, magenta, ocean, lime) is reserved for data, as in the Veri study.
+// Cobalt Bloom uses ink on bright fills and white on the deeper light-theme accents.
 // Internal so the contrast tests can measure what each theme draws.
 internal val DarkColorScheme = darkColorScheme(
     primary = VeriPalette.Paper,
@@ -27,8 +27,8 @@ internal val DarkColorScheme = darkColorScheme(
     primaryContainer = VeriPalette.SurfaceHigh,
     onPrimaryContainer = VeriPalette.Paper,
     secondary = VeriPalette.Magenta,
-    onSecondary = Color.White,
-    secondaryContainer = VeriPalette.SurfaceHigh,  // tonal buttons/chips read as Veri charcoal pills
+    onSecondary = VeriPalette.Ink,
+    secondaryContainer = VeriPalette.SurfaceHigh,
     onSecondaryContainer = VeriPalette.Paper,
     tertiary = VeriPalette.Lavender,
     onTertiary = VeriPalette.Ink,
@@ -39,49 +39,53 @@ internal val DarkColorScheme = darkColorScheme(
     surface = VeriPalette.Surface,
     onSurface = VeriPalette.Paper,
     surfaceVariant = VeriPalette.SurfaceHigh,
-    onSurfaceVariant = Color(0xFFC4C6CC), // Keep small labels readable across the brightest silk folds.
+    onSurfaceVariant = VeriPalette.Muted, // Keep small labels readable across the brightest silk folds.
     surfaceTint = Color.Transparent,
-    surfaceContainerLowest = Color(0xFF101010),
-    surfaceContainerLow = Color(0xFF1A1A1A),
+    surfaceContainerLowest = Color(0xFF080F2B),
+    surfaceContainerLow = Color(0xFF0C1434),
     surfaceContainer = VeriPalette.Surface,
     surfaceContainerHigh = VeriPalette.SurfaceHigh,
-    surfaceContainerHighest = Color(0xFF2E2E2E),
+    surfaceContainerHighest = Color(0xFF233462),
     inverseSurface = VeriPalette.Paper,
     inverseOnSurface = VeriPalette.Canvas,
-    outline = Color(0x40ECE9E0),
+    outline = Color(0x40FAF7EE),
     outlineVariant = VeriPalette.Hairline,
     error = SystemRedDark,
-    onError = TextPrimaryDark
+    onError = VeriPalette.Ink
 )
 
 internal val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF2F6B4F),
+    primary = Color(0xFF193683),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD3E8DB),
-    onPrimaryContainer = Color(0xFF173A2A),
-    secondary = VeriPalette.Magenta,
+    primaryContainer = Color(0xFFDBE5FF),
+    onPrimaryContainer = Color(0xFF0D265D),
+    secondary = VeriPalette.LightMagenta,
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFF3DBE9),
     onSecondaryContainer = Color(0xFF5A0F38),
-    tertiary = Color(0xFF7A4F73),
+    tertiary = VeriPalette.LightJade,
     onTertiary = Color.White,
-    background = VeriPalette.Paper,
-    onBackground = VeriPalette.Canvas,
-    surface = Color(0xFFF4F2EC),
-    onSurface = VeriPalette.Canvas,
-    surfaceVariant = Color(0xFFE2DFD6),
-    onSurfaceVariant = Color(0xFF45433E),
-    surfaceTint = Color(0xFF2F6B4F),
+    background = VeriPalette.LightCanvas,
+    onBackground = VeriPalette.LightInk,
+    surface = Color(0xFFFFFCF6),
+    onSurface = VeriPalette.LightInk,
+    surfaceVariant = Color(0xFFE2E6F7),
+    onSurfaceVariant = Color(0xFF39466C),
+    surfaceTint = Color(0xFF193683),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF7F5F0),
-    surfaceContainer = Color(0xFFF1EFE9),
-    surfaceContainerHigh = Color(0xFFEBE9E2),
-    surfaceContainerHighest = Color(0xFFE5E2DA),
+    surfaceContainerLow = Color(0xFFF9F9FF),
+    surfaceContainer = Color(0xFFFFFEF6),
+    surfaceContainerHigh = VeriPalette.LightMid,
+    surfaceContainerHighest = Color(0xFFE4E9FC),
     outline = Color(0x40121212),
     outlineVariant = Color(0x22121212),
-    error = SystemRedLight,
+    error = SystemRedDeepLight,
     onError = Color.White
 )
+
+// Shared progress on the page. Dark gradient cards keep the bright signal in both modes.
+internal val ColorScheme.sharedAccent: Color
+    get() = if (background.luminance() > 0.5f) VeriPalette.LightLime else VeriPalette.Lime
 
 @Composable
 fun CoupleFitTheme(

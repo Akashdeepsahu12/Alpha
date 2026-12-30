@@ -134,19 +134,6 @@ class CoupleFitPreferencesDataStore @Inject constructor(
         updateSharingPreference(KEY_SHARE_SPO2, enabled, uid)
     }
 
-    suspend fun updateAllSharingPreferences(prefs: MetricSharingPreferences, uid: String? = null) {
-        context.coupleFitDataStore.edit { preferences ->
-            preferences[KEY_SHARE_STEPS] = prefs.shareSteps
-            preferences[KEY_SHARE_WORKOUTS] = prefs.shareWorkouts
-            preferences[KEY_SHARE_CALORIES] = prefs.shareCalories
-            preferences[KEY_SHARE_HR] = prefs.shareHr
-            preferences[KEY_SHARE_SPO2] = prefs.shareSpo2
-        }
-        if (!uid.isNullOrBlank()) {
-            mirrorSharingPreferencesToFirestore(uid)
-        }
-    }
-
     suspend fun mirrorSharingPreferencesToFirestore(uid: String) {
         try {
             val currentPrefs = getSharingPreferences()
@@ -157,19 +144,6 @@ class CoupleFitPreferencesDataStore @Inject constructor(
         } catch (e: Exception) {
             Timber.w(e, "Failed to mirror sharing preferences to Firestore")
         }
-    }
-
-    suspend fun enableAllTelemetrySharing(uid: String? = null) {
-        updateAllSharingPreferences(
-            MetricSharingPreferences(
-                shareSteps = true,
-                shareWorkouts = true,
-                shareCalories = true,
-                shareHr = true,
-                shareSpo2 = true
-            ),
-            uid
-        )
     }
 
     suspend fun mirrorSyncDiagnosticsToFirestore(

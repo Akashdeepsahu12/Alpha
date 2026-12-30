@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="veri_canvas">#FF161616</color>
+    <color name="veri_canvas">#FF050A21</color>
+    <color name="veri_ocean">#497FFF</color>
+    <color name="veri_lavender">#BD88FF</color>
+    <color name="veri_jade">#78E1BD</color>
+    <color name="veri_magenta">#FF78BC</color>
+    <color name="veri_lime">#E3FF56</color>
 </resources>

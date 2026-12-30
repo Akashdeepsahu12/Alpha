@@ -16,13 +16,7 @@ import org.junit.Test
 import java.io.File
 import java.util.Date
 
-/**
- * Validates Phase 5 security contracts:
- * 1. Zero-trust client enforcement (Cloud Functions only for linking, scoring, milestones).
- * 2. Firestore rules constraints (read-only client access for challenges, milestones, and partnerId immutability).
- * 3. Daily aggregate upload sanitization (no raw vital data or unauthorized parameters).
- * 4. Challenge and Milestone domain contract models.
- */
+/** Source contracts for Spark rules, optional TypeScript handlers and aggregate payloads. */
 class SecurityContractTest {
 
     private fun resolveProjectFile(path: String): File {
@@ -82,19 +76,29 @@ class SecurityContractTest {
 
     @Test
     fun firebaseFunctions_containRequiredServerSideHandlers() {
-        val functionsFile = resolveProjectFile("firebase/functions/index.js")
-        val content = functionsFile.readText()
+        val content = resolveProjectFile("functions/src/index.ts").readText()
+        val handlers = listOf(
+            "createInvite", "redeemInvite", "unlinkCouple", "deleteUserData",
+            "onDailyAggregateUpdated", "onNudgeCreated", "evaluateChallengesScheduled", "evaluateChallengesNow"
+        )
+        handlers.forEach { name ->
+            assertTrue("Missing handler $name", content.contains("export const $name = functions."))
+        }
+    }
 
-        // 1. Partner linking callable functions
-        assertTrue("Must export requestPartnerLink", content.contains("exports.requestPartnerLink"))
-        assertTrue("Must export acceptPartnerLink", content.contains("exports.acceptPartnerLink"))
-        assertTrue("Must export unlinkPartner", content.contains("exports.unlinkPartner"))
+    @Test
+    fun stepSharingAction_onlyResumesSteps() {
+        val dashboard = resolveProjectFile("app/src/main/java/com/couplefit/ui/dashboard/DashboardScreen.kt").readText()
+        val action = dashboard.substringAfter("SyncBlockerType.SHARING_DISABLED ->").substringBefore("}")
+        assertEquals("healthConnectViewModel.updateShareSteps(true)", action.trim().removePrefix("{").trim())
+    }
 
-        // 2. Challenge scoring & milestone detection trigger
-        assertTrue("Must export onDailyAggregateUpdated", content.contains("exports.onDailyAggregateUpdated"))
-
-        // 3. Critical alert notification trigger
-        assertTrue("Must export onCriticalAlertCreated", content.contains("exports.onCriticalAlertCreated"))
+    @Test
+    fun healthConnect_staysReadOnly() {
+        val manifest = resolveProjectFile("app/src/main/AndroidManifest.xml").readText()
+        assertFalse(manifest.contains("android.permission.health.WRITE_"))
+        val manager = resolveProjectFile("app/src/main/java/com/couplefit/data/healthconnect/HealthConnectManager.kt")
+        assertFalse(manager.readText().contains("insertRecords("))
     }
 
     @Test

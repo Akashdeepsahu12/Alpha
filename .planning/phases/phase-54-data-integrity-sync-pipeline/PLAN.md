@@ -1,7 +1,9 @@
 # Phase 54 Milestone Plan: Data Integrity, Room SSOT & Background Sync Pipeline
 
+> **Archive · reviewed 2026-12-28.** Room v4 caches aggregates. The six-hour worker has network and battery constraints and can miss returned failures. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 **Target Milestone**: v2.9.40  
-**Status**: IN EXECUTION  
+**Status**: Historical plan
 **Associated Defect IDs**: `DAT-01`, `DAT-04`, `DAT-02`, `DAT-05`, `WRK-01`, `HC-02`, `PERF-01`  
 
 ---

@@ -8,7 +8,7 @@ export const CHAPTERS = [
   { slug: 'features', word: 'FEATURES', title: 'Everything you share', sub: '…and nothing you don’t want to.' },
   { slug: 'pairing', word: 'PAIRING', title: 'Pair in seconds', sub: 'A code, a QR scan, or a tap of two phones.' },
   { slug: 'architecture', word: 'ARCHITECTURE', title: 'How it works', sub: 'Offline-first, with one source of truth.' },
-  { slug: 'privacy', word: 'PRIVACY', title: 'Your data stays yours', sub: 'Read-only health access. Daily totals only.' },
+  { slug: 'privacy', word: 'PRIVACY', title: 'Your data stays yours', sub: 'Health access, sharing and its limits.' },
   { slug: 'stack', word: 'TECH STACK', title: 'Built with', sub: 'Kotlin, Jetpack Compose and Firebase.' },
   { slug: 'install', word: 'INSTALL', title: 'Get the APK', sub: 'Sideload it on Android 10 or newer.' },
   { slug: 'build', word: 'BUILD', title: 'Build from source', sub: 'Clone it, add Firebase, run Gradle.' },

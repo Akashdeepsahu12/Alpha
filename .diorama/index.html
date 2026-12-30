@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ASCII Diorama • Codebase Reactor</title>
+  <title>Alpha · Live diorama</title>
+  <link rel="icon" href="data:,">
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -148,6 +149,14 @@
       opacity: 1;
       transition: opacity 0.05s ease-in;
     }
+    .hud-btn { min-height: 44px; font-size: 12px; }
+    .hud-controls { flex-wrap: wrap; }
+    #hud-overlay { right: 16px; }
+    .paused .live-dot { animation: none; }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+      #flash-overlay { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -157,14 +166,14 @@
   <div id="hud-overlay">
     <div class="hud-card">
       <div class="hud-header">
-        <div><span class="live-dot"></span>CODEBASE DIORAMA REACTOR</div>
+        <div><span class="live-dot"></span>ALPHA · LIVE DIORAMA</div>
         <span id="pulse-badge">0 PULSES</span>
       </div>
       <div class="hud-title">Living ASCII Miniature</div>
       <div class="hud-meta">
-        Watching: <span style="color:#4cd5ff">CoupleFit Codebase</span><br>
+        Watching: <span style="color:#4cd5ff">Alpha workspace</span><br>
         Diorama: Red Torii Path • Turquoise Sea • Walking Fox<br>
-        Status: <span id="sync-status" style="color:#00ffaa">Connected to file watcher</span>
+        Status: <span id="sync-status" style="color:#00ffaa">Connecting…</span>
       </div>
       <div class="hud-controls">
         <button class="hud-btn" id="btn-simulate">⚡ Simulate Pulse [C]</button>
@@ -185,7 +194,15 @@
     </div>
   </div>
 
-  <script type="module" src="./build/main.js"></script>
+  <script type="module">
+    if (location.protocol === 'file:') {
+      document.getElementById('sync-status').textContent = 'Start node .diorama/serve.mjs from Alpha, then open http://127.0.0.1:5173/';
+      const live = 'http://127.0.0.1:5173/';
+      if (await fetch(live, {mode: 'no-cors'}).catch(() => null)) location.replace(live);
+    } else {
+      await import('./build/main.js');
+    }
+  </script>
 </body>
 </html>
 

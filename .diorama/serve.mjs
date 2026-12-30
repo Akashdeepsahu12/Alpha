@@ -61,6 +61,9 @@ const broadcastCodeChange = (relativePath) => {
 // File Watcher on projectRoot
 const ignoredPatterns = [
   /node_modules/,
+  /(^|\/)graphify-out\//,
+  /^functions\/lib\//,
+  /(^|\/)(google-services\.json|local\.properties|keystore\.properties|\.env.*|.*\.(jks|keystore))$/i,
   /(^|[\\/])\.git([\\/]|$)/,
   /(^|[\\/])\.diorama([\\/]|$)/,
   /(^|[\\/])\.diorama_src([\\/]|$)/,
@@ -111,15 +114,20 @@ const MIME = {
 };
 
 const server = http.createServer(async (req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
+  const url = req.url.split('?')[0];
+  const host = req.headers.host;
+  if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(host) ||
+      (url.startsWith('/api/') && req.headers.origin && req.headers.origin !== `http://${host}`)) {
+    res.writeHead(403).end();
+    return;
+  }
 
   // Server-Sent Events Endpoint
   if (url === '/api/code-events') {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache, no-transform',
-      'Connection': 'keep-alive',
-      'Access-Control-Allow-Origin': '*'
+      'Connection': 'keep-alive'
     });
     res.write(`data: {"type":"connected","message":"Watching codebase for reactions"}\n\n`);
     clients.add(res);
@@ -145,7 +153,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   const p = path.join(dioramaDir, url === '/' ? 'index.html' : url);
-  if (!p.startsWith(dioramaDir) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
+  const allowed = ['/', '/index.html', '/build/main.js'].includes(url) ||
+    /^\/assets\/(models|tex)\/[\w-]+\.(jpg|glb)$/.test(url);
+  if (!allowed || !fs.existsSync(p)) {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     return res.end('404 Not Found');
   }
@@ -162,7 +172,7 @@ server.listen(port, '127.0.0.1', () => {
   console.log(`🌸 ASCII DIORAMA CODEBASE REACTOR ONLINE`);
   console.log(`   URL: http://127.0.0.1:${port}/`);
   console.log(`   • Responsive Monospace Tilt-Shift Miniature`);
-  console.log(`   • Real-Time File Watcher on CoupleFit Codebase`);
+  console.log(`   • Real-Time File Watcher on Alpha workspace`);
   console.log(`   • Space = Pause/Resume | C = Simulate Code Pulse`);
   console.log(`========================================================\n`);
 });

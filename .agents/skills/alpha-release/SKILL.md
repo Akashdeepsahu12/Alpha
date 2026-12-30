@@ -14,7 +14,7 @@ Claude Code does not auto-discover `.agents/skills/`. Read this file and follow 
 - On branch `alpha`, working tree understood (`git status`). Do not release over unrelated uncommitted work.
 - `keystore.properties` exists in the repo root (gitignored) and points at `~/.couplefit/couplefit-release.jks`. **Without it the APK is unsigned and unusable.** Never read, print or commit it.
 - The emulator `emulator-5554` is running and signed in. Never unlink its pair.
-- Decide the version: patch for fixes, minor for features. Current: `2.1.0`, `versionCode 6` (increase `versionCode` by 1 every release).
+- Decide the version: patch for fixes, minor for features. Read the current values from `app/build.gradle.kts`. The December 2026 baseline is `2.2.0`, `versionCode 7` (increase `versionCode` by 1 every release).
 - The GitHub CLI is installed (`C:\Program Files\GitHub CLI\gh.exe`, from `winget install GitHub.cli`) and signed in (`gh auth status`). If it is not signed in, the owner runs `gh auth login --web`. Never handle the token.
 
 ## Steps
@@ -80,7 +80,7 @@ Claude Code does not auto-discover `.agents/skills/`. Read this file and follow 
 
 ## README artwork
 
-Every image in the README is an animated SVG generated from `.github/readme/src/` (Node 18 or newer, no npm packages). Never hand-edit an SVG: change the source and rebuild.
+The animated README artwork comes from `.github/readme/src/` (Node 18 or newer, no npm packages). Never hand-edit an SVG: change the source and rebuild.
 
 ```powershell
 node .github/readme/src/build.mjs              # every scene

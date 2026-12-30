@@ -113,7 +113,6 @@ class PartnerRepositoryImpl @Inject constructor(
             lastUpdated = System.currentTimeMillis()
         )
         healthDao.insertPartnerDaily(entity)
-        Timber.d("Updated partner test steps in Room: $updatedSteps for $partnerId")
     }
 
     override fun getCombinedDashboardFlow(
@@ -264,7 +263,6 @@ class PartnerRepositoryImpl @Inject constructor(
                         val entity = parsePartnerDaily(docId, partnerUid, dateStr, snapshot.data)
                         foundDaily = entity
                         matchedRoom = room
-                        Timber.d("Found partner daily with Source.SERVER in couples/$room/daily/$docId (steps: ${entity.steps})")
                         break
                     }
                 } catch (e: Exception) {
@@ -305,7 +303,6 @@ class PartnerRepositoryImpl @Inject constructor(
                             val entity = parsePartnerDaily(yesterdayDocId, partnerUid, yesterdayStr, snapshot.data)
                             foundDaily = entity
                             matchedRoom = room
-                            Timber.d("Found partner yesterday daily in couples/$room/daily/$yesterdayDocId (steps: ${entity.steps})")
                             break
                         }
                     } catch (e: Exception) {
@@ -396,7 +393,6 @@ class PartnerRepositoryImpl @Inject constructor(
                 launch {
                     try {
                         healthDao.insertPartnerDaily(partnerDaily)
-                        Timber.d("Cached partner daily doc to Room via snapshot: $docId (steps: ${partnerDaily.steps})")
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

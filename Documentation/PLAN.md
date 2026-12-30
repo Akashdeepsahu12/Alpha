@@ -9,10 +9,20 @@
 | | |
 | :-- | :-- |
 | **Current release** | **v2.2.0**, December 17, 2026 (`versionCode 7`), on [GitHub Releases](https://github.com/Akashdeepsahu12/Alpha/releases) |
-| **Working branch** | `release/v2.3.0`. The app still declares v2.2.0 (code 7). |
-| **Backend** | Firebase project `couplefit-6053a` on the Spark plan. No Cloud Function is deployed. |
-| **Quality** | 291 unit tests in 47 suites pass at v2.2.0. `lintDebug` 0 errors, 179 warnings. CI green since 2026-12-02. |
+| **Working branch** | `release/2.3.2`. The app still declares v2.2.0 (code 7). |
+| **Backend** | The documented Spark setup uses direct Firestore access. Production deployment was not inspected. |
+| **Quality** | See [Evals](EVALS.md) for the December 30 Android checks. Release-specific evidence follows below. |
 | **Next release** | Not scheduled. Candidates are in §5. |
+
+### Unreleased work · 2026-12-30
+
+Trends now compares daily and monthly step history for both people or either person. Challenges uses one listener per linked session. The shared dock updates its tint when the theme changes. The [release blockers](TASKS.md) include missing partner fields that can appear as recorded zeroes.
+
+### Unreleased work · 2026-12-28
+
+The [design guide](../.archify/index.html) covers four screens and seven technical views. [CodeBread](../.codebread/CODEBREAD.md) connects source, traces and Hilt bindings. The local diorama watches edits independently of Android.
+
+The audit removed the obsolete JavaScript backend, unused dependencies, unused manifest declarations, sensitive debug logs and a debug Health Connect write attempt. Resuming steps preserves other sharing choices. Remaining blockers include consent, account isolation, incomplete erasure and synthetic tablet readings. Review [Tasks](TASKS.md) before a release.
 
 ### Unreleased work · 2026-12-22
 
@@ -130,13 +140,13 @@ Commit style: conventional (`feat(scope):`, `fix(scope):`, `docs:`, `chore(relea
 
 Ordered by value to a real couple using the app. Each row maps to open items in [TASKS.md](TASKS.md).
 
-### Now (small, high value, no UI decision needed)
+### Now
 
 | Item | Why |
 | :-- | :-- |
-| Fix `SecurityContractTest` to read `functions/src/index.ts`, then remove the legacy `firebase/functions/` copy | The test guards code that is not deployed |
-| Remove the unused Haze dependency and Samsung manifest leftovers | Smaller APK, fewer permissions to explain |
-| Purge ex-partner data on unlink (`PAIR-BH-06`), drop the signed-in email log (`AUTH-LOG-01`) | Privacy |
+| Enforce calorie and step consent across daily and diagnostic writes | Prevent unrequested sharing |
+| Replace synthetic tablet readings and false Hub delivery feedback | Keep both partners’ views truthful |
+| Scope local rows by session and clear stale partner data on unlink | Prevent reuse across accounts |
 | Rethrow `CancellationException` (`AUTH-CO-01`, `CO-CANCEL-02`) | Correctness |
 | Update the stale test label (`TEST-STALE-02`) | The instrumented test would fail on a device |
 
@@ -151,7 +161,7 @@ Ordered by value to a real couple using the app. Each row maps to open items in 
 
 | Item | Decision needed |
 | :-- | :-- |
-| Move Firebase to the Blaze plan and deploy `functions/` | Closes the redeem-guessing risk (`SPK-01`) and gives closed-app pushes. Cost and billing are the owner's call. |
+| Move Firebase to the Blaze plan and deploy `functions/` | Enables closed-app pushes. Enforcing the limiter also requires closing direct redemption (`SPK-01`). Cost and billing are the owner's call. |
 | Hidden settings (`SET-FAKE-02`): notifications, units, biometric lock, JSON export, sync cadence | Which comes first |
 | Trophies (`TROPHY-01`) | What counts as a trophy |
 | Pairing accessibility and polish (`PAIR-A11Y-01` to `05`, `PAIR-NAV-01`) | Some are visible changes, so they are asked in one batch |
@@ -160,6 +170,6 @@ Ordered by value to a real couple using the app. Each row maps to open items in 
 - Two-phone NFC and torch verification on real hardware (`PAIR-VER-01`).
 - App-wide backdrop refraction (`GLASS-01`, `GLASS-06`).
 - Dependency upgrades: Credential Manager, `googleid`, Firebase BoM 34+ (`DEP-AUTH-01`).
-- Lint warning triage (`LINT-WARN-01`, 179 warnings) and Room schema export.
+- Lint warning triage (`LINT-WARN-01`) and Room schema export.
 - Medication tracking, only with a real data model (`MED-01`).
-- Split the largest files (`HealthConnectViewModel` 834 lines, `FirebaseAuthManager` 708).
+- Split large view models and authentication managers when their responsibilities next change.

@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.couplefit.ui.theme.VeriPalette
+import com.couplefit.ui.theme.sharedAccent
 import kotlinx.coroutines.delay
 
 private val ValueStyle @Composable get() = MaterialTheme.typography.headlineLarge.copy(
@@ -157,15 +158,15 @@ fun CouplePulseGrid(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             VeriRise(2, reduceMotion, Modifier.weight(1f)) {
                 MetricAura(
-                    label = "You", fill = Brush.linearGradient(listOf(VeriPalette.Jade, VeriPalette.Jade)),
+                    label = "You", fill = Brush.linearGradient(listOf(VeriPalette.JadeStart, VeriPalette.JadeEnd)),
                     value = userSteps.toDouble(), unit = "steps", replayKey = replay[1],
                     reduceMotion = reduceMotion, onTap = { bump(1) }
                 ) { MarkerBar(userProgress, replay[1], reduceMotion) }
             }
             VeriRise(3, reduceMotion, Modifier.weight(1f)) {
                 MetricAura(
-                    label = pName, fill = Brush.linearGradient(listOf(VeriPalette.Lavender, VeriPalette.Lavender)),
-                    core = Color(0xFFB30F6D), coreBounds = floatArrayOf(0.08f, 0f, 0.92f, 1f),
+                    label = pName, fill = Brush.linearGradient(listOf(VeriPalette.BerryStart, VeriPalette.Lavender)),
+                    coreBounds = floatArrayOf(0.08f, 0f, 0.92f, 1f),
                     value = partnerSteps.toDouble(), unit = "steps", replayKey = replay[2],
                     valueOverride = if (partnerSyncNote != null) "—" else null,
                     // One sentence for TalkBack; the visible note below is hidden from it so it isn't read twice.
@@ -203,7 +204,7 @@ fun CouplePulseGrid(
             VeriRise(5, reduceMotion, Modifier.weight(1f)) {
                 MetricAura(
                     label = "Active", fill = Brush.linearGradient(listOf(VeriPalette.Spike, VeriPalette.Spike)),
-                    core = Color(0xFF3247EA), coreBounds = floatArrayOf(0.45f, 0.1f, 1.2f, 0.9f), drift = true,
+                    coreBounds = floatArrayOf(0.45f, 0.1f, 1.2f, 0.9f), drift = true,
                     value = activeMinutes.toDouble(), unit = "min", replayKey = replay[4],
                     reduceMotion = reduceMotion, onTap = { bump(4) }
                 ) {
@@ -228,7 +229,7 @@ private fun MetricAura(
     replayKey: Int,
     reduceMotion: Boolean,
     onTap: () -> Unit,
-    core: Color = VeriPalette.Ink,
+    core: Color = VeriPalette.AuraCore,
     coreBounds: FloatArray = floatArrayOf(-0.06f, 0.04f, 1.06f, 0.96f),
     drift: Boolean = false,
     trailing: String? = null,
@@ -271,6 +272,7 @@ private fun MetricAura(
 
 @Composable
 private fun LivePill(label: String, isSyncing: Boolean, reduceMotion: Boolean, onClick: () -> Unit) {
+    val signal = MaterialTheme.colorScheme.sharedAccent
     val t = rememberInfiniteTransition(label = "live")
     val ping by if (reduceMotion) remember { mutableStateOf(0f) } else t.animateFloat(
         0f, 1f, infiniteRepeatable(tween(if (isSyncing) 700 else 1800)), label = "ping"
@@ -289,8 +291,8 @@ private fun LivePill(label: String, isSyncing: Boolean, reduceMotion: Boolean, o
             Modifier
                 .size(8.dp)
                 .drawBehind {
-                    drawCircle(VeriPalette.Lime.copy(alpha = 0.5f * (1f - ping)), radius = size.minDimension / 2f * (1f + 2.2f * ping))
-                    drawCircle(VeriPalette.Lime)
+                    drawCircle(signal.copy(alpha = 0.5f * (1f - ping)), radius = size.minDimension / 2f * (1f + 2.2f * ping))
+                    drawCircle(signal)
                 }
         )
         Spacer(Modifier.width(8.dp))
@@ -310,7 +312,7 @@ internal fun MarkerBar(progress: Float, replayKey: Int, reduceMotion: Boolean) {
     Canvas(Modifier.fillMaxWidth().height(16.dp)) {
         val y = size.height * 0.7f
         drawLine(
-            Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFF08A7A), Color(0xFFE23B3B))),
+            Brush.horizontalGradient(listOf(Color.Transparent, VeriPalette.JadeEnd, VeriPalette.Jade)),
             Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), StrokeCap.Round
         )
         val px = size.width * x

@@ -1,6 +1,6 @@
 # Product Requirements
 
-> Status as of v2.0.3 (2026-12-02), checked against the code at commit `f438170`.
+> Reviewed the working tree on 2026-12-28. `app/build.gradle.kts` still declares 2.2.0 (code 7). The branch name `release/2.3.2` does not establish a shipped version.
 > How it is built: [ARCHITECTURE.md](ARCHITECTURE.md). How it looks: [DESIGN.md](DESIGN.md). What is left: [TASKS.md](TASKS.md). Trust model: [SECURITY.md](SECURITY.md).
 
 ## 1. Summary
@@ -23,32 +23,43 @@ Out of scope users: groups, friends, coaches, clinicians, and anyone who wants a
 
 1. **Read-only health access.** Alpha never writes to Health Connect.
 2. **You choose what your partner sees.** Steps, workouts and calories are shared by default. Heart rate and SpO₂ are off until the user turns them on.
-3. **Daily totals only leave the phone.** Raw samples, GPS routes and sensor events stay local.
-4. **Offline first.** Every screen reads the local database. The network only syncs it.
+3. **Share health aggregates only.** Keep individual samples and sensor events on the device. Do not collect GPS routes.
+4. **Offline first.** Keep cached health history readable without connectivity. Show when a network operation is pending or failed.
 5. **No switches that lie.** A control appears only when it does something.
 6. **Honest numbers.** Missing is "—". Old is "Last synced <date>". Never a made-up zero or invented history.
 7. **Relational, not surveilling.** Two people, one pulse. No rankings, shaming or streak guilt.
 
 ## 4. Scope
 
-### In scope (shipped in v2.0.3)
+### In scope
+
+These are acceptance criteria. The implementation gaps below must be checked before making promises to users.
 
 | Area | Requirement | Acceptance |
 | :-- | :-- | :-- |
-| **Sign-in** | Google sign-in through Credential Manager, plus a guest/demo mode | A user reaches the pairing step. A cancelled sign-in is not an error (known gap `AUTH-UX-01`). |
-| **Pairing** | Invite code, link, QR (scan or gallery) and NFC tap all complete the same link | A pending 6-digit code expires after 24 h. A couple has at most 2 members. The same parser accepts every form. A link prefills and needs a confirm tap. |
+| **Launch** | A fresh launcher start plays the skippable Path intro. | A pending invite or disabled system animation bypasses it. Reduce Motion uses a 160 ms fade. |
+| **Sign-in** | Google sign-in through Credential Manager or Start as guest | Google users without a partner reach pairing. Guests can explore sample data. A cancelled sign-in is not an error (known gap `AUTH-UX-01`). |
+| **Pairing** | Invite code, link, QR (scan or gallery) and NFC tap complete the same link | A pending six-digit code expires after 24 h. A couple has at most two members. Validate each input before redemption. Links and QR scans prefill and require confirmation. |
 | **Unlink and re-pair** | One action to leave. "Switch partner" asks the user to type `UNLINK`, then opens the pairing page. | Both profiles lose the link atomically. |
-| **Health ingestion** | Steps, active minutes, calories, heart rate and SpO₂ from Health Connect (Changes API). The step sensor is a fallback. | A phone and watch never double-count steps. A reboot never lowers the day's total. |
+| **Health ingestion** | Read steps, total calories, heart rate and SpO₂ from Health Connect. Use the step sensor as a fallback. | Avoid double counting phone and watch steps. Label active minutes as an estimate from steps, capped at 180 minutes per day. |
 | **Today** | Combined steps as a large live counter with You / Together / Partner toggles, a live waveform, the couple pulse grid, couple pace vs yesterday, slide to cheer | Partner values are shown only if dated today. An older record shows "Last synced <date>". Missing shows "—". |
 | **Metric detail** | Full-screen seven-day graph comparing You and Partner, with 7-day total, daily average and days ahead | Scrolling a page never scrubs the graph. |
-| **Trends** | Weekly view, Health Connect status and last sync time | Status reflects the real permission and sync state. |
+| **Trends** | Compare activity together or individually over 1, 7, 30 or 365 days. Open Health Connect from the status row. | Show gaps for absent days and calculate individual averages over recorded days. Show the last sync and actual permission state. |
 | **Challenges** | Steps race, total-steps goal and active-minute streak, with past duels | Progress comes from both people's daily totals and is never written by a client. Only finished duels appear, with wins, losses and ties. |
+| **Challenge setup** | Review a 50,000-step race in seven days, 30,000 in two, 100,000 in fourteen, or seven active days at 30 minutes per day. | Only confirmation starts a duel. Both dates count. Streak windows allow at least seven days and expand with longer goals. |
 | **Couple Hub** | Partner profile and birthday, sharing card mirroring the real switches, milestones | The sharing card shows exactly what the switches say. Milestones are server-awarded (functions only). |
 | **Nudge** | One swipe sends a cheer | The partner sees it live in the app. With functions deployed it also reaches a closed app by push. |
 | **Widget** | Home-screen Glance widget with both rings | Reads local data only, never the network. |
-| **Settings and privacy** | Per-metric sharing, appearance, reduce motion, glass switch, data transparency screen, delete my data | Each control that is visible works. |
+| **Settings and privacy** | Per-metric sharing, appearance, reduce motion, glass switch, data transparency screen and deletion | Every visible control matches the data sent. Report incomplete deletion and offer recovery. |
 | **Diagnostics** | A Sync banner and dialog show permission, connectivity and last-sync problems | The banner does not cover content and clears on success. |
 | **In-app update** (from v2.1.0) | When a newer GitHub Release has the APK attached, a release build offers it at launch: hold the badge to download, then tap to install through Android's installer. "Remind me later" hides that version for 24 h. | Only an APK signed with Alpha's own key and newer than the running build can reach the installer; anything else is deleted. TalkBack, Switch Access and a keyboard can start it with no hold. A mandatory update (Remote Config `update_min_version_code`) has no "Remind me later". Debug builds never check. Releases are published with the APK attached from v2.1.0, so the first offer comes with the release after it. |
+
+### Implementation gaps observed on 2026-12-28
+
+- The dashboard now restores steps independently. Verify the other four preferences stay unchanged when both vitals are off.
+- Sync diagnostics include steps even with step sharing off. Workouts also enables calorie uploads while the separate Calories switch can show off. Both paths need tests against the actual Firestore payloads.
+- The app attempts to remove past values. Failed revocations have no durable retry and older partner records can stay cached. Sharing preferences persist across sessions on one installation.
+- Signing out, unlinking, deleting Firestore data and deleting an identity are distinct operations. The current deletion flow can report success after partial cleanup. See [Security §4](SECURITY.md#4-authentication-and-sessions).
 
 ### Out of scope today
 
@@ -62,17 +73,17 @@ Out of scope users: groups, friends, coaches, clinicians, and anyone who wants a
 
 ## 5. Key flows
 
-**First run.** Open the app and sign in. On "Invite your partner", share your invite, or tap Enter code (Scan QR code on the QR tab) if your partner invited you. Pair, see the confirmation, land on Today.
+**First run.** Sign in with Google to pair. An unpaired user can invite or enter a code. A confirmed link opens Today. Start as guest attempts anonymous Firebase sign-in and can fall back to a local demo. Use Settings, Pair with partner to leave the sample pairing. A local guest needs to sign in first.
 
 **Pair (inviter).** Invite your partner and get a 6-digit code and QR. The card's corner icons copy the code or make a new one. One Share invite sends the QR image with the link and code, or you hold the phones together. Both phones show the pairing animation. The torch blinks once, on NFC pairings only.
 
-**Pair (joiner).** Type or paste the six digits, scan the QR (from Enter code, or Scan QR code on the invite screen's QR tab) or pick a QR image. A scanned code or a deep link prefills the field and you confirm.
+**Pair (joiner).** Type or paste the six digits, scan a QR code or pick a QR image. Confirm a scanned code or a prefilled deep link. Tap to pair uses the NFC reader and starts redemption directly.
 
-**Daily use.** Open Today. The app syncs on open and every 6 hours in the background. Tap a card for its detail. Slide to cheer.
+**Daily use.** Open Today to refresh. WorkManager requests a six-hour interval for background sync, subject to connectivity, battery and permission constraints. Tap a metric for detail or slide to cheer.
 
 **Change partner.** Settings, Couple tab, Switch partner, type `UNLINK`, then pair again.
 
-**Leave.** Unlink, or delete all data. Both work without functions.
+**Leave.** Unlink to end the current partnership. Delete my data requests cleanup and signs out on reported success. It cannot guarantee removal of local caches or all earlier couple data.
 
 **Update.** At launch a release build checks for a newer release. If there is one, the update prompt appears over whatever screen is open: hold the badge until it is charged, watch it download, then tap "Install" and confirm in Android's installer. Or tap "Remind me later".
 
@@ -80,19 +91,19 @@ Out of scope users: groups, friends, coaches, clinicians, and anyone who wants a
 
 | Mode | Pairing, unlink, delete, scoring, nudges | Residual limits |
 | :-- | :-- | :-- |
-| **Spark (today)** | In the app, enforced by `firestore.rules` | No per-user attempt limit on the redeem path (`SPK-01`, `PAIR-SEC-01`). Pushes reach only an open app. |
-| **Blaze (optional)** | Cloud Functions, plus hourly challenge scoring, server milestones and FCM pushes | Closes both limits. No app change needed. |
+| **Spark (documented baseline)** | The Android client uses Firestore transactions and listeners. Rules check access. | No per-user attempt limit for direct invite lookups (`SPK-01`, `PAIR-SEC-01`). Nudges rely on an active listener. |
+| **Blaze (optional)** | Callables, hourly scoring, milestone triggers and FCM pushes | The callable limits redemptions. Direct access remains unless the rules also change. Deployment and delivery were not verified. |
 
 ## 7. Non-functional requirements
 
 | Area | Requirement |
 | :-- | :-- |
-| **Platform** | Android 10+ (`minSdk 29`), target 35, phones and large screens (two-pane from 840 dp) |
+| **Platform** | Android 10+ (`minSdk 29`), compile and target SDK 35. The dashboard uses two panes at expanded widths from 840 dp. |
 | **Privacy** | See §3 and [SECURITY.md](SECURITY.md). Health Connect read-only. Sharing is opt-in for heart rate and SpO₂. |
-| **Offline** | Every screen renders from Room with no network. Sync resumes automatically. |
+| **Offline** | Previously synced health data remains readable from Room. Pairing, confirmed changes and fresh partner data require connectivity. |
 | **Performance** | 60 fps through reveals and glass on a mid-range device. Background sync runs only with a network and a battery that is not low. No startup time target is set yet. |
 | **Accessibility** | WCAG 2.2 AA. 44 dp targets. TalkBack semantics. Reduce motion honoured. Text to 200%. See [DESIGN.md](DESIGN.md) §8. |
-| **Reliability** | Sync retries three times with backoff. A failed share revoke must eventually reach the server (known gap `SHARE-BH-03`). |
+| **Reliability** | `SyncWorker` retries up to three times for exceptions reaching its outer catch. It currently treats returned upload and download failures as completed work. Failed sharing revocations need durable retry (`SHARE-BH-03`). |
 | **Quality gates** | `testDebugUnitTest` green, `compileDebugAndroidTestKotlin` compiles, `lintDebug` has 0 errors. See [EVALS.md](EVALS.md). |
 
 ## 8. Success measures
@@ -110,6 +121,6 @@ Check 1 on real NFC hardware is not yet verified (`PAIR-VER-01`).
 
 | Question | Where it is tracked |
 | :-- | :-- |
-| Move to the Blaze plan to close the redeem-guessing risk? | `SPK-01`, `PAIR-SEC-01` in [TASKS.md](TASKS.md) |
+| Require server-mediated invite redemption and restrict direct Firestore access? | `SPK-01`, `PAIR-SEC-01` in [TASKS.md](TASKS.md) |
 | Which hidden settings are worth building first? | `SET-FAKE-02` |
 | What should trophies be derived from? | `TROPHY-01` |

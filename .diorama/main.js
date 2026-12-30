@@ -31,6 +31,7 @@ const reactionUniform = { value: 0.0 };
 let reactionIntensity = 0.0;
 let totalPulses = 0;
 let audioEnabled = true;
+let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Web Audio API Synth Chime
 let audioCtx = null;
@@ -60,12 +61,12 @@ function playReactionChime() {
 }
 
 function triggerReaction(file = 'codebase_update', source = 'file_watcher') {
-  reactionIntensity = 1.0;
+  if (!paused) reactionIntensity = 1.0;
   totalPulses++;
   
   // Flash overlay
   const flash = document.getElementById('flash-overlay');
-  if (flash) {
+  if (flash && !paused) {
     flash.classList.add('flashing');
     setTimeout(() => flash.classList.remove('flashing'), 280);
   }
@@ -85,7 +86,7 @@ function triggerReaction(file = 'codebase_update', source = 'file_watcher') {
   if (banner && eventText && detailText) {
     const fileNameOnly = file.split(/[/\\]/).pop() || file;
     eventText.textContent = `🌸 Code Reaction: ${fileNameOnly}`;
-    detailText.innerHTML = `File: <strong>${file}</strong><br>Diorama: Sakura gale & solar flare burst`;
+    detailText.textContent = `File: ${file}`;
     if (timeText) {
       const d = new Date();
       timeText.textContent = d.toLocaleTimeString();
@@ -696,15 +697,23 @@ async function main() {
     renderer.render(post, postCam);
   }
 
-  let paused = false, clock = 0, last = performance.now();
+  let clock = 0, last = performance.now();
+  const pauseBtn = document.getElementById('btn-pause');
+  function setPaused(value) {
+    paused = value;
+    document.body.classList.toggle('paused', paused);
+    pauseBtn.textContent = paused ? '▶ Resume [Space]' : '⏯ Pause [Space]';
+  }
+  setPaused(paused);
+  pauseBtn.addEventListener('click', () => setPaused(!paused));
 
   // Keyboard Controls
   window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.code === 'Space') {
-      paused = !paused;
+      if (e.target instanceof HTMLButtonElement) return;
       e.preventDefault();
-      const pBtn = document.getElementById('btn-pause');
-      if (pBtn) pBtn.textContent = paused ? '▶ Resume [Space]' : '⏯ Pause [Space]';
+      setPaused(!paused);
     } else if (e.code === 'KeyC') {
       triggerReaction('manual_simulation.kt', 'keyboard');
     } else if (e.code === 'KeyF') {
@@ -722,12 +731,6 @@ async function main() {
     audioEnabled = !audioEnabled;
     audioBtn.textContent = audioEnabled ? '🔊 Audio: ON' : '🔇 Audio: OFF';
   });
-  const pauseBtn = document.getElementById('btn-pause');
-  pauseBtn?.addEventListener('click', () => {
-    paused = !paused;
-    pauseBtn.textContent = paused ? '▶ Resume [Space]' : '⏯ Pause [Space]';
-  });
-
   // Live File Watcher EventSource (SSE)
   try {
     const eventSource = new EventSource('/api/code-events');
@@ -758,10 +761,14 @@ async function main() {
     console.warn('SSE not supported or server unavailable:', err);
   }
 
+  if (paused) drawFrame(0);
+  window.addEventListener('resize', () => { if (paused) drawFrame(clock); });
   const loop = (now) => {
-    if (!paused) clock += Math.min(.1, (now - last) / 1000);
+    if (!paused) {
+      clock += Math.min(.1, (now - last) / 1000);
+      drawFrame(clock);
+    }
     last = now;
-    drawFrame(clock);
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);

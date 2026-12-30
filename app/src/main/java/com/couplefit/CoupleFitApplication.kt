@@ -61,7 +61,6 @@ class CoupleFitApplication : Application(), Configuration.Provider {
         com.google.firebase.messaging.FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
             if (task.isSuccessful) {
                 val token = task.result
-                timber.log.Timber.d("Initial FCM Token acquired: $token")
                 val currentUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
                 if (currentUid != null && token != null) {
                     com.google.firebase.firestore.FirebaseFirestore.getInstance()

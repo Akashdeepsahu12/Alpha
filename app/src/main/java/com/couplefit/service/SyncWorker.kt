@@ -59,7 +59,7 @@ class SyncWorker @AssistedInject constructor(
             if (session != null && !coupleId.isNullOrBlank() && coupleId != PLACEHOLDER_COUPLE_ID && !myUid.isNullOrBlank()) {
                 // A. Upload local aggregate to remote Firestore (force = true to guarantee background freshness)
                 val uploadResult = syncRepository.uploadMyDailyAggregate(coupleId, myUid, dateStr, force = true)
-                Timber.d("SyncWorker uploadMyDailyAggregate completed: $uploadResult")
+                Timber.d("SyncWorker uploadMyDailyAggregate completed: ${uploadResult::class.simpleName}")
 
                 // B. Fetch partner's daily telemetry from remote Firestore into Room
                 if (!partnerId.isNullOrBlank() && partnerId != PLACEHOLDER_PARTNER_ID) {
@@ -67,7 +67,7 @@ class SyncWorker @AssistedInject constructor(
                     Timber.d("SyncWorker syncPartnerDailyFromRemote completed: isSuccess=${partnerResult.isSuccess}")
                 }
             } else {
-                Timber.d("SyncWorker skipped remote sync: coupleId='$coupleId', myUid='$myUid'")
+                Timber.d("SyncWorker skipped remote sync without a linked session")
             }
 
             // 4. Update Glance home widget with fresh telemetry

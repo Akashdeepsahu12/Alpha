@@ -1,5 +1,7 @@
 # Milestone Phase 4 Plan: Card Sort IA & Ergonomics Convergence (`CSA-04` through `CSA-08`) 🚀
 
+> **Archive · reviewed 2026-12-28.** The active tabs are Today, Challenges, Trends and Couple Hub. Settings opens separately. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 > **Parent Objective**: Complete all remaining Card Sort Analysis UX and architectural defects (`CSA-04`, `CSA-05`, `CSA-06`, `CSA-07`, `CSA-08`) from `card-sort-analysis.md` and `Fixinglist.md`.
 > **Assigned Specialists**: `code-architect`, `planner`, `kotlin-reviewer`, `a11y-architect`, `build-error-resolver`, `code-reviewer`, `gsd-verifier`.
 > **Testing Harness**: Google ARTEMIS Mobile Automation Harness + JUnit / Compose UI Testing.

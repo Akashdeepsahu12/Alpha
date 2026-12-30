@@ -353,7 +353,7 @@ fun Modifier.drawBackdrop(
     backdropScale: Float = 1f
 ): Modifier = this then DrawBackdropElement(backdrop, shape, effects, onDrawSurface, backdropScale)
 
-private class DrawBackdropElement(
+private data class DrawBackdropElement(
     val backdrop: Backdrop,
     val shape: () -> Shape,
     val effects: BackdropEffectScope.() -> Unit,
@@ -369,8 +369,6 @@ private class DrawBackdropElement(
         node.backdropScale = backdropScale
     }
     override fun InspectorInfo.inspectableProperties() { name = "drawBackdrop" }
-    override fun equals(other: Any?): Boolean = other is DrawBackdropElement && backdrop == other.backdrop
-    override fun hashCode(): Int = backdrop.hashCode()
 }
 
 private class DrawBackdropNode(

@@ -23,8 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.PermissionChecker
-import com.couplefit.ui.theme.StepsAccent
-import com.couplefit.ui.theme.SystemRed
+import com.couplefit.ui.theme.VeriPalette
 import com.couplefit.ui.theme.dialogMeasure
 import com.couplefit.ui.veri.veriHaptic
 
@@ -65,7 +64,7 @@ fun NotificationPermissionRationaleDialog(
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
-                                colors = listOf(SystemRed, StepsAccent)
+                                colors = listOf(VeriPalette.HeartStart, VeriPalette.HeartEnd)
                             )
                         ),
                     contentAlignment = Alignment.Center
@@ -135,8 +134,8 @@ fun NotificationPermissionRationaleDialog(
                         .height(50.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = SystemRed,
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(
@@ -179,6 +178,7 @@ private fun NotificationFeatureBullet(
     ) {
         Text(
             text = icon,
+            color = MaterialTheme.colorScheme.secondary,
             fontSize = 18.sp,
             modifier = Modifier.padding(end = 10.dp, top = 2.dp)
         )

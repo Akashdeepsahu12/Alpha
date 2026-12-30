@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Alpha</string>
+    <string name="skip_intro">Skip intro</string>
+    <string name="alpha_arch" translatable="false">M36.99 67.45 L48.88 42.36 A5.67 5.67 0 0 1 59.12 42.36 L71.01 67.45</string>
     <string name="nfc_pairing_service">Alpha partner pairing</string>
     <string name="pair_with_code">Pair with code %1$s</string>
     <string name="connect_with_partner">Connect with partner</string>

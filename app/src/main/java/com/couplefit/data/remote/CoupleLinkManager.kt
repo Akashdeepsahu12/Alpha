@@ -541,7 +541,7 @@ class CoupleLinkManager @Inject constructor(
             val inviteRef = effectiveFirestore.collection("invites").document(inviteCode)
             inviteListener = inviteRef.addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    Timber.w(error, "Error listening to invite doc $inviteCode")
+                    Timber.w("Invite listener failed: %s", error.code)
                     return@addSnapshotListener
                 }
                 if (snapshot != null && snapshot.exists()) {
@@ -549,7 +549,7 @@ class CoupleLinkManager @Inject constructor(
                     val redeemedBy = snapshot.getString("redeemedBy")
                     val resolvedCoupleId = snapshot.getString("coupleId") ?: coupleId
                     if (status == "REDEEMED" && !redeemedBy.isNullOrBlank() && redeemedBy != myUid) {
-                        Timber.d("Partner redeemed invite detected via invites/$inviteCode: $redeemedBy")
+                        Timber.d("Partner redeemed invite")
                         trySend(Pair(resolvedCoupleId, redeemedBy))
                     }
                 }

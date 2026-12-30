@@ -89,17 +89,17 @@ Record the trace location and result in the task note. A pass from ARTEMIS is ev
 
 ### 5.1 Stitch (UI mock-ups) with the Veri system
 
+For technical diagrams, open [Archify](../.archify/index.html). The light documentation skin is independent of the Android theme. Verify each connection against source and identify optional services explicitly.
+
 The earlier Stitch prompts used the retired cyan, coral and obsidian system and are not reused (they remain in git at `f438170`, file `STITCH_PROMPTS.md`). Use this block for any new screen:
 
 ```text
 DESIGN SYSTEM (REQUIRED)
 Platform: Android phone, 390x844 dp.
-Theme: dark, calm, one signal colour. Canvas #161616, card surface #1E1E1E with a soft colour
-field and a dark breathing core, 30 dp card radius, 8% cream hairline.
-Colours: You = Jade #A6CFB8. Your partner = Magenta #DC308F (to Lavender #D0A8C9).
-Together and the single highlight = Lime #E7FE55. Ocean #457BF1 for calories.
-Text: cream #ECE9E0 for primary, grey #8C8B86 for secondary. Ink #08080E on Jade, Lime and cream.
-Type: Helvetica Neue only. Hierarchy from size and cream versus grey, not weight.
+Use Cobalt Shift behind navy surfaces. Canvas #050A21, Surface #101938 and SurfaceHigh #19274C.
+Jade #78E1BD identifies you. Magenta #FF78BC identifies your partner. Lime #E3FF56 marks shared progress.
+Use Paper #FAF7EE for primary text, Muted #D6DFF8 for secondary text and Ink #090E29 on bright fills.
+Use Helvetica Neue and follow the adaptive scale in DESIGN.md. Label both people independently of colour.
 Large live numbers in dot-matrix style, tabular numerals.
 Primary button: cream pill, Ink text. Floating glass dock with four tabs:
 Today, Challenges, Trends, Couple Hub. Leave 96 dp clear above the bottom.

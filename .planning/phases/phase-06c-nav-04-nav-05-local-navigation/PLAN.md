@@ -1,8 +1,10 @@
 # Phase 6C Plan: Local Navigation Tactile Polish & Bilateral Perspective (NAV-04, NAV-05) 🧭
 
+> **Archive · reviewed 2026-12-28.** Metric detail and local navigation have evolved. Check the current screen map before changing a tab or a back action. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 > **Associated Defect IDs**: `NAV-04`, `NAV-05`  
-> **Skill Governing**: [`/designer-skills:navigation-patterns`](file:///C:/Users/akash/.gemini/config/plugins/designer-skills/skills/navigation-patterns/SKILL.md)  
-> **Associated Specs**: [`Documentation/navigation_patterns_appwide_audit.md`](../../Documentation/navigation_patterns_appwide_audit.md), [`Documentation/card-sort-analysis.md`](../../Documentation/card-sort-analysis.md)  
+> **Skill Governing**: `/designer-skills:navigation-patterns`
+> **Associated Specs**: `Documentation/navigation_patterns_appwide_audit.md`, `Documentation/card-sort-analysis.md`
 > **Target Files**:
 > - `app/src/main/java/com/couplefit/ui/trends/HealthTrendsScreen.kt`
 > - `app/src/main/java/com/couplefit/ui/challenge/ChallengesScreen.kt`

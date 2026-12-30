@@ -154,7 +154,6 @@ class AuthViewModel @Inject constructor(
             try {
                 val result = authManager.signInWithGoogle(activity)
                 result.onSuccess { session ->
-                    Timber.d("Signed in as ${session.email}")
                     val pendingCode = _uiState.value.enteredCode
                     if (pendingCode.length == 6 && pendingCode.all { it.isDigit() } && !session.isLinked) {
                         // The session collector redeems the pending code; a second trigger here raced it.

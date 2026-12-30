@@ -155,10 +155,10 @@ private fun Modifier.paintedGlass(shape: Shape, tint: Color, rim: Float): Modifi
         }
     }
 
-/** Bubble chip surface (Aera context chips): glass when idle, filled cream when picked. */
+/** Bubble chip surface (Aera context chips): glass when idle, primary fill when picked. */
 @Composable
 fun Modifier.glassBubble(selected: Boolean, shape: Shape): Modifier =
-    if (selected) clip(shape).background(VeriPalette.Paper, shape)
+    if (selected) clip(shape).background(MaterialTheme.colorScheme.primary, shape)
     else veriGlass(shape, tint = Color.White.copy(alpha = 0.06f))
 
 // ---------------------------------------------------------------------------

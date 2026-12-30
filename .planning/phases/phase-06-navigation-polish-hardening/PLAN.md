@@ -1,5 +1,7 @@
 # Phase 6 Plan: Navigation Architecture Polish & Platform Hardening 🧭
 
+> **Archive · reviewed 2026-12-28.** Use the current adaptive navigation tests and the compact glass dock specifications for regression work. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
 ## 1. Overview & Objectives
 **Goal**: Resolve all remaining navigation architecture gaps identified in the app-wide navigation audit:
 - `NAV-03`: Multi-modal active state indication (filled/outlined vector pairs + bold typography).

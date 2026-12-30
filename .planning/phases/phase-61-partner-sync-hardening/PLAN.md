@@ -1,7 +1,9 @@
 # Phase 61: Real-Time Partner Telemetry Synchronization & Firestore Pipeline Hardening (`PTR-02`, `SYNC-01`, `DAT-06`) 💎📡
 
-> **Governing Standards**: [`AGENTS.md`](file:///D:/Couple_fit/CoupleFit/AGENTS.md)  
-> **Master Defect Tracker**: [`Documentation/Fixinglist.md`](file:///D:/Couple_fit/CoupleFit/Documentation/Fixinglist.md)  
+> **Archive · reviewed 2026-12-28.** The partner cache now uses partnerDaily. Date-only widget lookup and cleanup after unlink still need attention. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
+> **Governing Standards**: [`AGENTS.md`](../../../AGENTS.md)
+> **Master Defect Tracker**: `Documentation/Fixinglist.md`
 > **Target Release**: `v2.9.47-partner-sync-hardening`
 
 ---
@@ -16,7 +18,7 @@ A deep inspection of the live Android runtime (`emulator-5554`), SQLite database
 1. **`HealthDao` Ambiguous `LIMIT 1` Query Hijacked by Dummy Data (`DAT-06`)**:
    - `HealthDao.getPartnerDailyFlow(dateStr)` executed `SELECT * FROM partnerDaily WHERE dateStr = :dateStr LIMIT 1` without filtering by `partnerId` or ordering by priority.
    - At startup, before the authenticated session loaded, a dummy row for `partner_1` with 7,420 steps was inserted into `partnerDaily`.
-   - When the real linked partner (`RmkTPEUJlwYVm23evsWOj6cOpi02`) was inserted, SQLite continued returning `partner_1` due to its earlier rowid.
+   - When the real linked partner (`examplePartnerUid`) was inserted, SQLite continued returning `partner_1` due to its earlier rowid.
    - Consequently, the UI remained permanently frozen on `partner_1` (displaying "Last updated 13h ago • Cached").
 
 2. **Race Condition & Hardcoded Default Sync Credentials (`SYNC-01`)**:
@@ -35,7 +37,7 @@ A deep inspection of the live Android runtime (`emulator-5554`), SQLite database
 ## 2. Milestone Deliverables
 
 ### A. Room Database & DAO Hardening (`DAT-06`)
-- In [`HealthDao.kt`](file:///D:/Couple_fit/CoupleFit/app/src/main/java/com/couplefit/data/local/HealthDao.kt):
+- In [`HealthDao.kt`](../../../app/src/main/java/com/couplefit/data/local/HealthDao.kt):
   - Update `getPartnerDailyFlow(dateStr)` and `getPartnerDaily(dateStr)` to prioritize non-dummy partner IDs and order by latest update:
     ```sql
     SELECT * FROM partnerDaily 
@@ -46,7 +48,7 @@ A deep inspection of the live Android runtime (`emulator-5554`), SQLite database
   - Ensure `getPartnerDailyFlow(partnerId, dateStr)` is the primary query used by `HealthConnectViewModel`.
 
 ### B. Session Cache Pre-Population & Clean Initialization (`SYNC-01`)
-- In [`HealthConnectViewModel.kt`](file:///D:/Couple_fit/CoupleFit/app/src/main/java/com/couplefit/ui/healthconnect/HealthConnectViewModel.kt):
+- In [`HealthConnectViewModel.kt`](../../../app/src/main/java/com/couplefit/ui/healthconnect/HealthConnectViewModel.kt):
   - Pre-populate initial `coupleId`, `partnerId`, `myUid`, and `isPartnerLinked` from `authManager.getCurrentSession()` in the view model constructor or state initializer, eliminating the split-second fallback to `"couple_1"`.
   - When `observeUserSessionAndPartnerSync()` emits a linked partner, automatically purge dummy `"partner_1"` records:
     ```kotlin
@@ -58,10 +60,10 @@ A deep inspection of the live Android runtime (`emulator-5554`), SQLite database
   - Automatically trigger an immediate `uploadMyDailyAggregate(coupleId, myUid, dateStr, force = true)` upon session resolution to ensure the partner immediately sees fresh user steps.
 
 ### C. Direct Remote Partner Fetch on Refresh (`PTR-02`)
-- In [`PartnerRepository.kt`](file:///D:/Couple_fit/CoupleFit/app/src/main/java/com/couplefit/domain/repository/PartnerRepository.kt) & [`PartnerRepositoryImpl.kt`](file:///D:/Couple_fit/CoupleFit/app/src/main/java/com/couplefit/data/repository/PartnerRepositoryImpl.kt):
+- In [`PartnerRepository.kt`](../../../app/src/main/java/com/couplefit/domain/repository/PartnerRepository.kt) & [`PartnerRepositoryImpl.kt`](../../../app/src/main/java/com/couplefit/data/repository/PartnerRepositoryImpl.kt):
   - Declare and implement `syncPartnerDailyFromRemote(coupleId: String, partnerUid: String, dateStr: String): Result<PartnerDailyEntity?>` using `docRef.get().await()`.
   - Add robust polymorphic parsing for `lastUpdated` (supporting `Timestamp`, `Number`, and `Date`) and numeric fields (`Number` or `String`).
-- In [`HealthConnectViewModel.kt`](file:///D:/Couple_fit/CoupleFit/app/src/main/java/com/couplefit/ui/healthconnect/HealthConnectViewModel.kt):
+- In [`HealthConnectViewModel.kt`](../../../app/src/main/java/com/couplefit/ui/healthconnect/HealthConnectViewModel.kt):
   - In `checkStatusAndFetchData(force: Boolean = true)`:
     - Pass `force = true` on user-initiated refresh.
     - Call `partnerRepository.syncPartnerDailyFromRemote(coupleId, partnerId, dateStr)` to actively fetch and update partner telemetry in Room.

@@ -1,5 +1,6 @@
 *.iml
 .gradle/
+.kotlin/
 build/
 app/build/
 local.properties
@@ -24,6 +25,8 @@ keystore.properties
 .stitch_exports/
 .diorama_src/
 node_modules/
+functions/lib/
+__pycache__/
 
 # graphify generated output (contains local absolute paths)
 graphify-out/

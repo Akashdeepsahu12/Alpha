@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import com.couplefit.data.healthconnect.AggregatedHealthData
 import com.couplefit.data.healthconnect.HealthConnectManager
 import com.couplefit.data.local.HealthDao
+import com.couplefit.data.local.MetricSharingPreferences
 import com.couplefit.data.sensor.HardwareStepSensorManager
 import com.couplefit.domain.model.PLACEHOLDER_COUPLE_ID
 import com.couplefit.domain.model.PLACEHOLDER_PARTNER_ID
@@ -406,13 +407,6 @@ class HealthConnectViewModel @Inject constructor(
         }
     }
 
-    fun enableAllTelemetrySharing() {
-        viewModelScope.launch {
-            preferencesDataStore.enableAllTelemetrySharing(_dashboardState.value.myUid)
-            checkStatusAndFetchData(force = true)
-        }
-    }
-
     internal suspend fun resolveEffectiveSteps(
         healthConnectSteps: Int,
         readHardwareSteps: suspend () -> Int
@@ -432,6 +426,16 @@ class HealthConnectViewModel @Inject constructor(
         /** The partner tile shows "—" (not 0) until they sync today, so the hint speaks to that. */
         internal const val PARTNER_NO_STEPS_NOTE =
             "No steps from your partner yet today. Make sure their Samsung Health or Google Fit has Health Connect sync turned ON."
+
+        internal fun sharingDiagnostic(
+            state: HealthDashboardUiState,
+            prefs: MetricSharingPreferences,
+            context: Context?
+        ): SyncDiagnosticUiModel = computeDiagnosticModel(
+            state.healthConnectAvailabilityStatus, state.hasPermissions, prefs,
+            state.steps, state.isUsingHardwareSensorFallback,
+            state.partnerSteps, state.partnerHasTodayData, context
+        )
 
         internal fun computeDiagnosticModel(
             availabilityStatus: Int,
@@ -616,7 +620,7 @@ class HealthConnectViewModel @Inject constructor(
                             lastUpdatedTimestamp = now.toEpochMilli()
                         )
                         healthDao.insertAggregate(updated)
-                        Log.d("Sync", "Applied hardware step sensor fallback: $effectiveSteps steps")
+                        Log.d("Sync", "Applied hardware step sensor fallback")
                     }
                 } catch (e: Exception) {
                     Log.w("Sync", "Failed to read hardware step sensor", e)
@@ -641,11 +645,7 @@ class HealthConnectViewModel @Inject constructor(
             if (partnerId.isNotBlank() && partnerId != PLACEHOLDER_PARTNER_ID) {
                 try {
                     val partnerResult = partnerRepository.syncPartnerDailyFromRemote(coupleId, partnerId, dateStr)
-                    partnerResult.onSuccess { partnerDaily ->
-                        if (partnerDaily != null) {
-                            Log.d("Sync", "Successfully synced partner daily: ${partnerDaily.steps} steps, ${partnerDaily.calories} kcal")
-                        }
-                    }.onFailure { e ->
+                    partnerResult.onFailure { e ->
                         Log.w("Sync", "Explicit partner remote sync failed: ${e.message}")
                     }
                 } catch (e: Exception) {
@@ -812,22 +812,6 @@ class HealthConnectViewModel @Inject constructor(
                 ),
                 lastSyncedAt = now
             )
-
-            // 4. Try to write to Health Connect SDK if available & permitted (non-blocking)
-            try {
-                healthConnectManager.writeSampleSteps(count)
-            } catch (e: Exception) {
-                Log.w("HealthConnectVM", "Health Connect SDK write skipped or failed: ${e.message}")
-            }
-
-            // 5. Upload to remote partner sync so partner can see the mock steps too
-            try {
-                val coupleId = _dashboardState.value.coupleId
-                val myUid = _dashboardState.value.myUid
-                syncRepository.uploadMyDailyAggregate(coupleId, myUid, dateStr, force = true)
-            } catch (e: Exception) {
-                Log.w("HealthConnectVM", "Remote aggregate sync skipped: ${e.message}")
-            }
         }
     }
 
@@ -855,6 +839,11 @@ class HealthConnectViewModel @Inject constructor(
     // shared while workouts are, mirroring the upload payload.
     fun updateShareSteps(enabled: Boolean) = applySharingToggle { myUid ->
         preferencesDataStore.setShareSteps(enabled, myUid)
+        val prefs = preferencesDataStore.getSharingPreferences()
+        val current = _dashboardState.value
+        if (current.myUid == myUid) {
+            _dashboardState.value = current.copy(syncDiagnostic = sharingDiagnostic(current, prefs, context))
+        }
         if (enabled) emptyList() else listOf("steps")
     }
 

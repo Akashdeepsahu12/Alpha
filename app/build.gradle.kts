@@ -105,7 +105,6 @@ dependencies {
     implementation(libs.compose.material3.window.size)
     implementation(libs.compose.material)
     implementation(libs.compose.material.icons.extended)
-    implementation(libs.compose.ui.text.google.fonts)
     
     // Navigation Compose & Type-Safe Routes
     implementation(libs.androidx.navigation.compose)
@@ -140,10 +139,6 @@ dependencies {
     // Baseline Profiles & Performance
     implementation(libs.androidx.profileinstaller)
 
-    // Haze — real-time blur / frosted glass
-    implementation("dev.chrisbanes.haze:haze:1.3.1")
-    implementation("dev.chrisbanes.haze:haze-materials:1.3.1")
-
     // Credential Manager + Google Sign-In
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
@@ -165,7 +160,6 @@ dependencies {
 
     // AndroidX Media3 (ExoPlayer - Zero-gap loop streaming)
     implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.ui)
 
     // Partner pairing: QR generation/gallery decode (ZXing) + Play services code scanner
     implementation(libs.zxing.core)

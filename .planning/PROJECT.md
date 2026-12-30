@@ -1,11 +1,5 @@
-# CoupleFit Project Overview 🏃‍♂️💍
+# Alpha project map
 
-**Target**: Android Jetpack Compose / Material 3 / Clean Architecture
-**Active Harness**: Google ARTEMIS Mobile Automation Harness
-**Agent Ecosystem**: 106 Agents Cataloged in `Documentation/agents1.md` & `AGENTS.md`
-**IA & UX Source**: `Documentation/INFORMATION_ARCHITECTURE.md` & `Documentation/card-sort-analysis.md`
+Alpha is an Android fitness app for a pair of people. The package remains `com.couplefit`. The [product brief](../Documentation/PRD.md) defines the scope. [Design](../Documentation/DESIGN.md) describes Today, Challenges, Trends, Couple Hub and the Settings overlay.
 
-## Strategic Goals
-1. Deliver seamless bilateral synchrony and fitness gamification for couples.
-2. Align codebase architecture strictly with validated 4-tab mental models (`Today`, `Challenges`, `HealthTrends`, `CoupleHub`).
-3. Maintain 100% green local test suite and verify every visual/interaction change on live devices/emulators via Google ARTEMIS.
+The phase folders and [earlier roadmap](ROADMAP.md) preserve historical plans. Their target versions, verification claims and checklists apply only to those phases. For current priorities use [Tasks](../Documentation/TASKS.md), [Plan](../Documentation/PLAN.md) and [Evals](../Documentation/EVALS.md). Follow [AGENTS.md](../AGENTS.md) before running device tests.

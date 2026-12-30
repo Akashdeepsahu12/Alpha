@@ -26,7 +26,6 @@ class CoupleFitFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        Timber.d("FCM Registration Token refreshed: $token")
 
         serviceScope.launch {
             try {

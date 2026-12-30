@@ -6,6 +6,7 @@ import com.couplefit.data.local.MetricSharingPreferences
 import com.couplefit.data.sensor.HardwareStepSensorManager
 import com.couplefit.ui.dashboard.components.SyncBlockerType
 import com.couplefit.ui.healthconnect.HealthConnectViewModel
+import com.couplefit.ui.healthconnect.HealthDashboardUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -239,6 +240,19 @@ class Phase74SyncDiagnosticsTest {
         assertEquals(SyncBlockerType.SHARING_DISABLED, model.blockerType)
         assertEquals("Step Sharing Paused", model.title)
         assertEquals("Enable Sharing", model.actionLabel)
+    }
+
+    @Test
+    fun resumingStepSharingClearsPausedBannerAndPreservesPermissionBlockers() {
+        val state = HealthDashboardUiState(steps = 4500L, hasPermissions = true)
+        val paused = MetricSharingPreferences(shareSteps = false)
+        val enabled = paused.copy(shareSteps = true)
+        val diagnostic = HealthConnectViewModel.sharingDiagnostic(state, paused, null)
+        assertEquals(SyncBlockerType.SHARING_DISABLED, diagnostic.blockerType)
+        val resumed = HealthConnectViewModel.sharingDiagnostic(state.copy(syncDiagnostic = diagnostic), enabled, null)
+        assertEquals(SyncBlockerType.NONE, resumed.blockerType)
+        val revoked = HealthConnectViewModel.sharingDiagnostic(state.copy(hasPermissions = false), enabled, null)
+        assertEquals(SyncBlockerType.PERMISSION_REVOKED, revoked.blockerType)
     }
 
     @Test

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alpha · Product and system design</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f5;color:#2d3142;font:17px/1.52 Geist,Arial,sans-serif}
+main{max-width:1380px;margin:auto;padding:24px clamp(18px,4vw,48px) 60px}
+nav,footer,.bar{display:flex;align-items:center;gap:24px;flex-wrap:wrap;border-bottom:1px solid #bfc0c0;padding:12px 0 22px}
+nav b{margin-right:auto;font-size:22px;letter-spacing:-.05em}nav b span{color:#bf4520}
+a{color:#2e5aa8;text-underline-offset:4px}a:hover{color:#bf4520}a:focus-visible,figure:focus-visible{outline:3px solid #bf4520;outline-offset:3px}
+header{display:grid;grid-template-columns:1fr minmax(320px,.7fr);gap:6%;align-items:center;padding:44px 0}
+h1,h2{font:400 clamp(44px,5.9vw,84px)/1.02 "Instrument Serif",Georgia,serif;letter-spacing:-.045em;margin:12px 0}
+h2{font-size:clamp(32px,4vw,50px);margin:34px 0 20px}em{color:#bf4520}p{color:#4f5d75;margin:8px 0}
+small,.num{font:600 13px/1.4 "Geist Mono",Consolas,monospace;letter-spacing:.09em;color:#bf4520;text-transform:uppercase}
+figure{margin:0;overflow-x:auto;border-block:1px solid #bfc0c0}svg{display:block;width:100%;min-width:1280px}
+svg text{font:16px Geist,Arial,sans-serif;fill:#2d3142}svg .big{font-weight:600;font-size:24px}svg .sub{font:14px Consolas,monospace;fill:#4f5d75}svg .accent{fill:#bf4520}
+.grid{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}.grid article,.grid a{padding:22px 0;border-top:1px solid #bfc0c0}
+.grid a{display:grid;grid-template-columns:40px 1fr auto;color:inherit;text-decoration:none;align-items:baseline;gap:8px}
+.grid a span{grid-column:2;color:#4f5d75}.grid a:hover b,.grid a:hover i{color:#bf4520;text-decoration:underline}
+.grid a b,article b{font-size:20px}i{font-style:normal}footer{margin-top:36px;border-block:1px solid #bfc0c0;font-size:15px}
+@media(max-width:740px){header,.grid{display:block}header p{margin-top:20px}nav{gap:14px}nav b{width:100%}}
+@media print{svg{min-width:0}figure{overflow:visible}nav,footer{display:none}.grid a,article{break-inside:avoid}}
+</style></head>
+<body><main>
+<nav><b><span>α</span> &nbsp; Alpha</b><a href="#screens">Screens</a><a href="#system">Architecture</a><a href="../.codebread/index.html">CodeBread ↗</a><a href="../.diorama/index.html">Live diorama ↗</a></nav>
+<header><div><small>Product design &nbsp; / &nbsp; Android &nbsp; / &nbsp; 28 Dec 2026</small><h1>Two people.<br><em>One shared day.</em></h1></div>
+<p>Pair two phones, compare daily activity and send a cheer. These light wireframes map Alpha’s four main screens. The Android app keeps its Cobalt Bloom theme. Example values illustrate the layout.</p></header>
+<figure tabindex="0" aria-label="Four wireframes. Scroll horizontally on smaller screens.">
+<svg viewBox="0 0 1280 464" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="index-title index-desc">
+<title id="index-title">Alpha screen designs</title><desc id="index-desc">Today compares steps, Challenges tracks a goal, Trends shows a week and Couple Hub summarizes sharing choices.</desc>
+<defs>
+<g id="phone"><rect width="268" height="392" rx="24" fill="white" stroke="#4f5d75" stroke-width="1.5"/><rect x="108" y="12" width="52" height="4" rx="2" fill="#bfc0c0"/>
+<path d="M20 328H248" stroke="#bfc0c0"/><g stroke="#4f5d75" fill="none" stroke-width="2"><path d="M32 358l10-9 10 9v10H32z M92 350h16v8a8 8 0 0 1-16 0z M100 366v5m-6 0h12 M150 368v-8m8 8v-18m8 18v-12 M216 369c-24-17-4-26 0-15 5-11 24-2 0 15z"/></g></g>
+</defs>
+<rect width="1280" height="464" fill="#ececec"/>
+<g transform="translate(44 36)"><use href="#phone"/><text x="20" y="58" class="big">Today</text>
+<text x="20" y="103" class="sub">TOGETHER · STEPS</text><text x="18" y="158" style="font-size:54px;letter-spacing:-2px">12,840</text>
+<path d="M20 185H248" stroke="#bfc0c0" stroke-width="10"/><path d="M20 185H146" stroke="#2d3142" stroke-width="10"/>
+<text x="20" y="222">You  7,100</text><text x="248" y="222" text-anchor="end">Partner  5,740</text>
+<rect x="20" y="260" width="228" height="48" rx="8" fill="#bf4520"/><text x="134" y="290" text-anchor="middle" style="fill:white;font-weight:600">Slide to cheer  →</text>
+<path d="M24 328h36" stroke="#2d3142" stroke-width="4"/></g>
+<g transform="translate(352 36)"><use href="#phone"/><text x="20" y="58" class="big">Challenges</text>
+<text x="20" y="103" class="sub">STEP RACE · ACTIVE</text><text x="20" y="143" class="big">50,000 steps</text>
+<text x="20" y="186">You</text><text x="248" y="186" text-anchor="end">34,600</text>
+<path d="M20 206h228 M20 268h228" stroke="#ececec" stroke-width="10"/><path d="M20 206h158 M20 268h118" stroke="#4f5d75" stroke-width="10"/>
+<text x="20" y="248">Partner</text><text x="248" y="248" text-anchor="end">25,900</text>
+<text x="20" y="305" class="sub">Past duels  →</text><path d="M82 328h36" stroke="#2d3142" stroke-width="4"/></g>
+<g transform="translate(660 36)"><use href="#phone"/><text x="20" y="58" class="big">Trends</text>
+<text x="20" y="103" class="sub">STEPS · LAST 7 DAYS</text><path d="M24 144H244 M24 192H244 M24 240H244" stroke="#bfc0c0"/>
+<path d="M26 209L62 164 98 184 134 135 170 154 206 142 242 158" fill="none" stroke="#2d3142" stroke-width="3"/>
+<path d="M26 186L62 202 98 161 134 195 170 214 206 172 242 180" fill="none" stroke="#4f5d75" stroke-dasharray="6 4" stroke-width="3"/>
+<text x="26 62 98 134 170 206 242" y="265" text-anchor="middle" class="sub">MTWTFSS</text><text x="20" y="302">━ You     ┄ Partner</text><path d="M140 328h36" stroke="#2d3142" stroke-width="4"/></g>
+<g transform="translate(968 36)"><use href="#phone"/><text x="20" y="58" class="big">Couple Hub</text>
+<text x="20" y="103" class="sub">SHARING PREFERENCES</text>
+<text x="20" y="144">Steps</text><text x="20" y="177">Workouts</text><text x="20" y="210">Calories</text><text x="20" y="243">Heart rate</text><text x="20" y="276">Oxygen</text>
+<g text-anchor="end"><text x="248" y="144">On</text><text x="248" y="177">On</text><text x="248" y="210">On</text><text x="248" y="243">Off</text><text x="248" y="276">Off</text></g>
+<path d="M198 328h36" stroke="#2d3142" stroke-width="4"/></g>
+</svg></figure>
+<section id="screens"><h2>From first launch to daily use</h2><div class="grid">
+<article><b>01 &nbsp; Open and pair</b><p>The Path splash gives way to the sign-in screen or a restored session. A new user shares an invite or enters a code. QR, gallery, link and NFC lead to the same six digits. An expired invitation needs a fresh code.</p></article>
+<article><b>02 &nbsp; Compare the day</b><p>Today switches between you, both and your partner. A metric opens its detail view. Missing data needs a dash and older data needs a date. The wide-screen chart still uses synthetic readings and needs correction.</p></article>
+<article><b>03 &nbsp; Choose a goal</b><p>Start a steps race, total-steps goal or active streak. A result belongs in past duels. Trends compares seven days and shows sensor status. A gap in records cannot establish a continuous streak.</p></article>
+<article><b>04 &nbsp; Control sharing</b><p>Couple Hub shows preferences. Settings groups Couple, Sync, Display and Privacy. Workouts currently also shares calories. Step diagnostics need a separate privacy fix. A widget poke can send a nudge, while the Hub heartbeat stays local.</p></article>
+<article><b>Layout and reading order</b><p>Use the bottom dock below 600 dp, the rail from 600 dp and a split Today layout from 840 dp. Keep focus order aligned with reading order. Preserve labels as text grows and give each control a spoken name and state.</p></article>
+<article><b>Identity and motion</b><p>Jade marks you, magenta marks your partner and lime marks shared progress. Keep names visible. Reduced motion should replace loops with still states while retaining feedback. The Hub still needs that wiring.</p></article>
+</div></section>
+<section id="system"><h2>Inside Alpha</h2><p>Each view includes an annotated diagram, operating limits and links to the implementation.</p><div class="grid">
+<a href="architecture-couplefit-architecture-20261106-050100/couplefit-architecture.html"><small>01</small><b>Two phones, one shared day</b><i>↗</i><span>Each phone keeps its own history in Room and exchanges daily summaries through Firestore.</span></a>
+<a href="workflow-partner-pairing-20261106-050830/partner-pairing.html"><small>02</small><b>Pairing two accounts</b><i>↗</i><span>The joiner redeems a six-digit invite in a transaction that links two users and consumes the code.</span></a>
+<a href="dataflow-vitals-journey-20261106-054930/vitals-journey.html"><small>03</small><b>What crosses the phone boundary</b><i>↗</i><span>A daily summary passes through sharing controls while raw heart and oxygen samples stay in Room.</span></a>
+<a href="sequence-health-sync-20261106-051130/health-sync.html"><small>04</small><b>A refresh from end to end</b><i>↗</i><span>Foreground refresh reads local health data, merges the selected fields and pulls the partner summary.</span></a>
+<a href="erd-database-schema-20261106-060640/database-schema.html"><small>05</small><b>Five tables on each phone</b><i>↗</i><span>Room v4 stores personal samples, daily summaries, partner data and challenges without declared foreign keys.</span></a>
+<a href="lifecycle-challenge-20261106-055245/challenge-lifecycle.html"><small>06</small><b>Scoring a challenge</b><i>↗</i><span>The app compares daily records in an inclusive date window until either partner reaches the goal or time runs out.</span></a>
+<a href="sequence-partner-nudge-20261106-052630/partner-nudge.html"><small>07</small><b>From a poke to a notification</b><i>↗</i><span>A widget poke or Today cheer creates a pending nudge that an open partner app can consume.</span></a>
+
+</div></section>
+<footer><a href="../Documentation/DESIGN.md">Design specification</a><a href="../Documentation/SECURITY.md">Privacy review</a><a href="../Documentation/TASKS.md">Audit findings</a><a href="../Documentation/EVALS.md">Verification</a> Android 2.2.0 (7) · Working tree</footer>
+</main></body></html>

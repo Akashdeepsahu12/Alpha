@@ -1,7 +1,9 @@
 # Phase 7 Milestone Plan: User Flow Innovations (FLOW-01, FLOW-02, FLOW-03) 🎯
 
-> **Governing Standards**: [`AGENTS.md`](../AGENTS.md) & [`Documentation/INDEX.md`](../Documentation/INDEX.md)  
-> **Source Foundations**: [`Documentation/user_flow_diagram_flow01_flow02_flow03_analysis.md`](../Documentation/user_flow_diagram_flow01_flow02_flow03_analysis.md)  
+> **Archive · reviewed 2026-12-28.** The widget poke writes a nudge for a linked session. Its optimistic confirmation cannot prove delivery. See [current plan](../../../Documentation/PLAN.md) and [open tasks](../../../Documentation/TASKS.md).
+
+> **Governing Standards**: [`AGENTS.md`](../../../AGENTS.md) & `Documentation/INDEX.md`
+> **Source Foundations**: `Documentation/user_flow_diagram_flow01_flow02_flow03_analysis.md`
 > **Associated Defect IDs**: `FLOW-01`, `FLOW-02`, `FLOW-03`  
 > **Target Components**: 
 > - `CoupleFitAppWidget.kt` & `PokeActionCallback.kt` (`FLOW-01`)

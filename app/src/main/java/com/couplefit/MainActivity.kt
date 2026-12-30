@@ -14,8 +14,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.*
@@ -53,6 +51,7 @@ import com.couplefit.ui.theme.rememberThemeRevealState
 import com.couplefit.ui.trends.HealthTrendsScreen
 import com.couplefit.ui.update.AppUpdateViewModel
 import com.couplefit.ui.update.HoldToChargeUpdateOverlay
+import com.couplefit.ui.veri.AlphaLaunch
 import androidx.compose.ui.platform.LocalUriHandler
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -74,6 +73,7 @@ class MainActivity : ComponentActivity() {
                 android.graphics.Color.TRANSPARENT
             )
         )
+        val launcherStart = savedInstanceState == null && intent.action == Intent.ACTION_MAIN && intent.data == null
         // A recreation (rotation, theme change) re-delivers the original intent; its link was already consumed.
         if (savedInstanceState == null) handleDeepLink(intent)
 
@@ -173,9 +173,9 @@ class MainActivity : ComponentActivity() {
             }
 
             CoupleFitTheme(darkTheme = isDarkTheme) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                AlphaLaunch(
+                    enabled = launcherStart && !isSystemAnimationDisabled && pendingInviteCode == null,
+                    reduceMotion = effectiveReduceMotion
                 ) {
                     // Background-only backdrop: cards refract it without sampling themselves.
                     val backgroundBackdrop = rememberLayerBackdrop()
@@ -195,7 +195,7 @@ class MainActivity : ComponentActivity() {
                             // Main Routing Decision: Auth & Couple Linking Flow vs Dashboard
                             when (val step = authUiState.currentStep) {
                             is AuthFlowStep.SignIn -> {
-                                SignInScreen(authViewModel = authViewModel)
+                                SignInScreen(authViewModel = authViewModel, reduceMotion = effectiveReduceMotion)
                             }
                             is AuthFlowStep.InvitePartner -> {
                                 InvitePartnerScreen(
@@ -312,10 +312,10 @@ class MainActivity : ComponentActivity() {
                                                             )
                                                         }
                                                         TopLevelDestination.CHALLENGES -> {
-                                                            ChallengesScreen()
+                                                            ChallengesScreen(reduceMotion = effectiveReduceMotion)
                                                         }
                                                         TopLevelDestination.HEALTH_TRENDS -> {
-                                                            HealthTrendsScreen()
+                                                            HealthTrendsScreen(reduceMotion = effectiveReduceMotion)
                                                         }
                                                         TopLevelDestination.COUPLE_HUB -> {
                                                             CoupleHubScreen(
